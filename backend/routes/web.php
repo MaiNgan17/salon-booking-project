@@ -94,6 +94,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])
         Route::patch('/users/{id}/toggle', 'toggleUser')->name('users.toggle');
         Route::patch('/salons/{id}/status', 'updateSalonStatus')->name('salons.status');
         Route::patch('/hair-models/{id}/status', 'moderateHairModel')->name('hair-models.status');
-        Route::patch('/blogs/{id}/status', 'moderateBlog')->name('blogs.status');
+        Route::delete('/blogs/{id}', 'destroyBlog')->name('blogs.destroy');
         Route::delete('/reviews/{id}', 'destroyReview')->name('reviews.destroy');
     });
