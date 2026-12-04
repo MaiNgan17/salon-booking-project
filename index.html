@@ -424,27 +424,48 @@
   </footer>
 <!-- BÓNG CHAT HỖ TRỢ NHANH (CHỈ HIỆN Ở TRANG CHỦ) -->
   <div id="sb-faq-bubble" class="sb-faq-wrap" hidden>
-    <div id="sb-faq-box" class="sb-faq-box" hidden>
+    <!-- Popup gợi ý rung nhẹ -->
+    <div id="sb-faq-popup" class="sb-faq-popup" role="status">
+      <span>Bạn cần hỗ trợ?</span>
+      <button type="button" id="sb-faq-popup-close" class="sb-faq-popup-close" aria-label="Ẩn gợi ý">×</button>
+    </div>
+
+    <!-- Hộp thoại chat -->
+    <div id="sb-faq-box" class="sb-faq-box" hidden aria-label="Hỗ trợ nhanh SalonBook">
       <div class="sb-faq-head">
         <div>
-          <strong>Hỗ trợ nhanh SalonBook</strong>
-          <small>Chọn câu hỏi thường gặp bên dưới</small>
+          <strong>Hỗ trợ SalonBook</strong>
+          <small>Chọn gợi ý hoặc nhập tin nhắn bên dưới</small>
         </div>
-        <button type="button" id="sb-faq-close" class="sb-faq-close" aria-label="Đóng">✕</button>
+        <button type="button" id="sb-faq-close" class="sb-faq-close" aria-label="Đóng khung chat">✕</button>
       </div>
 
       <div id="sb-faq-messages" class="sb-faq-messages">
         <div class="sb-faq-msg bot">
-          Chào bạn! Bạn muốn tìm hiểu thông tin gì về đặt lịch và thanh toán tại SalonBook?
+          Chào bạn! SalonBook có thể hỗ trợ gì cho bạn hôm nay?
+        </div>
+        <div class="sb-faq-suggest-card">
+          <div class="sb-faq-suggest-title">Gợi ý câu hỏi:</div>
+          <div id="sb-faq-list" class="sb-faq-list"></div>
         </div>
       </div>
 
-      <div id="sb-faq-list" class="sb-faq-list"></div>
+      <form id="sb-faq-form" class="sb-faq-form">
+        <input
+          type="text"
+          id="sb-faq-input"
+          class="sb-faq-input"
+          placeholder="Nhập tin nhắn..."
+          autocomplete="off">
+        <button type="submit" class="sb-faq-send" aria-label="Gửi tin nhắn">➤</button>
+      </form>
     </div>
 
-    <button type="button" id="sb-faq-toggle" class="sb-faq-btn" aria-expanded="false">
-      <span class="sb-faq-icon">💬</span>
-      <span>Hỗ trợ nhanh</span>
+    <!-- Nút icon tin nhắn nổi -->
+    <button type="button" id="sb-faq-toggle" class="sb-faq-btn" aria-expanded="false" aria-label="Mở hỗ trợ nhanh">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2zm4 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>
+      </svg>
     </button>
   </div>
   <!-- ==========================================
