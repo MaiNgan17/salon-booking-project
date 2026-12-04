@@ -424,9 +424,9 @@
   </footer>
 <!-- BÓNG CHAT HỖ TRỢ NHANH (CHỈ HIỆN Ở TRANG CHỦ) -->
   <div id="sb-faq-bubble" class="sb-faq-wrap" hidden>
-    <!-- Popup gợi ý rung nhẹ -->
+    <!-- Dòng gợi ý hiện ra cùng nhịp rung -->
     <div id="sb-faq-popup" class="sb-faq-popup" role="status">
-      <span>Bạn cần hỗ trợ?</span>
+      <span>Cần hỗ trợ nhanh?</span>
       <button type="button" id="sb-faq-popup-close" class="sb-faq-popup-close" aria-label="Ẩn gợi ý">×</button>
     </div>
 
@@ -461,10 +461,13 @@
       </form>
     </div>
 
-    <!-- Nút icon tin nhắn nổi -->
+    <!-- Nút icon tin nhắn nổi (bong bóng có đuôi + 3 chấm, có rung) -->
     <button type="button" id="sb-faq-toggle" class="sb-faq-btn" aria-expanded="false" aria-label="Mở hỗ trợ nhanh">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2zm4 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3.5C6.75 3.5 2.5 7.2 2.5 11.75c0 2.08.88 3.98 2.33 5.43L3.6 20.6c-.12.38.24.73.61.6l3.78-1.35c1.24.42 2.6.65 4.01.65 5.25 0 9.5-3.7 9.5-8.25S17.25 3.5 12 3.5z" fill="#ffffff"/>
+        <circle cx="8.3" cy="11.75" r="1.25" fill="#0c513f"/>
+        <circle cx="12" cy="11.75" r="1.25" fill="#0c513f"/>
+        <circle cx="15.7" cy="11.75" r="1.25" fill="#0c513f"/>
       </svg>
     </button>
   </div>
