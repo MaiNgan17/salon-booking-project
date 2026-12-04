@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('phone', 20)->nullable();        // Lưu dạng chuỗi để giữ số 0 đầu
             $table->string('password_hash');                // Chỉ lưu chuỗi băm (bcrypt)
             $table->string('role', 20)->default('customer')->index(); // customer | salon_owner | admin
+            $table->string('status', 20)->default('active')->index(); // active | locked — Admin khóa/mở tài khoản
             $table->timestamp('email_verified_at')->nullable(); // Cột kỹ thuật của Laravel Auth
             $table->rememberToken();                            // Cột kỹ thuật "ghi nhớ đăng nhập"
             $table->timestamps();
@@ -26,8 +27,9 @@ return new class extends Migration
 
         // Ràng buộc miền giá trị cho role (MySQL 8.0.16+ / MariaDB 10.2+ mới thực thi CHECK)
         if (in_array(DB::getDriverName(), ['mysql', 'mariadb'])) {
-            DB::statement("ALTER TABLE users ADD CONSTRAINT chk_users_role
-                CHECK (role IN ('customer', 'salon_owner', 'admin'))");
+            DB::statement("ALTER TABLE users
+                ADD CONSTRAINT chk_users_role CHECK (role IN ('customer', 'salon_owner', 'admin')),
+                ADD CONSTRAINT chk_users_status CHECK (status IN ('active', 'locked'))");
         }
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {

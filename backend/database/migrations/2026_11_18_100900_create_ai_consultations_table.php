@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('uploaded_image');                     // Ảnh chân dung người dùng tải lên
             $table->string('recommended_style')->nullable();      // Kiểu tóc AI đề xuất
             $table->string('result_image')->nullable();           // Ảnh kết quả thử kiểu/màu
+            $table->json('analysis_result')->nullable();          // Kết quả phân tích: dáng mặt, điểm phù hợp từng kiểu
             $table->timestamps();
         });
     }

@@ -20,14 +20,17 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->string('opening_hours')->nullable();          // VD: "Thứ Hai - Chủ Nhật, 09:00 - 20:00"
             $table->string('salon_type', 20)->default('unisex');  // nam | nu | unisex — dùng cho bộ lọc
+            $table->string('status', 20)->default('pending');     // pending | active | locked — Admin duyệt/khóa salon
             $table->timestamps();
 
             $table->index('salon_type');
+            $table->index('status');
         });
 
         if (in_array(DB::getDriverName(), ['mysql', 'mariadb'])) {
-            DB::statement("ALTER TABLE salons ADD CONSTRAINT chk_salons_type
-                CHECK (salon_type IN ('nam', 'nu', 'unisex'))");
+            DB::statement("ALTER TABLE salons
+                ADD CONSTRAINT chk_salons_type CHECK (salon_type IN ('nam', 'nu', 'unisex')),
+                ADD CONSTRAINT chk_salons_status CHECK (status IN ('pending', 'active', 'locked'))");
         }
     }
 

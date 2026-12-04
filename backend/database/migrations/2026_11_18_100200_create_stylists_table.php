@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('phone', 20)->nullable();
             $table->string('avatar')->nullable();         // Đường dẫn ảnh đại diện
+            $table->json('available_hours')->nullable();  // Khung giờ nhận khách, VD ["09:00","10:30"]
             $table->timestamps();
         });
     }
