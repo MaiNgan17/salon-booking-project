@@ -1,4 +1,3 @@
-
 <?php
 
 namespace App\Models;
@@ -22,7 +21,18 @@ class AiConsultation extends Model
         'uploaded_image',
         'recommended_style',
         'result_image',
+        'analysis_result',
     ];
+
+    /**
+     * analysis_result lưu JSON (dáng mặt, điểm phù hợp từng kiểu) <-> mảng PHP.
+     */
+    protected function casts(): array
+    {
+        return [
+            'analysis_result' => 'array',
+        ];
+    }
 
     /**
      * Một lượt tư vấn AI có thể thuộc về một người dùng.

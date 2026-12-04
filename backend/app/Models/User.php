@@ -1,4 +1,3 @@
-
 <?php
 
 namespace App\Models;
@@ -12,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['full_name', 'email', 'phone', 'password_hash', 'role'])]
+#[Fillable(['full_name', 'email', 'phone', 'password_hash', 'role', 'status'])]
 #[Hidden(['password_hash', 'remember_token'])]
 class User extends Authenticatable
 {

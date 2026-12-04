@@ -1,4 +1,3 @@
-
 <?php
 
 namespace App\Models;
@@ -20,6 +19,7 @@ class Stylist extends Model
         'experience_years',
         'phone',
         'avatar',
+        'available_hours',
     ];
 
     /**
@@ -29,6 +29,7 @@ class Stylist extends Model
     {
         return [
             'experience_years' => 'integer',
+            'available_hours' => 'array',   // JSON ["09:00", ...] <-> mảng PHP
         ];
     }
 

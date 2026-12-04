@@ -1,4 +1,3 @@
-
 <?php
 
 namespace App\Models;
@@ -25,6 +24,7 @@ class Salon extends Model
         'image',
         'opening_hours',
         'salon_type',
+        'status',
         'latitude',
         'longitude',
     ];

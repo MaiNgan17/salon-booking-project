@@ -1,4 +1,3 @@
-
 <?php
 
 namespace App\Models;
@@ -22,8 +21,10 @@ class Booking extends Model
         'booking_date',
         'start_time',
         'end_time',
+        'voucher_id',
         'total_price',
         'status',
+        'customer_note',
     ];
 
     /**
@@ -104,6 +105,24 @@ class Booking extends Model
             'duration_at_booking'
         )
         ->withTimestamps();
+    }
+
+    /**
+     * Lịch hẹn có thể áp dụng một voucher.
+     * FK: bookings.voucher_id -> vouchers.id (SET NULL)
+     */
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class, 'voucher_id');
+    }
+
+    /**
+     * Một lịch hẹn có thể có nhiều giao dịch (thanh toán lại trong 30 phút giữ slot).
+     * FK: payments.booking_id
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class, 'booking_id');
     }
 
     /**
