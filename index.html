@@ -422,7 +422,31 @@
       <p>© 2026 SALONBOOK. Tất cả quyền lợi được bảo lưu.</p>
     </div>
   </footer>
+<!-- BÓNG CHAT HỖ TRỢ NHANH (CHỈ HIỆN Ở TRANG CHỦ) -->
+  <div id="sb-faq-bubble" class="sb-faq-wrap" hidden>
+    <div id="sb-faq-box" class="sb-faq-box" hidden>
+      <div class="sb-faq-head">
+        <div>
+          <strong>Hỗ trợ nhanh SalonBook</strong>
+          <small>Chọn câu hỏi thường gặp bên dưới</small>
+        </div>
+        <button type="button" id="sb-faq-close" class="sb-faq-close" aria-label="Đóng">✕</button>
+      </div>
 
+      <div id="sb-faq-messages" class="sb-faq-messages">
+        <div class="sb-faq-msg bot">
+          Chào bạn! Bạn muốn tìm hiểu thông tin gì về đặt lịch và thanh toán tại SalonBook?
+        </div>
+      </div>
+
+      <div id="sb-faq-list" class="sb-faq-list"></div>
+    </div>
+
+    <button type="button" id="sb-faq-toggle" class="sb-faq-btn" aria-expanded="false">
+      <span class="sb-faq-icon">💬</span>
+      <span>Hỗ trợ nhanh</span>
+    </button>
+  </div>
   <!-- ==========================================
        SALONBOOK - KẾT NỐI AUTH
        Đăng ký / Đăng nhập / Đăng xuất
