@@ -578,6 +578,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.addEventListener("salonbook:auth-changed", renderHistory);
 
+  // Gương thử tóc AR (js/hair-tryon.js) gửi kiểu tóc khách vừa thử -> chọn luôn ở bước 02
+  document.addEventListener("salonbook:tryon-select-style", (e) => {
+    const style = HAIRSTYLES.find((s) => s.id === e.detail?.id);
+    if (!style) return;
+    state.selectedStyle = style;
+    if (HAIRSTYLES.indexOf(style) >= 3 && !state.showAllStyles) btnViewAllStyles.click();
+    selectedStyleLabel.textContent = style.name;
+    selectedStyleLabel.classList.add("is-active");
+    renderHairstyles();
+    updateConsultButton();
+  });
+
   // Khởi tạo giao diện ban đầu
   renderHairstyles();
   updateConsultButton();
