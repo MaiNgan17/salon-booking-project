@@ -29,6 +29,8 @@ class BookingSeeder extends Seeder
                 startTime: $cart['time'],
                 serviceIds: array_map(fn ($id) => SeedData::serviceId($salonId, $id), $cart['serviceIds']),
                 status: $cart['status'],
+                voucherCode: $cart['voucher'] ?? null,
+                customerNote: $cart['note'] ?? null,
             );
         }
     }

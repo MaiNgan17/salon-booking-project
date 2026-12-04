@@ -21,6 +21,7 @@ class StylistSeeder extends Seeder
                     'experience_years' => (int) filter_var($st['experience'], FILTER_SANITIZE_NUMBER_INT) ?: null,
                     'phone' => null,
                     'avatar' => null,
+                    'available_hours' => json_encode($st['availableHours'] ?? [], JSON_UNESCAPED_UNICODE),
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];

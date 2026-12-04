@@ -21,6 +21,8 @@ class UserSeeder extends Seeder
         $users[] = ['full_name' => 'Quản trị SalonBook', 'email' => 'admin@salonbook.test', 'phone' => '0900000000', 'role' => 'admin'];
         $users[] = ['full_name' => 'Nguyễn Khách Hàng', 'email' => 'customer@salonbook.test', 'phone' => '0911111111', 'role' => 'customer'];
         $users[] = ['full_name' => 'Trần Minh Anh', 'email' => 'customer2@salonbook.test', 'phone' => '0922222222', 'role' => 'customer'];
+        // Tài khoản bị Admin khóa — dùng để kiểm thử chức năng khóa/mở tài khoản
+        $users[] = ['full_name' => 'Lê Văn Bị Khóa', 'email' => 'locked@salonbook.test', 'phone' => '0933333333', 'role' => 'customer', 'status' => 'locked'];
 
         // 2) Mỗi salon trong products.js có một chủ salon riêng: owner1@..., owner2@...
         foreach (SeedData::json('salons') as $salon) {
@@ -39,6 +41,7 @@ class UserSeeder extends Seeder
         }
 
         DB::table('users')->insert(array_map(fn ($u) => $u + [
+            'status' => 'active',
             'password_hash' => $password,
             'email_verified_at' => $now,
             'created_at' => $now,

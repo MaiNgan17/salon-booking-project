@@ -29,6 +29,7 @@ class SalonSeeder extends Seeder
                 'image' => $s['image'],
                 'opening_hours' => $openingHours,
                 'salon_type' => $s['salonType'],
+                'status' => 'active',   // 10 salon đang hiển thị trên giao diện đều đã được duyệt
                 'latitude' => $s['lat'],
                 'longitude' => $s['lng'],
                 'created_at' => $now,

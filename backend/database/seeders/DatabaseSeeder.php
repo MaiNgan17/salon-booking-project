@@ -11,7 +11,8 @@ class DatabaseSeeder extends Seeder
 
     /**
      * Thứ tự gọi tuân theo phụ thuộc khóa ngoại:
-     * users -> salons -> services, stylists -> bookings (giỏ dịch vụ) -> reviews -> blogs -> hair_models.
+     * users -> salons -> services, stylists -> vouchers -> bookings (giỏ dịch vụ, có voucher)
+     * -> reviews (kèm lịch completed) -> payments -> blogs -> hair_models -> ai_consultations.
      * Chạy: php artisan migrate:fresh --seed
      */
     public function run(): void
@@ -21,10 +22,13 @@ class DatabaseSeeder extends Seeder
             SalonSeeder::class,
             ServiceSeeder::class,
             StylistSeeder::class,
+            VoucherSeeder::class,
             BookingSeeder::class,
             ReviewSeeder::class,
+            PaymentSeeder::class,
             BlogSeeder::class,
             HairModelSeeder::class,
+            AiConsultationSeeder::class,
         ]);
     }
 }

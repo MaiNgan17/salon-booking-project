@@ -69,14 +69,16 @@ class SeedData
     /**
      * Tạo booking + booking_services trong một transaction.
      * total_price và end_time được TÍNH từ bảng services, không nhập tay.
+     * Nếu có voucher: kiểm tra điều kiện, trừ tiền giảm vào total_price và tăng used_count.
      *
      * @param  int[]  $serviceIds  services.id (đã ánh xạ)
      */
     public static function createBooking(
         int $userId, int $salonId, ?int $stylistId, string $date, string $startTime,
-        array $serviceIds, string $status, ?Carbon $createdAt = null
+        array $serviceIds, string $status, ?Carbon $createdAt = null,
+        ?string $voucherCode = null, ?string $customerNote = null
     ): int {
-        return DB::transaction(function () use ($userId, $salonId, $stylistId, $date, $startTime, $serviceIds, $status, $createdAt) {
+        return DB::transaction(function () use ($userId, $salonId, $stylistId, $date, $startTime, $serviceIds, $status, $createdAt, $voucherCode, $customerNote) {
             $services = DB::table('services')
                 ->whereIn('id', $serviceIds)
                 ->where('salon_id', $salonId)   // dịch vụ phải thuộc đúng salon của lịch
@@ -90,15 +92,20 @@ class SeedData
             $end = $start->copy()->addMinutes((int) $services->sum('duration'));
             $createdAt ??= now();
 
+            $subtotal = (float) $services->sum('price');
+            [$voucherId, $discount] = self::applyVoucher($voucherCode, $salonId, $subtotal, $createdAt);
+
             $bookingId = DB::table('bookings')->insertGetId([
                 'user_id' => $userId,
                 'salon_id' => $salonId,
                 'stylist_id' => $stylistId,
+                'voucher_id' => $voucherId,
                 'booking_date' => $date,
                 'start_time' => $start->format('H:i:s'),
                 'end_time' => $end->format('H:i:s'),
-                'total_price' => $services->sum('price'),
+                'total_price' => $subtotal - $discount,   // tổng dịch vụ trừ giảm giá voucher
                 'status' => $status,
+                'customer_note' => $customerNote,
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
             ]);
@@ -114,5 +121,43 @@ class SeedData
 
             return $bookingId;
         });
+    }
+
+    /**
+     * Áp dụng voucher theo đúng điều kiện nghiệp vụ: đang active, còn hạn, còn lượt,
+     * đúng salon (hoặc voucher toàn sàn) và đạt giá trị đơn tối thiểu.
+     *
+     * @return array{0: ?int, 1: float}  [voucher_id, số tiền giảm]
+     */
+    public static function applyVoucher(?string $code, int $salonId, float $subtotal, Carbon $at): array
+    {
+        if (! $code) {
+            return [null, 0.0];
+        }
+
+        $v = DB::table('vouchers')->where('code', $code)->first()
+            ?? throw new RuntimeException("Không có voucher {$code}");
+
+        $valid = $v->status === 'active'
+            && $at->betweenIncluded(Carbon::parse($v->starts_at), Carbon::parse($v->expires_at))
+            && ($v->usage_limit === null || $v->used_count < $v->usage_limit)
+            && ($v->salon_id === null || (int) $v->salon_id === $salonId)
+            && $subtotal >= (float) $v->min_order_value;
+
+        if (! $valid) {
+            throw new RuntimeException("Voucher {$code} không đủ điều kiện cho lịch hẹn này");
+        }
+
+        $discount = $v->discount_type === 'percent'
+            ? $subtotal * (float) $v->discount_value / 100
+            : (float) $v->discount_value;
+        if ($v->max_discount !== null) {
+            $discount = min($discount, (float) $v->max_discount);
+        }
+        $discount = min($discount, $subtotal);   // không giảm quá giá trị đơn
+
+        DB::table('vouchers')->where('id', $v->id)->increment('used_count');
+
+        return [(int) $v->id, $discount];
     }
 }
