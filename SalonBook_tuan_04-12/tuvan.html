@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0C513F">
+  <title>AI tư vấn kiểu tóc | SalonBook</title>
+
+  <!-- CSS dùng chung của dự án -->
+  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/homepage-v4.css">
+  <link rel="stylesheet" href="css/responsive-ux.css">
+  <link rel="stylesheet" href="css/cart.css">
+  <!-- CSS riêng trang Tư vấn -->
+  <link rel="stylesheet" href="css/tuvan.css">
+  <link rel="stylesheet" href="css/hair-tryon.css">
+  <link rel="stylesheet" href="css/header-unified.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Chuyển đến nội dung chính</a>
+
+  <!-- HEADER DÙNG CHUNG -->
+  <header class="site-header">
+    <div class="container nav-shell">
+      <a class="brand" href="index.html" aria-label="SalonBook - Trang chủ">
+        <img src="images/salonbook-mark.png" alt="" width="46" height="54">
+        <span>SALON<span class="brand-thin">BOOK</span></span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Mở menu">☰</button>
+
+      <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính">
+        <a href="index.html">Trang chủ</a>
+        <a href="products.html">Đặt lịch</a>
+        <a href="blog.html">Blog</a>
+        <a href="tuvan.html" class="active" aria-current="page">Tư vấn</a>
+        <a href="about.html">Giới thiệu</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="header-search-box">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" placeholder="Tìm kiếm salon,..." id="header-quick-search">
+        </div>
+
+        <div id="auth-action-container">
+          <a class="btn btn-yellow btn-top" href="auth.html">Đăng ký / Đăng nhập</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main id="main-content" class="tuvan-page">
+    <div class="container">
+      <!-- TIÊU ĐỀ HERO -->
+      <section class="tuvan-hero">
+        <span class="hero-eyebrow">KHÁM PHÁ PHONG CÁCH CỦA BẠN</span>
+        <h1>AI tư vấn kiểu tóc</h1>
+        <p>Tải ảnh chân dung và khám phá kiểu tóc phù hợp với bạn</p>
+      </section>
+
+      <!-- BỐ CỤC 2 CỘT THEO FIGMA -->
+      <div class="tuvan-grid">
+        <!-- CỘT 1: 01. ẢNH CỦA BẠN -->
+        <section class="tuvan-card card-left" aria-labelledby="title-step-1">
+          <div class="card-top-row">
+            <h2 id="title-step-1" class="step-heading">01. Ảnh của bạn</h2>
+            <span class="photo-badge" id="photo-status-badge" hidden>Đã chọn ảnh</span>
+          </div>
+
+          <!-- Input ẩn chọn file JPG/PNG & Camera -->
+          <input type="file" id="photo-file-input" accept="image/jpeg,image/png" hidden>
+          <input type="file" id="photo-camera-input" accept="image/jpeg,image/png" capture="user" hidden>
+
+          <!-- Trạng thái 1: Vùng tải ảnh mặc định theo Figma -->
+          <div class="upload-area" id="upload-area">
+            <div class="face-scan-icon" aria-hidden="true">
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                <line x1="9" y1="9" x2="9.01" y2="9"/>
+                <line x1="15" y1="9" x2="15.01" y2="9"/>
+              </svg>
+            </div>
+
+            <h3 class="upload-title">Tải ảnh chân dung của bạn</h3>
+            <p class="upload-hint">Sử dụng ảnh chính diện, rõ nét và đủ sáng</p>
+
+            <button type="button" class="btn btn-forest btn-choose-img" id="btn-choose-file">
+              Chọn ảnh
+            </button>
+
+            <button type="button" class="btn-camera-link" id="btn-open-camera">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                <circle cx="12" cy="13" r="4"/>
+              </svg>
+              <span>Sử dụng camera</span>
+            </button>
+
+            <span class="upload-format">Hỗ trợ định dạng JPG, PNG (Tối đa 5MB)</span>
+          </div>
+
+          <!-- Trạng thái 2: Đang mở Camera trực tiếp -->
+          <div class="camera-area" id="camera-area" hidden>
+            <video id="camera-video" autoplay playsinline></video>
+            <canvas id="camera-canvas" hidden></canvas>
+            <div class="media-btn-row">
+              <button type="button" class="btn btn-forest" id="btn-capture-photo">Chụp ảnh</button>
+              <button type="button" class="btn btn-outline-forest" id="btn-cancel-camera">Hủy</button>
+            </div>
+          </div>
+
+          <!-- Trạng thái 3: Xem trước ảnh bằng FileReader -->
+          <div class="preview-area" id="preview-area" hidden>
+            <div class="preview-info">
+              <span id="preview-file-name">anh-chan-dung.png</span>
+              <span id="preview-file-size">1.2 MB</span>
+            </div>
+            <div class="preview-img-box">
+              <img id="preview-image" alt="Ảnh chân dung đã tải lên">
+            </div>
+            <div class="media-btn-row">
+              <button type="button" class="btn btn-outline-forest" id="btn-change-photo">Đổi ảnh</button>
+              <button type="button" class="btn btn-danger-outline" id="btn-remove-photo">Xóa ảnh</button>
+            </div>
+          </div>
+
+          <!-- Thông báo lỗi định dạng / dung lượng -->
+          <p class="upload-error" id="upload-error" role="alert" hidden></p>
+
+          <!-- Checkbox đồng ý xử lý ảnh -->
+          <label class="consent-row" for="consent-checkbox">
+            <input type="checkbox" id="consent-checkbox">
+            <span>Tôi đồng ý cho phép xử lý ảnh để tư vấn kiểu tóc</span>
+          </label>
+        </section>
+
+        <!-- CỘT 2: 02. KHÁM PHÁ KIỂU TÓC -->
+        <section class="tuvan-card card-right" aria-labelledby="title-step-2">
+          <div class="card-top-row">
+            <h2 id="title-step-2" class="step-heading">
+              <span class="sparkle-icon" aria-hidden="true">✨</span> 02. Khám phá kiểu tóc
+            </h2>
+            <span class="selected-style-pill" id="selected-style-label">Chưa chọn kiểu</span>
+          </div>
+
+          <div class="ai-intro-box">
+            <h3>AI tư vấn dành riêng cho bạn</h3>
+            <p>AI sẽ phân tích ảnh chân dung và gợi ý những kiểu tóc có thể phù hợp với đặc điểm khuôn mặt và phong cách của bạn.</p>
+            <span class="ai-intro-highlight">✦ Khám phá phong cách phù hợp với bạn</span>
+          </div>
+
+          <!-- Danh sách kiểu tóc mẫu -->
+          <div class="preset-section">
+            <h3 class="preset-title">Thử kiểu tóc có sẵn</h3>
+            <p class="preset-subtitle">Chọn kiểu tóc yêu thích để xem trước trên ảnh chân dung của bạn.</p>
+
+            <!-- Lưới hiển thị kiểu tóc (JS render từ 3 ảnh bạn cung cấp) -->
+            <div class="preset-grid" id="hairstyle-grid" role="radiogroup" aria-label="Danh sách kiểu tóc mẫu"></div>
+          </div>
+
+          <!-- Cụm 2 nút dưới cùng -->
+          <div class="right-cta-group">
+            <button type="button" class="btn btn-yellow btn-full" id="btn-start-consult" disabled aria-describedby="consult-requirements">
+              Bắt đầu tư vấn với AI
+            </button>
+            <!-- Bước 6: cho người dùng biết còn thiếu điều kiện nào -->
+            <ul class="consult-requirements" id="consult-requirements" aria-live="polite">
+              <li data-req="photo">Tải ảnh chân dung</li>
+              <li data-req="consent">Đồng ý cho phép xử lý ảnh</li>
+              <li data-req="style">Chọn 1 kiểu tóc</li>
+            </ul>
+            <button type="button" class="btn btn-cream-outline btn-full" id="btn-view-all-styles">
+              Xem tất cả kiểu tóc
+            </button>
+          </div>
+        </section>
+      </div>
+
+
+      <!-- GƯƠNG THỬ TÓC AR (tham khảo trải nghiệm thử nhẫn AR của Emoria) -->
+      <section class="hair-tryon" id="hair-tryon" aria-labelledby="tryon-title">
+        <header class="tryon-head">
+          <span class="tryon-eyebrow">SALONBOOK · AR HAIR EXPERIENCE</span>
+          <h2 id="tryon-title">Gương thử tóc trực tuyến</h2>
+          <p>Bật camera để xem kiểu tóc và màu nhuộm bám theo khuôn mặt bạn theo thời gian thực.</p>
+        </header>
+
+        <!-- Màn hình thiết lập -->
+        <div class="tryon-intro" id="tryon-intro">
+          <div class="tryon-setup" aria-label="Sơ đồ thiết lập camera chuẩn">
+            <div class="tryon-setup-head">
+              <span>SƠ ĐỒ THIẾT LẬP CAMERA CHUẨN</span>
+              <span>3 BƯỚC</span>
+            </div>
+            <ul class="tryon-setup-grid">
+              <li><span class="tryon-setup-icon" aria-hidden="true">↔</span><small>CỰ LY</small><strong>50 – 70 cm</strong><em>Thấy trọn mặt và hai vai</em></li>
+              <li><span class="tryon-setup-icon" aria-hidden="true">◎</span><small>GÓC MÁY</small><strong>Ngang tầm mắt</strong><em>Nhìn thẳng vào camera</em></li>
+              <li><span class="tryon-setup-icon" aria-hidden="true">☀</span><small>ÁNH SÁNG</small><strong>Thuận chiều</strong><em>Tránh ngồi ngược sáng</em></li>
+            </ul>
+          </div>
+
+          <p class="tryon-privacy" role="note">
+            <strong>BẢO MẬT:</strong> Hình ảnh chỉ xử lý trực tiếp trên thiết bị của bạn, không gửi về máy chủ. Camera tắt khi đóng gương.
+          </p>
+
+          <p class="tryon-intro-error" id="tryon-intro-error" role="alert" hidden></p>
+
+          <div class="tryon-intro-actions">
+            <button type="button" class="btn btn-outline-forest" data-open-guide>Cẩm nang đặt camera</button>
+            <button type="button" class="btn btn-outline-forest" id="tryon-use-photo" disabled>Thử trên ảnh đã tải</button>
+            <button type="button" class="btn btn-yellow tryon-start" id="tryon-start-camera">Bật camera thử tóc</button>
+          </div>
+        </div>
+
+        <!-- Gương AR -->
+        <div class="tryon-stage" id="tryon-stage" hidden>
+          <div class="tryon-mirror">
+            <div class="tryon-viewport">
+              <video id="tryon-video" playsinline muted></video>
+              <canvas id="tryon-canvas" aria-label="Gương thử tóc: hình của bạn với kiểu tóc đang chọn"></canvas>
+              <div class="tryon-guide-frame" id="tryon-guide-frame" aria-hidden="true"><span></span></div>
+              <p class="tryon-status" id="tryon-status" data-tone="muted" role="status" aria-live="polite">ĐANG KHỞI TẠO CẢM BIẾN...</p>
+              <div class="tryon-meter" id="tryon-meter" aria-hidden="true">
+                <div class="tryon-meter-track"><span class="tryon-meter-dot" id="tryon-meter-dot" data-state="idle"></span></div>
+                <div class="tryon-meter-labels"><span>Quá xa</span><span>Đạt chuẩn</span><span>Quá gần</span></div>
+              </div>
+            </div>
+            <p class="tryon-error" id="tryon-error" role="alert" hidden></p>
+
+            <div class="tryon-capture" id="tryon-capture" hidden>
+              <img id="tryon-capture-img" alt="Ảnh gương thử tóc vừa chụp">
+              <div class="tryon-capture-actions">
+                <a class="btn btn-forest" id="tryon-download" href="#" download>Tải ảnh về máy</a>
+                <button type="button" class="btn btn-outline-forest" id="tryon-discard">Bỏ ảnh vừa chụp</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tryon-panel">
+            <div class="tryon-group">
+              <h3>Kiểu tóc</h3>
+              <div class="tryon-chips" id="tryon-styles" role="radiogroup" aria-label="Chọn kiểu tóc để thử"></div>
+            </div>
+            <div class="tryon-group">
+              <h3>Màu tóc · <span id="tryon-color-name"></span></h3>
+              <div class="tryon-swatches" id="tryon-colors" role="radiogroup" aria-label="Chọn màu tóc"></div>
+            </div>
+            <div class="tryon-group">
+              <label class="tryon-range" for="tryon-size">Độ phồng / kích thước
+                <input type="range" id="tryon-size" min="80" max="125" value="100">
+              </label>
+              <label class="tryon-range" for="tryon-offset">Vị trí chân tóc
+                <input type="range" id="tryon-offset" min="-25" max="25" value="0">
+              </label>
+              <div class="tryon-mini-actions">
+                <button type="button" class="tryon-link" id="tryon-reset">Đặt lại</button>
+                <button type="button" class="tryon-link" id="tryon-toggle-guide" aria-pressed="false">Ẩn khung ngắm</button>
+                <button type="button" class="tryon-link" data-open-guide>Cẩm nang</button>
+              </div>
+            </div>
+            <div class="tryon-panel-actions">
+              <button type="button" class="btn btn-yellow btn-full" id="tryon-capture-btn">Chụp ảnh gương</button>
+              <button type="button" class="btn btn-forest btn-full" id="tryon-pick-style">Chọn kiểu này để tư vấn</button>
+              <button type="button" class="btn btn-outline-forest btn-full" id="tryon-close">Đóng gương</button>
+            </div>
+            <p class="tryon-disclaimer">Mô phỏng tham khảo kiểu dáng và màu nhuộm. Kết quả thực tế phụ thuộc chất tóc và tư vấn của stylist tại salon.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- CẨM NANG ĐẶT CAMERA -->
+      <dialog class="tryon-dialog" id="tryon-guide-dialog" aria-labelledby="tryon-guide-title">
+        <div class="tryon-dialog-head">
+          <h2 id="tryon-guide-title">Hướng dẫn thử tóc AR chuẩn nhất</h2>
+          <button type="button" class="tryon-dialog-close" data-close-guide aria-label="Đóng hướng dẫn">×</button>
+        </div>
+        <ol class="tryon-tips">
+          <li><strong>Ánh sáng thuận chiều.</strong> Ngồi đối diện cửa sổ hoặc đèn sáng, tránh nguồn sáng sau lưng làm tối khuôn mặt.</li>
+          <li><strong>Cố định thiết bị.</strong> Đặt điện thoại hoặc laptop lên bàn/giá đỡ, máy không rung thì nhận diện nhanh và tóc bám mượt hơn.</li>
+          <li><strong>Khoảng cách 50 – 70 cm.</strong> Thấy trọn khuôn mặt và hai bờ vai, thước cự ly chuyển sang “Đạt chuẩn”.</li>
+          <li><strong>Vén gọn tóc thật.</strong> Buộc hoặc vén tóc ra sau, để lộ trán và hai bên mặt giúp tóc mẫu ôm khuôn mặt tự nhiên.</li>
+        </ol>
+        <div class="tryon-tip-box">
+          <strong>Lời khuyên từ stylist SalonBook</strong>
+          <p>Xoay nhẹ đầu khoảng 15° sang hai bên để xem độ dài ở hai má, thử cùng một kiểu với nhiều màu rồi chụp ảnh gương mang đến salon để stylist tham khảo.</p>
+        </div>
+      </dialog>
+
+      <!-- BƯỚC 4: LOADING + KẾT QUẢ TƯ VẤN MÔ PHỎNG -->
+      <section class="consult-result" id="consult-result" aria-labelledby="result-title" hidden tabindex="-1">
+        <!-- Trạng thái đang xử lý -->
+        <div class="consult-loading" id="consult-loading" role="status" aria-live="polite" hidden>
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <p class="loading-text" id="loading-text">Đang phân tích ảnh chân dung…</p>
+          <div class="loading-bar" aria-hidden="true"><span id="loading-bar-fill"></span></div>
+        </div>
+
+        <!-- Kết quả -->
+        <div class="consult-output" id="consult-output" hidden>
+          <div class="result-head">
+            <h2 id="result-title" class="step-heading">03. Kết quả tư vấn</h2>
+            <span class="simulation-badge">KẾT QUẢ MÔ PHỎNG</span>
+          </div>
+          <p class="simulation-note" role="note">
+            Đây là kết quả <strong>mô phỏng</strong> dùng cho bản demo học tập, <strong>không phải phân tích của AI thật</strong>.
+            Ảnh của bạn chỉ hiển thị trên trình duyệt, không được gửi lên máy chủ và không được lưu lại.
+          </p>
+
+          <div class="result-grid">
+            <div class="result-compare">
+              <figure>
+                <img id="result-user-photo" alt="Ảnh chân dung của bạn">
+                <figcaption>Ảnh của bạn</figcaption>
+              </figure>
+              <span class="compare-arrow" aria-hidden="true">→</span>
+              <figure>
+                <img id="result-style-photo" alt="">
+                <figcaption id="result-style-caption">Kiểu tóc</figcaption>
+              </figure>
+            </div>
+
+            <div class="result-detail">
+              <p class="result-score-label">Mức độ phù hợp (mô phỏng)</p>
+              <p class="result-score"><span id="result-score">0</span>%</p>
+              <div class="score-bar" aria-hidden="true"><span id="score-bar-fill"></span></div>
+              <h3 id="result-style-name">—</h3>
+              <p id="result-style-desc"></p>
+              <ul class="result-tips" id="result-tips"></ul>
+            </div>
+          </div>
+
+          <!-- BƯỚC 5: CHUYỂN SANG BOOKING -->
+          <div class="result-salons">
+            <h3>Salon gợi ý cho kiểu tóc này</h3>
+            <div class="salon-suggest-grid" id="salon-suggest"></div>
+          </div>
+
+          <div class="result-actions">
+            <button type="button" class="btn btn-outline-forest" id="btn-consult-again">Thử kiểu tóc khác</button>
+            <a class="btn btn-forest" href="products.html" id="btn-go-booking">Xem tất cả salon để đặt lịch</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- BƯỚC 5: LỊCH SỬ TƯ VẤN MÔ PHỎNG (localStorage) -->
+      <section class="consult-history" id="consult-history" aria-labelledby="history-title" hidden>
+        <div class="result-head">
+          <h2 id="history-title" class="step-heading">Lịch sử tư vấn gần đây</h2>
+          <button type="button" class="btn-link-danger" id="btn-clear-history">Xóa lịch sử</button>
+        </div>
+        <p class="history-note">Chỉ lưu kiểu tóc, điểm mô phỏng và thời gian trên trình duyệt này — không lưu ảnh.</p>
+        <ol class="history-list" id="history-list"></ol>
+      </section>
+    </div>
+  </main>
+
+  <!-- FOOTER DÙNG CHUNG -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="footer-brand" href="index.html">
+        <img src="images/salonbook-mark-white.png" alt="" width="44" height="50">
+        SALONBOOK
+      </a>
+      <p>YOUR BEAUTY, YOUR TIME</p>
+      <small>Nguyên mẫu học tập · Nền tảng kết nối nhiều salon · Chưa nhận đặt lịch thật</small>
+    </div>
+  </footer>
+
+  <script src="js/common.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/header-unified.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/tuvan.js"></script>
+  <script src="js/hair-tryon.js"></script>
+</body>
+</html>
