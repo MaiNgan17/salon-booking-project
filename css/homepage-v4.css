@@ -875,29 +875,42 @@ img, video {
 }
 
 @keyframes sb-faq-wobble {
-  0%, 76%, 100% {
+  0%, 75%, 100% {
     transform: translateY(0) rotate(0deg);
   }
-  80% {
+  79% {
     transform: translateY(-3px) rotate(-7deg);
   }
-  84% {
+  83% {
     transform: translateY(-3px) rotate(7deg);
   }
-  88% {
+  87% {
     transform: translateY(-2px) rotate(-5deg);
   }
-  92% {
+  91% {
     transform: translateY(0) rotate(4deg);
   }
-  96% {
+  95% {
     transform: translateY(0) rotate(0deg);
   }
 }
 
+@keyframes sb-faq-hint-pop {
+  0%, 74%, 97%, 100% {
+    opacity: 0;
+    transform: translateY(-50%) translateX(10px) scale(0.95);
+    pointer-events: none;
+  }
+  78%, 94% {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0) scale(1);
+    pointer-events: auto;
+  }
+}
+
 .sb-faq-btn {
-  width: 56px;
-  height: 56px;
+  width: 58px;
+  height: 58px;
   border: none;
   border-radius: 50%;
   background: #0c513f;
@@ -917,12 +930,10 @@ img, video {
   transform: scale(1.04);
 }
 
-/* Popup "Bạn cần hỗ trợ?" cạnh nút */
 .sb-faq-popup {
   position: absolute;
   right: 68px;
   top: 50%;
-  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -935,6 +946,20 @@ img, video {
   font-size: 13px;
   font-weight: 700;
   box-shadow: 0 10px 24px rgba(12, 81, 63, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  animation: sb-faq-hint-pop 4.5s ease-in-out infinite;
+}
+
+.sb-faq-wrap:hover .sb-faq-popup {
+  animation: none;
+  opacity: 1;
+  transform: translateY(-50%) translateX(0) scale(1);
+  pointer-events: auto;
+}
+
+.sb-faq-wrap.is-open .sb-faq-popup {
+  display: none;
 }
 
 .sb-faq-popup-close {
@@ -954,7 +979,6 @@ img, video {
   color: #0c513f;
 }
 
-/* Hộp chat mở rộng */
 .sb-faq-box {
   position: absolute;
   right: 0;
@@ -1076,7 +1100,6 @@ img, video {
   text-decoration: underline;
 }
 
-/* Ô nhập tin nhắn */
 .sb-faq-form {
   display: flex;
   align-items: center;
