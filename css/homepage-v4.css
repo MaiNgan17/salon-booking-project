@@ -1136,3 +1136,99 @@ img, video {
 .sb-faq-send:hover {
   background: #f2f5ef;
 }
+/* Nhóm chủ đề câu hỏi xổ xuống (Accordion) */
+.sb-faq-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sb-faq-group {
+  background: #ffffff;
+  border: 1px solid #d5dfd0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.sb-faq-group-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: #ffffff;
+  color: #173b32;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sb-faq-group-btn:hover {
+  background: #f7f9f5;
+}
+
+.sb-faq-group.is-expanded .sb-faq-group-btn {
+  background: #eef4ef;
+  color: #0c513f;
+}
+
+.sb-faq-chevron {
+  font-size: 11px;
+  transition: transform 0.18s ease;
+}
+
+.sb-faq-group.is-expanded .sb-faq-chevron {
+  transform: rotate(180deg);
+}
+
+.sb-faq-sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid #e6ece4;
+  background: #fafcf9;
+}
+
+.sb-faq-sublist[hidden] {
+  display: none;
+}
+
+.sb-faq-sub-btn {
+  width: 100%;
+  text-align: left;
+  border: 1px solid #dce4d8;
+  background: #ffffff;
+  color: #173b32;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.sb-faq-sub-btn:hover {
+  background: #ffc501;
+  border-color: #ffc501;
+  color: #0c513f;
+  font-weight: 600;
+}
+
+.sb-faq-item-btn.sb-faq-staff-link {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid #0c513f;
+  border-radius: 12px;
+  padding: 9px 12px;
+  color: #0c513f;
+  background: #ffffff;
+  font-weight: 700;
+  box-sizing: border-box;
+}
