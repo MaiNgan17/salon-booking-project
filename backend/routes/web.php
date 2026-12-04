@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\SalonOwnerController;
 use App\Http\Controllers\AdminController;
@@ -34,7 +35,8 @@ Route::middleware('guest')->controller(AuthController::class)->group(function ()
     Route::post('/login', 'login')->name('login.post');
     Route::get('/register', 'showRegister')->name('register');
     Route::post('/register', 'register')->name('register.post');
-// Quên & Đặt lại mật khẩu
+
+    // Quên & Đặt lại mật khẩu
     Route::get('/forgot-password', 'showForgotForm')->name('password.request');
     Route::post('/forgot-password', 'sendResetLink')->name('password.email');
     Route::get('/reset-password/{token}', 'showResetForm')->name('password.reset');
@@ -44,7 +46,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 
 /*
 |--------------------------------------------------------------------------
-| 3. CUSTOMER (Đã đăng nhập - Đặt lịch, quản lý đơn, đánh giá, ứng tuyển, profile)
+| 3. CUSTOMER (Đã đăng nhập - Đặt lịch, thanh toán, quản lý đơn, đánh giá...)
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'role:customer'])->group(function () {
@@ -55,6 +57,12 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::get('/my-bookings/{id}', [BookingController::class, 'show'])->name('bookings.show');
     Route::post('/my-bookings/{id}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
 
+    // Luồng thanh toán online (PayOS) / thanh toán lại trong thời gian giữ slot 30 phút
+    Route::controller(PaymentController::class)->group(function () {
+        Route::get('/my-bookings/{id}/payment', 'checkout')->name('payments.checkout');
+        Route::post('/my-bookings/{id}/payos', 'createPayosPayment')->name('payments.payos.create');
+    });
+
     // Đánh giá, ứng tuyển mẫu tóc, đóng góp blog & tài khoản cá nhân
     Route::controller(CustomerController::class)->group(function () {
         Route::post('/bookings/{id}/review', 'storeReview')->name('reviews.store');
@@ -64,6 +72,17 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
         Route::put('/profile', 'updateProfile')->name('profile.update');
         Route::put('/profile/password', 'updatePassword')->name('profile.password');
     });
+});
+
+/*
+|--------------------------------------------------------------------------
+| CALLBACK / WEBHOOK TỪ CỔNG THANH TOÁN PAYOS
+|--------------------------------------------------------------------------
+*/
+Route::controller(PaymentController::class)->group(function () {
+    Route::get('/payments/payos/return', 'payosReturn')->name('payments.payos.return');
+    Route::get('/payments/payos/cancel', 'payosCancel')->name('payments.payos.cancel');
+    Route::post('/payments/payos/webhook', 'payosWebhook')->name('payments.payos.webhook');
 });
 
 /*
