@@ -4,18 +4,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Quản lý Salon | SalonBook</title>
 
     <style>
         :root {
-            --green: #0c513f;
-            --yellow: #ffc501;
-            --cream: #faf9ef;
-            --white: #ffffff;
-            --text: #173b32;
-            --muted: #718078;
-            --border: #e0e6db;
+            --primary: #0f5c4c;
+            --primary-dark: #094035;
+            --primary-soft: #e6f3ef;
+            --accent: #ffc501;
+            --accent-soft: #fff6d1;
+            --bg: #f3f6f8;
+            --card: #ffffff;
+            --text: #162622;
+            --muted: #667570;
+            --border: #e1e7e5;
+            --success-bg: #dcf3e7;
+            --success-text: #166534;
+            --warn-bg: #fef0c7;
+            --warn-text: #92400e;
+            --danger-bg: #fee2e2;
+            --danger-text: #991b1b;
+            --blue-bg: #e0f2fe;
+            --blue-text: #075985;
+            --shadow: 0 2px 10px rgba(15, 35, 30, 0.05);
         }
 
         * {
@@ -24,9 +35,10 @@
 
         body {
             margin: 0;
-            background: var(--cream);
+            background: var(--bg);
             color: var(--text);
-            font-family: Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            line-height: 1.45;
         }
 
         [hidden] {
@@ -38,6 +50,7 @@
         select,
         textarea {
             font: inherit;
+            color: inherit;
         }
 
         button {
@@ -49,287 +62,551 @@
             text-decoration: none;
         }
 
-        /* SIDEBAR */
-        .sidebar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            bottom: 0;
-            width: 260px;
-            background: var(--green);
-            color: white;
-            padding: 25px 18px;
-            display: flex;
-            flex-direction: column;
-            z-index: 100;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 22px;
-            font-weight: 800;
-            margin-bottom: 26px;
-        }
-
-        .brand img {
-            width: 40px;
-            height: 52px;
-            object-fit: contain;
-        }
-
-        .brand small {
-            display: block;
-            font-size: 8px;
-            letter-spacing: 1px;
-            margin-top: 4px;
-            color: #d3e5dd;
-        }
-
-        .sidebar-title {
-            color: #b7d1c6;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            margin: 0 0 12px;
-        }
-
-        .nav-menu {
-            display: grid;
-            gap: 6px;
-            overflow-y: auto;
-        }
-
-        .nav-menu button {
-            border: none;
-            background: transparent;
-            color: white;
-            padding: 12px 14px;
-            border-radius: 9px;
-            text-align: left;
-            font-size: 14px;
-            font-weight: 600;
-        }
-
-        .nav-menu button:hover {
-            background: #ffffff20;
-        }
-
-        .nav-menu button.active {
-            background: var(--yellow);
-            color: var(--green);
-        }
-
-        .sidebar-bottom {
-            margin-top: auto;
-            border-top: 1px solid #ffffff30;
-            padding-top: 16px;
-        }
-
-        .sidebar-bottom a,
-        .sidebar-bottom button {
-            display: block;
-            width: 100%;
-            padding: 10px 12px;
-            color: white;
-            background: transparent;
-            border: none;
-            text-align: left;
-            font-size: 14px;
-        }
-
-        /* MAIN */
-        .main {
-            margin-left: 260px;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* HEADER */
-        .topbar {
-            background: white;
-            border-bottom: 1px solid var(--border);
-            padding: 14px 28px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
+        /* TOPBAR PHONG CÁCH POS / KIOT */
+        .app-header {
             position: sticky;
             top: 0;
-            z-index: 50;
+            z-index: 80;
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 2px 12px rgba(9, 64, 53, 0.18);
         }
 
-        .topbar-left {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            flex-wrap: wrap;
-        }
-
-        .topbar-nav {
-            display: flex;
-            gap: 14px;
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--muted);
-        }
-
-        .topbar-nav a:hover {
-            color: var(--green);
-        }
-
-        .breadcrumb {
-            font-size: 13px;
-            color: var(--muted);
-        }
-
-        .profile {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .avatar {
-            width: 40px;
-            height: 40px;
-            background: var(--cream);
-            color: var(--green);
-            border: 1px solid var(--border);
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            font-weight: 800;
-        }
-
-        .profile small {
-            display: block;
-            color: var(--muted);
-            margin-top: 3px;
-            font-size: 12px;
-        }
-
-        .workspace {
-            padding: 28px;
-            max-width: 1500px;
-            width: 100%;
+        .header-main {
+            max-width: 1480px;
             margin: 0 auto;
+            padding: 0 20px;
+            min-height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            min-width: 0;
             flex: 1;
         }
 
-        .eyebrow {
-            color: var(--green);
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 18px;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .brand img {
+            width: 30px;
+            height: 36px;
+            object-fit: contain;
+        }
+
+        .brand-badge {
             font-size: 11px;
-            letter-spacing: 2px;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.16);
+            color: #fff;
+            padding: 3px 8px;
+            border-radius: 999px;
+        }
+
+        .top-nav {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding: 4px 0;
+        }
+
+        .top-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-btn {
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.88);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+        }
+
+        .nav-btn.active {
+            background: #fff;
+            color: var(--primary);
             font-weight: 700;
         }
 
-        h1 {
-            font-size: 30px;
-            margin: 8px 0;
-            color: var(--green);
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
         }
 
-        h2 {
-            font-size: 20px;
-            color: var(--green);
-            margin-top: 0;
+        .pill-action {
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            padding: 6px 11px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 600;
+            white-space: nowrap;
         }
 
-        .subtitle {
-            color: var(--muted);
-            margin-bottom: 22px;
+        .pill-action:hover {
+            background: rgba(255, 255, 255, 0.22);
         }
 
-        /* BANNER */
-        .welcome-banner {
-            background: var(--green);
-            color: white;
-            padding: 28px;
-            border-radius: 16px;
-            margin-bottom: 22px;
+        .pill-action.yellow {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--primary-dark);
+            font-weight: 700;
         }
 
-        .welcome-banner h2 {
-            color: white;
-            font-size: 25px;
-            margin-bottom: 10px;
+        .owner-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 10px 4px 5px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.16);
+            font-size: 12.5px;
         }
 
-        .welcome-banner p {
-            color: #d3e5dd;
-            line-height: 1.6;
-        }
-
-        /* THỐNG KÊ */
-        .stats {
+        .owner-avatar {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: var(--primary-dark);
+            font-weight: 800;
+            font-size: 12px;
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 16px;
-            margin-bottom: 22px;
+            place-items: center;
         }
 
-        .stat-card,
-        .panel {
-            background: white;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 20px;
-            box-shadow: 0 5px 20px #0c513f08;
-            margin-bottom: 18px;
+        .sub-strip {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
         }
 
-        .stat-card span {
+        .sub-strip-inner {
+            max-width: 1480px;
+            margin: 0 auto;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 12.5px;
             color: var(--muted);
+        }
+
+        .sub-strip strong {
+            color: var(--text);
+        }
+
+        .quick-links {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .quick-links a:hover {
+            color: var(--primary);
+            text-decoration: underline;
+        }
+
+        /* KHUNG NỘI DUNG */
+        .page-shell {
+            max-width: 1480px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 18px 20px 36px;
+            min-height: calc(100vh - 148px);
+        }
+
+        .page-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .page-title {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .page-subtitle {
+            margin: 2px 0 0;
             font-size: 13px;
+            color: var(--muted);
         }
 
-        .stat-card strong {
-            display: block;
+        /* BỐ CỤC TỔNG QUAN GIỐNG ẢNH MINH HỌA */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .kpi-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 18px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .kpi-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        .kpi-main-num {
             font-size: 26px;
-            color: var(--green);
-            margin-top: 12px;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 4px 0 6px;
+            letter-spacing: -0.3px;
         }
 
-        .stat-card small {
-            display: block;
+        .kpi-sub {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .kpi-breakdown {
+            display: grid;
+            gap: 5px;
+            font-size: 12px;
+            min-width: 155px;
+        }
+
+        .kpi-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .dot-green { background: #16a34a; }
+        .dot-blue { background: #0284c7; }
+        .dot-amber { background: #d97706; }
+
+        .ring-stat {
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .ring-stat::before {
+            content: "";
+            position: absolute;
+            inset: 6px;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        .ring-stat span {
+            position: relative;
+            z-index: 1;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .overview-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 2.15fr) minmax(300px, 1fr);
+            gap: 14px;
+            align-items: start;
+        }
+
+        .charts-pair {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 18px;
+            box-shadow: var(--shadow);
+            margin-bottom: 14px;
+        }
+
+        .card:last-child {
+            margin-bottom: 0;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .card-head h2,
+        .card-head h3 {
+            margin: 0;
+            font-size: 15.5px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .pill-count {
+            background: var(--blue-bg);
+            color: var(--blue-text);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+
+        .mode-tabs {
+            display: inline-flex;
+            gap: 4px;
+            background: var(--bg);
+            padding: 3px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .mode-tab {
+            border: none;
+            background: transparent;
             color: var(--muted);
             font-size: 12px;
-            margin-top: 6px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 6px;
         }
 
-        /* BUTTON */
+        .mode-tab.active {
+            background: #fff;
+            color: var(--primary);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        /* BIỂU ĐỒ CỘT GỌN NHẸ */
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            height: 150px;
+            padding: 12px 6px 4px;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(to top, rgba(15, 92, 76, 0.02), transparent);
+            border-radius: 8px;
+        }
+
+        .bar-col {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+        }
+
+        .bar-val {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .bar-fill {
+            width: 100%;
+            max-width: 28px;
+            min-height: 4px;
+            border-radius: 6px 6px 2px 2px;
+            background: var(--primary);
+            transition: height 0.2s ease;
+        }
+
+        .bar-fill.gold {
+            background: #eab308;
+        }
+
+        .bar-axis {
+            display: flex;
+            gap: 8px;
+            padding: 6px 6px 0;
+        }
+
+        .bar-axis span {
+            flex: 1;
+            text-align: center;
+            font-size: 10.5px;
+            color: var(--muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* NHẮC VIỆC & LỊCH SẮP TỚI BÊN PHẢI */
+        .reminder-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .reminder-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 9px;
+            background: #f8faf9;
+            border: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .reminder-item strong {
+            color: var(--primary);
+        }
+
+        .upcoming-item {
+            padding: 9px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .upcoming-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        /* TOOLBAR, BẢNG, NÚT */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .toolbar input[type="search"],
+        .toolbar input[placeholder*="Tìm"] {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        input,
+        select,
+        textarea {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 11px;
+            background: #fff;
+            font-size: 13.5px;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: 2px solid rgba(15, 92, 76, 0.18);
+            border-color: var(--primary);
+        }
+
+        textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
         .btn {
             border: none;
-            border-radius: 9px;
-            padding: 9px 14px;
-            font-weight: 700;
+            border-radius: 8px;
+            padding: 8px 13px;
             font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
         }
 
         .btn-yellow {
-            background: var(--yellow);
-            color: var(--green);
-        }
-
-        .btn-green {
-            background: var(--green);
-            color: white;
+            background: var(--accent);
+            color: var(--primary-dark);
         }
 
         .btn-outline {
-            background: white;
-            color: var(--green);
-            border: 1px solid var(--green);
+            background: #fff;
+            color: var(--primary);
+            border: 1px solid var(--primary);
         }
 
         .btn-danger {
-            background: #fbe9e7;
-            color: #a33128;
+            background: var(--danger-bg);
+            color: var(--danger-text);
         }
 
-        /* TABLE */
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+
         .table-wrap {
             overflow-x: auto;
         }
@@ -337,124 +614,74 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            text-align: left;
             min-width: 780px;
+            text-align: left;
         }
 
         th {
-            background: #f1f5ef;
-            color: var(--green);
-            font-size: 13px;
+            background: #f4f7f6;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
         }
 
         th,
         td {
-            padding: 13px 11px;
+            padding: 11px 10px;
             border-bottom: 1px solid var(--border);
             vertical-align: top;
+            font-size: 13px;
         }
 
-        td {
-            font-size: 13.5px;
-        }
-
-        .status {
+        .badge {
             display: inline-block;
-            padding: 5px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-            background: #e0f1e5;
-            color: #21633c;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
         }
 
         .pending,
-        .unpaid {
-            background: #fff2c2;
-            color: #896600;
-        }
-
+        .unpaid { background: var(--warn-bg); color: var(--warn-text); }
         .paid,
         .completed,
         .confirmed,
-        .active {
-            background: #e0f1e5;
-            color: #21633c;
-        }
-
+        .active { background: var(--success-bg); color: var(--success-text); }
         .cancelled,
         .expired,
-        .inactive {
-            background: #fbe5e3;
-            color: #a33128;
-        }
-
-        .hold-note {
-            display: block;
-            margin-top: 4px;
-            font-size: 11.5px;
-            color: #896600;
-            font-weight: 600;
-        }
+        .inactive { background: var(--danger-bg); color: var(--danger-text); }
 
         .voucher-tag {
             display: inline-block;
-            background: #eef6ef;
-            color: var(--green);
-            border: 1px solid #cce0d2;
-            padding: 3px 8px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            border: 1px solid #b8dcd2;
+            padding: 2px 8px;
             border-radius: 6px;
             font-weight: 700;
             font-size: 12px;
         }
 
-        /* TOOLBAR */
-        .toolbar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            align-items: center;
-            margin-bottom: 18px;
+        .hold-note {
+            display: block;
+            margin-top: 3px;
+            font-size: 11px;
+            color: var(--warn-text);
+            font-weight: 600;
         }
 
-        .toolbar input,
-        .toolbar select {
-            min-width: 170px;
-        }
-
-        .toolbar input[type="search"],
-        .toolbar input[placeholder*="Tìm"] {
-            flex: 1;
-        }
-
-        input,
-        select,
-        textarea {
-            border: 1px solid var(--border);
-            border-radius: 9px;
-            padding: 10px 12px;
-            color: var(--text);
-            background: white;
-        }
-
-        input:focus,
-        select:focus,
-        textarea:focus {
-            outline: 2px solid #0c513f30;
-            border-color: var(--green);
-        }
-
-        /* FORM */
         .form-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 18px;
+            gap: 14px;
         }
 
         .form-field {
             display: grid;
-            gap: 7px;
-            font-size: 14px;
+            gap: 6px;
+            font-size: 13px;
             font-weight: 600;
         }
 
@@ -462,154 +689,97 @@
             grid-column: 1 / -1;
         }
 
-        textarea {
-            min-height: 100px;
-            resize: vertical;
+        .empty {
+            text-align: center;
+            color: var(--muted);
+            padding: 28px 12px;
+            font-size: 13px;
         }
 
-        .form-actions {
-            margin-top: 20px;
-        }
-
-        /* MODAL */
+        /* MODAL & TOAST */
         dialog {
             border: 1px solid var(--border);
-            border-radius: 15px;
-            padding: 24px;
-            width: min(540px, 94vw);
-            color: var(--text);
+            border-radius: 14px;
+            padding: 22px;
+            width: min(520px, 94vw);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
         }
 
         dialog::backdrop {
-            background: #00000065;
+            background: rgba(15, 23, 42, 0.45);
         }
 
         dialog label {
             display: grid;
-            gap: 7px;
-            margin: 12px 0;
-            font-size: 14px;
+            gap: 6px;
+            margin: 10px 0;
+            font-size: 13px;
             font-weight: 600;
         }
 
         .modal-actions {
             display: flex;
             justify-content: flex-end;
-            gap: 10px;
-            margin-top: 22px;
+            gap: 8px;
+            margin-top: 18px;
         }
 
-        /* TOAST */
         #toast {
             position: fixed;
-            bottom: 25px;
-            right: 25px;
-            background: var(--green);
-            color: white;
-            border-radius: 10px;
-            padding: 14px 20px;
+            bottom: 20px;
+            right: 20px;
             z-index: 200;
+            background: var(--primary-dark);
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 13px;
             font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
         }
 
-        .empty {
-            text-align: center;
-            color: var(--muted);
-            padding: 32px;
-        }
-
-        /* FOOTER */
         .site-footer {
-            background: var(--green);
-            color: white;
-            padding: 22px 28px;
-            margin-top: auto;
+            background: #fff;
+            border-top: 1px solid var(--border);
+            padding: 14px 20px;
+            font-size: 12.5px;
+            color: var(--muted);
         }
 
         .footer-inner {
-            max-width: 1500px;
+            max-width: 1480px;
             margin: 0 auto;
             display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
             align-items: center;
-            gap: 16px;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
-        .footer-brand {
-            font-weight: 800;
-            font-size: 16px;
-            letter-spacing: 0.5px;
-        }
-
-        .footer-links {
-            display: flex;
-            gap: 16px;
-            font-size: 13px;
-            color: #d3e5dd;
-        }
-
-        .footer-links a:hover {
-            color: var(--yellow);
-        }
-
-        #menu-toggle {
-            display: none;
-        }
-
-        @media (max-width: 1100px) {
-            .stats {
-                grid-template-columns: 1fr 1fr;
+        @media (max-width: 1080px) {
+            .kpi-row,
+            .overview-grid,
+            .charts-pair {
+                grid-template-columns: 1fr;
             }
         }
 
         @media (max-width: 768px) {
-            .sidebar {
-                transform: translateX(-100%);
-                transition: transform 0.2s;
+            .header-main {
+                padding: 8px 12px;
+                flex-wrap: wrap;
             }
 
-            .sidebar.open {
-                transform: translateX(0);
-                box-shadow: 0 0 0 100vmax #0005;
-            }
-
-            .main {
-                margin-left: 0;
-            }
-
-            #menu-toggle {
-                display: block;
-                background: var(--yellow);
-                border: none;
-                border-radius: 8px;
-                padding: 9px 12px;
-                font-weight: 700;
-            }
-
-            .topbar {
-                padding: 12px 16px;
-            }
-
-            .topbar-nav {
+            .pill-action.hide-sm {
                 display: none;
             }
 
-            .workspace {
-                padding: 20px 15px;
+            .page-shell {
+                padding: 14px 12px 28px;
             }
 
-            .stats,
             .form-grid {
                 grid-template-columns: 1fr;
-            }
-
-            h1 {
-                font-size: 25px;
-            }
-
-            .breadcrumb {
-                display: none;
             }
         }
     </style>
@@ -617,93 +787,73 @@
 </head>
 
 <body hidden>
-
-    <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
-        <a class="brand" id="sidebar-logo-link" href="./index.html">
-            <img src="images/salonbook-mark-white.png" alt="SalonBook">
-            <div>
-                SALONBOOK
-                <small>YOUR BEAUTY, YOUR TIME</small>
-            </div>
-        </a>
-
-        <p class="sidebar-title">QUẢN LÝ SALON</p>
-
-        <nav class="nav-menu" aria-label="Menu quản lý salon">
-            <button class="active" data-tab="overview">▦ &nbsp; Tổng quan</button>
-            <button data-tab="appointments">▣ &nbsp; Quản lý lịch hẹn</button>
-            <button data-tab="revenue">₫ &nbsp; Theo dõi doanh thu</button>
-            <button data-tab="vouchers">🎟 &nbsp; Quản lý Voucher</button>
-            <button data-tab="services">✂ &nbsp; Quản lý dịch vụ</button>
-            <button data-tab="stylists">♙ &nbsp; Quản lý Stylist</button>
-            <button data-tab="availability">◷ &nbsp; Khung giờ Stylist</button>
-            <button data-tab="salon">⌂ &nbsp; Thông tin Salon</button>
-            <button data-tab="models">✧ &nbsp; Tuyển mẫu tóc</button>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <a href="./index.html">↗ Về trang chủ</a>
-            <button id="logout" type="button">⇥ Đăng xuất</button>
-        </div>
-    </aside>
-
-    <!-- MAIN -->
-    <main class="main">
-        <!-- HEADER -->
-        <header class="topbar">
-            <div class="topbar-left">
-                <button id="menu-toggle" type="button" aria-label="Mở menu">☰</button>
-                <a href="./index.html" id="header-logo-link" style="display:inline-flex;align-items:center;gap:8px;font-weight:800;color:var(--green);">
-                    <img src="images/salonbook-mark.png" alt="SalonBook" width="28" height="32" style="object-fit:contain;">
-                    <span>SalonBook Partner</span>
+    <header class="app-header">
+        <div class="header-main">
+            <div class="header-left">
+                <a class="brand" id="sidebar-logo-link" href="./index.html">
+                    <img src="images/salonbook-mark-white.png" alt="SalonBook">
+                    <span>SALONBOOK</span>
+                    <span class="brand-badge">POS · OWNER</span>
                 </a>
-                <span class="breadcrumb">/ Quản lý Salon</span>
-                <nav class="topbar-nav" aria-label="Điều hướng nhanh">
-                    <a href="./index.html">Trang chủ</a>
-                    <a href="./products.html">Danh sách Salon</a>
-                    <a href="./booking-select.html">Trang đặt lịch</a>
+
+                <nav class="top-nav" aria-label="Điều hướng quản lý salon">
+                    <button class="nav-btn active" data-tab="overview">Tổng quan</button>
+                    <button class="nav-btn" data-tab="appointments">Lịch hẹn</button>
+                    <button class="nav-btn" data-tab="revenue">Doanh thu</button>
+                    <button class="nav-btn" data-tab="vouchers">Voucher</button>
+                    <button class="nav-btn" data-tab="services">Dịch vụ</button>
+                    <button class="nav-btn" data-tab="stylists">Stylist</button>
+                    <button class="nav-btn" data-tab="availability">Khung giờ</button>
+                    <button class="nav-btn" data-tab="salon">Thông tin Salon</button>
+                    <button class="nav-btn" data-tab="models">Mẫu tóc</button>
                 </nav>
             </div>
 
-            <div class="profile">
-                <div class="avatar">S</div>
-                <div>
-                    <strong id="owner-name">Chủ Salon</strong>
-                    <small>Salon Owner</small>
+            <div class="header-right">
+                <button class="pill-action yellow hide-sm" type="button" data-quick-tab="vouchers">+ Voucher</button>
+                <a class="pill-action hide-sm" href="./booking-select.html">Trang đặt lịch</a>
+                <div class="owner-chip">
+                    <span class="owner-avatar" id="owner-avatar-badge">S</span>
+                    <span id="owner-name">Chủ Salon</span>
                 </div>
+                <button class="pill-action" id="logout" type="button">Đăng xuất</button>
             </div>
-        </header>
-
-        <div class="workspace">
-            <p class="eyebrow">SALONBOOK / OWNER</p>
-            <h1 id="page-title">Tổng quan Salon</h1>
-            <p class="subtitle" id="page-subtitle">Quản lý hoạt động và lịch hẹn của Salon.</p>
-
-            <section id="content"></section>
         </div>
 
-        <!-- FOOTER -->
-        <footer class="site-footer">
-            <div class="footer-inner">
+        <div class="sub-strip">
+            <div class="sub-strip-inner">
                 <div>
-                    <a class="footer-brand" href="./index.html">SALONBOOK</a>
-                    <div style="font-size:12px;color:#d3e5dd;margin-top:4px;">
-                        © 2026 SALONBOOK · Your beauty, your time · Kênh quản lý Chủ Salon
-                    </div>
+                    Salon: <strong id="strip-salon-name">The Hair Space</strong> · Hôm nay: <strong id="strip-today"></strong>
                 </div>
-                <div class="footer-links">
-                    <a href="./index.html">Trang chủ</a>
-                    <a href="./products.html">Khám phá Salon</a>
+                <div class="quick-links">
+                    <a href="./index.html" id="header-logo-link">Trang chủ</a>
+                    <a href="./products.html">Danh sách Salon</a>
                     <a href="./about.html">Giới thiệu</a>
                 </div>
             </div>
-        </footer>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <div class="page-head">
+            <div>
+                <h1 class="page-title" id="page-title">Tổng quan</h1>
+                <p class="page-subtitle" id="page-subtitle">Theo dõi hoạt động, doanh thu, voucher và lịch hẹn của Salon.</p>
+            </div>
+        </div>
+
+        <section id="content"></section>
     </main>
 
-    <!-- MODAL -->
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div><strong>SALONBOOK</strong> · Kênh quản lý vận hành Chủ Salon</div>
+            <div>PayOS (tính khi <code>paid</code>) · Tiền mặt (tính khi <code>completed</code>) · Giữ slot 30 phút</div>
+        </div>
+    </footer>
+
     <dialog id="modal">
-        <h2 id="modal-title"></h2>
+        <h2 id="modal-title" style="margin:0 0 10px;font-size:18px;"></h2>
         <form id="modal-form">
             <div id="modal-fields"></div>
             <div class="modal-actions">
@@ -747,7 +897,9 @@
                 return;
             }
 
-            $("owner-name").textContent = currentUser.fullName || currentUser.name || "Chủ Salon";
+            const displayName = currentUser.fullName || currentUser.name || "Chủ Salon";
+            $("owner-name").textContent = displayName;
+            $("owner-avatar-badge").textContent = displayName.trim().charAt(0).toUpperCase() || "S";
 
             ["sidebar-logo-link", "header-logo-link"].forEach(id => {
                 const el = $(id);
@@ -778,6 +930,10 @@
                     String(d.getDate()).padStart(2, "0")
                 ].join("-");
             };
+
+            $("strip-today").textContent = new Date().toLocaleDateString("vi-VN", {
+                weekday: "short", day: "2-digit", month: "2-digit", year: "numeric"
+            });
 
             const defaultVouchers = [
                 {
@@ -827,8 +983,8 @@
                         serviceId: "s1_1",
                         customer: "Nguyễn Minh Anh",
                         service: "Cắt & tạo kiểu",
-                        date: today(1),
-                        time: "09:00",
+                        date: today(0),
+                        time: "10:00",
                         subtotal: 250000,
                         discount_amount: 25000,
                         total: 225000,
@@ -845,7 +1001,7 @@
                         serviceId: "s1_2",
                         customer: "Trần Thị Liễu",
                         service: "Nhuộm tóc",
-                        date: today(2),
+                        date: today(0),
                         time: "14:30",
                         subtotal: 800000,
                         discount_amount: 0,
@@ -1047,6 +1203,7 @@
                 item.status === "confirmed");
 
             let currentTab = "overview";
+            let overviewMode = "day";
             let modalCallback = null;
             let toastTimer;
 
@@ -1067,6 +1224,13 @@
 
             function money(value) {
                 return Number(value || 0).toLocaleString("vi-VN") + " ₫";
+            }
+
+            function shortMoney(value) {
+                const n = Number(value || 0);
+                if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, "") + "tr";
+                if (n >= 1000) return Math.round(n / 1000) + "k";
+                return String(n);
             }
 
             function notify(message) {
@@ -1116,7 +1280,7 @@
 
             function statusBadge(status, customMap) {
                 const map = customMap || statuses;
-                return `<span class="status ${esc(status)}">${esc(map[status] || status)}</span>`;
+                return `<span class="badge ${esc(status)}">${esc(map[status] || status)}</span>`;
             }
 
             function formatHoldInfo(item) {
@@ -1128,19 +1292,19 @@
                 const diffMin = Math.ceil((expMs - Date.now()) / 60000);
                 const expStr = new Date(expMs).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
                 if (item.payment_status === "paid") {
-                    return `<span style="color:#21633c;font-size:12px;font-weight:600;">Đã thanh toán (hạn ${expStr})</span>`;
+                    return `<span style="color:#166534;font-size:12px;font-weight:700;">Đã thanh toán (hạn ${expStr})</span>`;
                 }
                 if (diffMin > 0 && item.payment_status === "pending") {
                     return `<div><strong>Hạn giữ 30p: ${expStr}</strong><span class="hold-note">Còn ~${diffMin} phút</span></div>`;
                 }
-                return `<span class="status expired">Hết hạn giữ 30p (${expStr})</span>`;
+                return `<span class="badge expired">Hết hạn giữ 30p (${expStr})</span>`;
             }
 
             function button(action, id, text, type) {
                 return `
                     <button
                         type="button"
-                        class="btn ${type || "btn-outline"}"
+                        class="btn btn-sm ${type || "btn-outline"}"
                         data-action="${esc(action)}"
                         data-id="${esc(id)}">
                         ${esc(text)}
@@ -1178,6 +1342,11 @@
                 `;
             }
 
+            function isEligibleRevenue(item) {
+                return (item.payment_method === "payos" && item.payment_status === "paid") ||
+                    (item.payment_method === "cash" && item.status === "completed");
+            }
+
             function calcRevenueStats() {
                 const list = data.appointments.map(normalizeAppointment);
                 const payosOrders = list.filter(item =>
@@ -1189,6 +1358,7 @@
                 const payosRevenue = payosOrders.reduce((s, x) => s + Number(x.total || 0), 0);
                 const cashRevenue = cashOrders.reduce((s, x) => s + Number(x.total || 0), 0);
                 const totalRevenue = payosRevenue + cashRevenue;
+                const totalDiscount = list.reduce((s, x) => s + Number(x.discount_amount || 0), 0);
                 const countedIds = new Set([
                     ...payosOrders.map(x => String(x.bookingId)),
                     ...cashOrders.map(x => String(x.bookingId))
@@ -1199,49 +1369,204 @@
                     payosRevenue,
                     cashRevenue,
                     totalRevenue,
+                    totalDiscount,
                     countedCount: countedIds.size
                 };
             }
 
+            function buildSeries(mode) {
+                const list = data.appointments.map(normalizeAppointment);
+                if (mode === "hour") {
+                    const buckets = ["09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "17:00", "18:00"];
+                    return buckets.map(hr => {
+                        const prefix = hr.slice(0, 2);
+                        const matching = list.filter(i => String(i.time || "").startsWith(prefix));
+                        const rev = matching.filter(isEligibleRevenue).reduce((s, i) => s + Number(i.total || 0), 0);
+                        return { label: hr, count: matching.length, revenue: rev };
+                    });
+                }
+                if (mode === "weekday") {
+                    const days = [
+                        { idx: 1, label: "T2" }, { idx: 2, label: "T3" }, { idx: 3, label: "T4" },
+                        { idx: 4, label: "T5" }, { idx: 5, label: "T6" }, { idx: 6, label: "T7" }, { idx: 0, label: "CN" }
+                    ];
+                    return days.map(d => {
+                        const matching = list.filter(i => {
+                            if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date || "")) return false;
+                            return new Date(`${i.date}T12:00:00`).getDay() === d.idx;
+                        });
+                        const rev = matching.filter(isEligibleRevenue).reduce((s, i) => s + Number(i.total || 0), 0);
+                        return { label: d.label, count: matching.length, revenue: rev };
+                    });
+                }
+                const offsets = [-3, -2, -1, 0, 1, 2, 3];
+                return offsets.map(off => {
+                    const iso = today(off);
+                    const matching = list.filter(i => i.date === iso);
+                    const rev = matching.filter(isEligibleRevenue).reduce((s, i) => s + Number(i.total || 0), 0);
+                    return { label: iso.slice(8, 10) + "/" + iso.slice(5, 7), count: matching.length, revenue: rev };
+                });
+            }
+
+            function renderBarChart(series, metricKey, formatterFn, gold) {
+                const maxVal = Math.max(1, ...series.map(s => Number(s[metricKey] || 0)));
+                const cols = series.map(s => {
+                    const v = Number(s[metricKey] || 0);
+                    const pct = v > 0 ? Math.max(10, Math.round((v / maxVal) * 100)) : 3;
+                    return `
+                        <div class="bar-col">
+                            <span class="bar-val">${v > 0 ? esc(formatterFn(v)) : ""}</span>
+                            <div class="bar-fill ${gold ? "gold" : ""}" style="height:${pct}%;"></div>
+                        </div>
+                    `;
+                }).join("");
+                const axis = series.map(s => `<span title="${esc(s.label)}">${esc(s.label)}</span>`).join("");
+                return `<div class="bar-chart">${cols}</div><div class="bar-axis">${axis}</div>`;
+            }
+
             function overview() {
+                const list = data.appointments.map(normalizeAppointment);
                 const rev = calcRevenueStats();
+                const tISO = today(0);
+                const todayList = list.filter(i => i.date === tISO);
+                const completedCount = list.filter(i => i.status === "completed").length;
+                const pendingCount = list.filter(i => i.status === "pending").length;
+                const confirmedCount = list.filter(i => i.status === "confirmed").length;
+                const activeVouchers = data.vouchers.filter(v => v.status === "active").length;
+                const pendingModels = data.hair_model_applications.filter(a => a.status === "pending").length;
+                const holdActiveCount = list.filter(i => {
+                    if (i.payment_method !== "payos" || i.payment_status !== "pending" || !i.expires_at) return false;
+                    return new Date(i.expires_at).getTime() > Date.now();
+                }).length;
+
+                const donePct = list.length ? Math.round((completedCount / list.length) * 100) : 0;
+                const series = buildSeries(overviewMode);
+
+                const upcoming = list
+                    .filter(i => i.status !== "cancelled")
+                    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+                    .slice(0, 5);
+
                 $("content").innerHTML = `
-                    <div class="welcome-banner">
-                        <p class="eyebrow" style="color:#ffc501">SALONBOOK / PARTNER</p>
-                        <h2>Xin chào, ${esc(data.salon.name)}!</h2>
-                        <p>
-                            Theo dõi lịch hẹn, doanh thu thực tế, mã voucher, dịch vụ và đội ngũ Stylist của Salon.
-                        </p>
-                        <button class="btn btn-yellow" data-go="appointments">Xem lịch hẹn ↗</button>
-                        <button class="btn btn-outline" style="margin-left:8px" data-go="revenue">Xem doanh thu ₫</button>
+                    <div class="kpi-row">
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-title">Lịch hẹn hôm nay</div>
+                                <div class="kpi-main-num">${todayList.length} lịch</div>
+                                <div class="kpi-sub">Tổng ${list.length} lịch · ${completedCount} hoàn thành</div>
+                            </div>
+                            <div class="ring-stat" style="background:conic-gradient(var(--primary) ${donePct * 3.6}deg, #e2e8f0 0deg);">
+                                <span>${donePct}%</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-title">Trạng thái lịch hẹn</div>
+                                <div class="kpi-main-num">${list.length} đơn</div>
+                                <div class="kpi-sub">Cập nhật trực tiếp từ đặt lịch & salon</div>
+                            </div>
+                            <div class="kpi-breakdown">
+                                <div class="kpi-line"><span><i class="dot dot-green"></i>Hoàn thành</span><strong>${completedCount}</strong></div>
+                                <div class="kpi-line"><span><i class="dot dot-blue"></i>Đã xác nhận</span><strong>${confirmedCount}</strong></div>
+                                <div class="kpi-line"><span><i class="dot dot-amber"></i>Chờ xác nhận</span><strong>${pendingCount}</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-title">Doanh thu ghi nhận</div>
+                                <div class="kpi-main-num">${money(rev.totalRevenue)}</div>
+                                <div class="kpi-sub">PayOS (paid) + Tiền mặt (completed)</div>
+                            </div>
+                            <div class="kpi-breakdown">
+                                <div class="kpi-line"><span>PayOS paid</span><strong>${shortMoney(rev.payosRevenue)}</strong></div>
+                                <div class="kpi-line"><span>Tiền mặt done</span><strong>${shortMoney(rev.cashRevenue)}</strong></div>
+                                <div class="kpi-line"><span>Giảm voucher</span><strong>-${shortMoney(rev.totalDiscount)}</strong></div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="stats">
-                        <div class="stat-card">
-                            <span>Doanh thu ghi nhận</span>
-                            <strong>${money(rev.totalRevenue)}</strong>
-                            <small>${rev.countedCount} đơn đạt điều kiện tính</small>
-                        </div>
-                        <div class="stat-card">
-                            <span>Tổng lịch hẹn</span>
-                            <strong>${data.appointments.length}</strong>
-                            <small>${data.appointments.filter(i => i.status === "pending").length} chờ xác nhận</small>
-                        </div>
-                        <div class="stat-card">
-                            <span>Voucher đang hoạt động</span>
-                            <strong>${data.vouchers.filter(v => v.status === "active").length}</strong>
-                            <small>Tổng ${data.vouchers.length} mã của salon</small>
-                        </div>
-                        <div class="stat-card">
-                            <span>Dịch vụ & Stylist</span>
-                            <strong>${data.services.length} / ${data.stylists.length}</strong>
-                            <small>Dịch vụ / Stylist</small>
-                        </div>
-                    </div>
+                    <div class="overview-grid">
+                        <div>
+                            <div class="charts-pair">
+                                <div class="card">
+                                    <div class="card-head">
+                                        <h2>Lượng lịch hẹn</h2>
+                                        <span class="pill-count">${list.length} lịch</span>
+                                    </div>
+                                    <div class="mode-tabs" data-overview-mode>
+                                        <button type="button" class="mode-tab ${overviewMode === "hour" ? "active" : ""}" data-mode="hour">Theo giờ</button>
+                                        <button type="button" class="mode-tab ${overviewMode === "day" ? "active" : ""}" data-mode="day">Theo ngày</button>
+                                        <button type="button" class="mode-tab ${overviewMode === "weekday" ? "active" : ""}" data-mode="weekday">Theo thứ</button>
+                                    </div>
+                                    ${renderBarChart(series, "count", v => `${v}`, false)}
+                                </div>
 
-                    <div class="panel">
-                        <h2>Lịch hẹn gần đây</h2>
-                        ${appointmentTable(data.appointments)}
+                                <div class="card">
+                                    <div class="card-head">
+                                        <h2>Doanh thu thuần</h2>
+                                        <span class="pill-count">${money(rev.totalRevenue)}</span>
+                                    </div>
+                                    <div class="mode-tabs" data-overview-mode>
+                                        <button type="button" class="mode-tab ${overviewMode === "hour" ? "active" : ""}" data-mode="hour">Theo giờ</button>
+                                        <button type="button" class="mode-tab ${overviewMode === "day" ? "active" : ""}" data-mode="day">Theo ngày</button>
+                                        <button type="button" class="mode-tab ${overviewMode === "weekday" ? "active" : ""}" data-mode="weekday">Theo thứ</button>
+                                    </div>
+                                    ${renderBarChart(series, "revenue", shortMoney, true)}
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <div class="card-head">
+                                    <h2>Lịch hẹn gần đây</h2>
+                                    <button class="btn btn-outline btn-sm" data-go="appointments">Xem tất cả →</button>
+                                </div>
+                                ${appointmentTable(list.slice(0, 6))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="card">
+                                <div class="card-head">
+                                    <h3>Nhắc việc vận hành</h3>
+                                </div>
+                                <div class="reminder-list">
+                                    <div class="reminder-item">
+                                        <span>Lịch chờ xác nhận</span>
+                                        <strong>${pendingCount} đơn</strong>
+                                    </div>
+                                    <div class="reminder-item">
+                                        <span>Slot PayOS đang giữ 30p</span>
+                                        <strong>${holdActiveCount} slot</strong>
+                                    </div>
+                                    <div class="reminder-item">
+                                        <span>Voucher đang chạy</span>
+                                        <strong>${activeVouchers} mã</strong>
+                                    </div>
+                                    <div class="reminder-item">
+                                        <span>Hồ sơ mẫu tóc chờ duyệt</span>
+                                        <strong>${pendingModels} hồ sơ</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <div class="card-head">
+                                    <h3>Lịch hẹn chưa tới</h3>
+                                    <span class="pill-count">${upcoming.length}</span>
+                                </div>
+                                ${upcoming.length ? upcoming.map(u => `
+                                    <div class="upcoming-item">
+                                        <div>
+                                            <div><strong>${esc(u.customer)}</strong> · ${esc(u.time)}</div>
+                                            <div style="font-size:12px;color:var(--muted);">${esc(u.service)} (${esc(u.date)})</div>
+                                        </div>
+                                        ${statusBadge(u.status)}
+                                    </div>
+                                `).join("") : `<div class="empty">Chưa có lịch sắp tới.</div>`}
+                            </div>
+                        </div>
                     </div>
                 `;
             }
@@ -1263,16 +1588,16 @@
                         const item = normalizeAppointment(raw);
                         const voucherHtml = item.voucher_code
                             ? `<span class="voucher-tag">${esc(item.voucher_code)}</span>` +
-                              (item.discount_amount > 0 ? `<div style="font-size:12px;color:#21633c;margin-top:3px;">-${money(item.discount_amount)}</div>` : "")
+                              (item.discount_amount > 0 ? `<div style="font-size:11.5px;color:#166534;margin-top:3px;">-${money(item.discount_amount)}</div>` : "")
                             : `<span style="color:var(--muted);">Không dùng</span>`;
 
                         return [
                             esc(item.bookingId),
                             esc(item.customer),
-                            `<div><strong>${esc(item.service)}</strong></div><div style="color:var(--green);font-weight:700;">${money(item.total)}</div>`,
+                            `<div><strong>${esc(item.service)}</strong></div><div style="color:var(--primary);font-weight:700;">${money(item.total)}</div>`,
                             esc(item.date + " " + item.time),
                             voucherHtml,
-                            `<div><strong>${esc(paymentMethodLabels[item.payment_method] || item.payment_method)}</strong></div><div style="margin-top:4px;">${statusBadge(item.payment_status, paymentStatusLabels)}</div>`,
+                            `<div><strong>${esc(paymentMethodLabels[item.payment_method] || item.payment_method)}</strong></div><div style="margin-top:3px;">${statusBadge(item.payment_status, paymentStatusLabels)}</div>`,
                             formatHoldInfo(item),
                             statusBadge(item.status),
                             button("editBooking", item.bookingId, "Cập nhật")
@@ -1283,7 +1608,7 @@
 
             function appointments() {
                 $("content").innerHTML = `
-                    <div class="panel">
+                    <div class="card">
                         <div class="toolbar">
                             <input id="booking-search" placeholder="Tìm khách hàng, dịch vụ hoặc mã voucher...">
                             <input type="date" id="booking-date" aria-label="Lọc theo ngày">
@@ -1349,38 +1674,38 @@
                 const rev = calcRevenueStats();
                 const eligibleRows = data.appointments
                     .map(normalizeAppointment)
-                    .filter(item =>
-                        (item.payment_method === "payos" && item.payment_status === "paid") ||
-                        (item.payment_method === "cash" && item.status === "completed")
-                    );
+                    .filter(isEligibleRevenue);
 
                 $("content").innerHTML = `
-                    <div class="stats">
-                        <div class="stat-card">
-                            <span>Tổng doanh thu hợp lệ</span>
-                            <strong>${money(rev.totalRevenue)}</strong>
-                            <small>PayOS (paid) + Tiền mặt (completed)</small>
+                    <div class="kpi-row">
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-title">Tổng doanh thu hợp lệ</div>
+                                <div class="kpi-main-num">${money(rev.totalRevenue)}</div>
+                                <div class="kpi-sub">${rev.countedCount} đơn đạt điều kiện tính</div>
+                            </div>
                         </div>
-                        <div class="stat-card">
-                            <span>Doanh thu PayOS (paid)</span>
-                            <strong>${money(rev.payosRevenue)}</strong>
-                            <small>${rev.payosOrders.length} đơn đã thanh toán paid</small>
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-title">Doanh thu PayOS (paid)</div>
+                                <div class="kpi-main-num">${money(rev.payosRevenue)}</div>
+                                <div class="kpi-sub">${rev.payosOrders.length} đơn đã thanh toán paid</div>
+                            </div>
                         </div>
-                        <div class="stat-card">
-                            <span>Doanh thu Tiền mặt (completed)</span>
-                            <strong>${money(rev.cashRevenue)}</strong>
-                            <small>${rev.cashOrders.length} đơn đã hoàn thành completed</small>
-                        </div>
-                        <div class="stat-card">
-                            <span>Tổng tiền giảm qua Voucher</span>
-                            <strong>${money(data.appointments.reduce((s, x) => s + Number(x.discount_amount || 0), 0))}</strong>
-                            <small>Trên toàn bộ lịch hẹn</small>
+                        <div class="kpi-card">
+                            <div>
+                                <div class="kpi-title">Tiền mặt (completed) & Voucher</div>
+                                <div class="kpi-main-num">${money(rev.cashRevenue)}</div>
+                                <div class="kpi-sub">${rev.cashOrders.length} đơn done · Giảm ${money(rev.totalDiscount)}</div>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="panel">
-                        <h2>Danh sách lịch hẹn đã tính vào doanh thu</h2>
-                        <p class="subtitle" style="margin-bottom:14px;">
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>Danh sách lịch hẹn đã tính vào doanh thu</h2>
+                        </div>
+                        <p class="page-subtitle" style="margin-bottom:14px;">
                             Đơn PayOS chỉ tính khi <code>payment_status = paid</code>; đơn Tiền mặt chỉ tính khi trạng thái lịch hẹn chuyển sang <code>completed</code>.
                         </p>
                         ${table(
@@ -1392,7 +1717,7 @@
                                 item.voucher_code ? `<span class="voucher-tag">${esc(item.voucher_code)}</span>` : "—",
                                 `${esc(paymentMethodLabels[item.payment_method])} · ${statusBadge(item.payment_status, paymentStatusLabels)}`,
                                 statusBadge(item.status),
-                                `<strong style="color:var(--green);">${money(item.total)}</strong>`
+                                `<strong style="color:var(--primary);">${money(item.total)}</strong>`
                             ])
                         )}
                     </div>
@@ -1402,13 +1727,13 @@
             function vouchersPage() {
                 syncVouchersStorage(data.vouchers);
                 $("content").innerHTML = `
-                    <div class="panel">
+                    <div class="card">
                         <div class="toolbar">
-                            <h2>Danh sách Voucher của Salon (salon_id: ${esc(SALON_ID)})</h2>
+                            <h2 style="margin:0;font-size:17px;">Danh sách Voucher (salon_id: ${esc(SALON_ID)})</h2>
                             ${button("addVoucher", "", "+ Tạo Voucher", "btn-yellow")}
                         </div>
-                        <p class="subtitle" style="margin-bottom:14px;">
-                            Dữ liệu lưu theo <code>salonId</code> tại <code>${esc(SHARED_VOUCHERS_KEY)}</code> để trang đặt lịch đọc và áp mã trực tiếp.
+                        <p class="page-subtitle" style="margin-bottom:14px;">
+                            Lưu tại <code>${esc(SHARED_VOUCHERS_KEY)}</code> để trang đặt lịch áp mã theo đúng salon.
                         </p>
                         ${table(
                             [
@@ -1556,12 +1881,12 @@
 
             function availability() {
                 $("content").innerHTML = `
-                    <div class="panel">
+                    <div class="card">
                         <div class="toolbar">
-                            <h2>Khung giờ làm việc theo Stylist</h2>
-                            <label>Chọn ngày <input id="hours-date" type="date" value="${esc(selectedAvailabilityDate)}"></label>
+                            <h2 style="margin:0;font-size:17px;">Khung giờ làm việc theo Stylist</h2>
+                            <label style="font-size:13px;font-weight:600;">Chọn ngày <input id="hours-date" type="date" value="${esc(selectedAvailabilityDate)}"></label>
                         </div>
-                        <p class="owner-note">Chọn giờ trống theo ngày hoặc chọn nhanh theo ca. Giờ đã có lịch xác nhận được khóa.</p>
+                        <p class="page-subtitle" style="margin-bottom:14px;">Chọn giờ trống theo ngày hoặc chọn nhanh theo ca. Giờ đã có lịch xác nhận được khóa.</p>
                         <div class="owner-stylist-grid">
                             ${data.stylists.map(item => {
                                 const active = hoursFor(item, selectedAvailabilityDate);
@@ -1580,7 +1905,7 @@
                                        ${[["morning","Ca sáng"],["afternoon","Ca chiều"],
                                            ["evening","Ca tối"],["all","Chọn tất cả"],
                                            ["none","Tắt tất cả"]].map(([value, label]) =>
-                                           `<button class="btn btn-outline" type="button" data-action="presetHours"
+                                           `<button class="btn btn-outline btn-sm" type="button" data-action="presetHours"
                                             data-preset="${value}" data-id="${esc(item.stylistId)}">${label}</button>`).join("")}
                                     </div>
                                 </article>`;
@@ -1597,9 +1922,11 @@
 
             function hairModelsPage() {
                 $("content").innerHTML = `
-                  <div class="panel">
-                    <div class="toolbar"><h2>Tin tuyển mẫu tóc</h2>
-                      ${button("addModel", "", "+ Đăng tin", "btn-yellow")}</div>
+                  <div class="card">
+                    <div class="toolbar">
+                      <h2 style="margin:0;font-size:17px;">Tin tuyển mẫu tóc</h2>
+                      ${button("addModel", "", "+ Đăng tin", "btn-yellow")}
+                    </div>
                     ${table(["Tin tuyển", "Dịch vụ", "Số suất", "Trạng thái", "Thao tác"],
                       data.hair_models.map(item => [
                         esc(item.title), esc(item.serviceName), esc(item.slots),
@@ -1609,7 +1936,8 @@
                         button("deleteModel", item.hairModelId || item.id, "Xóa", "btn-danger")
                       ]))}
                   </div>
-                  <div class="panel"><h2>Hồ sơ ứng tuyển</h2>
+                  <div class="card">
+                    <h2 style="margin:0 0 12px;font-size:17px;">Hồ sơ ứng tuyển</h2>
                     ${table(["Mã đơn", "Ứng viên", "Tin tuyển", "Ngày", "Trạng thái", "Xử lý"],
                       data.hair_model_applications.map(item => [
                         esc(item.applicationId), esc(item.applicantName),
@@ -1658,9 +1986,9 @@
 
             function services() {
                 $("content").innerHTML = `
-                    <div class="panel">
+                    <div class="card">
                         <div class="toolbar">
-                            <h2>Danh sách dịch vụ</h2>
+                            <h2 style="margin:0;font-size:17px;">Danh sách dịch vụ</h2>
                             ${button("addService", "", "+ Thêm dịch vụ", "btn-yellow")}
                         </div>
                         ${table(
@@ -1680,9 +2008,9 @@
 
             function stylists() {
                 $("content").innerHTML = `
-                    <div class="panel">
+                    <div class="card">
                         <div class="toolbar">
-                            <h2>Đội ngũ Stylist</h2>
+                            <h2 style="margin:0;font-size:17px;">Đội ngũ Stylist</h2>
                             ${button("addStylist", "", "+ Thêm Stylist", "btn-yellow")}
                         </div>
                         ${table(
@@ -1704,8 +2032,8 @@
             function salon() {
                 const item = data.salon;
                 $("content").innerHTML = `
-                    <div class="panel">
-                        <h2>Thông tin cửa hàng</h2>
+                    <div class="card">
+                        <h2 style="margin:0 0 14px;font-size:17px;">Thông tin cửa hàng</h2>
                         <form id="salon-form">
                             <div class="form-grid">
                                 <label class="form-field">Tên Salon
@@ -1727,7 +2055,7 @@
                                     <textarea name="description">${esc(item.description)}</textarea>
                                 </label>
                             </div>
-                            <div class="form-actions">
+                            <div style="margin-top:16px;">
                                 <button class="btn btn-yellow" type="submit">Lưu thông tin</button>
                             </div>
                         </form>
@@ -1817,6 +2145,13 @@
             }
 
             $("content").addEventListener("click", event => {
+                const modeBtn = event.target.closest("[data-mode]");
+                if (modeBtn) {
+                    overviewMode = modeBtn.dataset.mode;
+                    render();
+                    return;
+                }
+
                 const btn = event.target.closest("button");
                 if (!btn) return;
 
@@ -2000,7 +2335,7 @@
             });
 
             const pages = {
-                overview: ["Tổng quan Salon", "Theo dõi hoạt động của Salon.", overview],
+                overview: ["Tổng quan", "Theo dõi hoạt động, doanh thu, voucher và lịch hẹn của Salon.", overview],
                 appointments: ["Quản lý lịch hẹn", "Tiếp nhận, cập nhật trạng thái lịch hẹn, thanh toán, giữ slot 30p và voucher.", appointments],
                 revenue: ["Theo dõi doanh thu", "Doanh thu PayOS tính khi thanh toán paid; đơn tiền mặt tính khi hoàn thành completed.", revenuePage],
                 vouchers: ["Quản lý Voucher", "Tạo và quản lý danh sách voucher theo salonId để trang đặt lịch áp dụng.", vouchersPage],
@@ -2013,6 +2348,7 @@
 
             function render() {
                 syncAppointmentsStorage();
+                $("strip-salon-name").textContent = data.salon.name || "The Hair Space";
                 const page = pages[currentTab] || pages.overview;
                 $("page-title").textContent = page[0];
                 $("page-subtitle").textContent = page[1];
@@ -2025,7 +2361,6 @@
                 document.querySelectorAll("[data-tab]").forEach(btn => {
                     btn.classList.toggle("active", btn.dataset.tab === tab);
                 });
-                $("sidebar").classList.remove("open");
                 render();
             }
 
@@ -2033,10 +2368,8 @@
                 btn.onclick = () => go(btn.dataset.tab);
             });
 
-            $("menu-toggle").onclick = () => $("sidebar").classList.toggle("open");
-
-            document.addEventListener("keydown", event => {
-                if (event.key === "Escape") $("sidebar").classList.remove("open");
+            document.querySelectorAll("[data-quick-tab]").forEach(btn => {
+                btn.onclick = () => go(btn.dataset.quickTab);
             });
 
             $("logout").onclick = () => {
