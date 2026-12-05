@@ -98,19 +98,6 @@ class PublicController extends Controller
         ]);
     }
 
-    // 5. Tiếp nhận yêu cầu AI
-    public function askAi(Request $request)
-    {
-        $request->validate([
-            'question' => 'nullable|string|max:2000',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:5120'
-        ]);
-
-        return response()->json([
-            'message' => 'Dịch vụ AI chưa được tích hợp tại Back-end.'
-        ], 501);
-    }
-
     // 6. Danh sách bài viết
     public function blogs()
     {
