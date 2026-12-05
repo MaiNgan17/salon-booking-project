@@ -334,7 +334,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Chuyển giữa: tải / chụp ảnh (upload, camera) và Gương AR (ar)
+  // Chuyển giữa: tải / chụp ảnh gửi AI (upload, camera) và gương thử màu nhuộm AR (ar)
   function setMode(mode) {
     if (state.photoMode === "ar" && mode !== "ar") window.SalonBookHairTryOn?.close();
     if (mode !== "camera") stopCamera();
@@ -935,7 +935,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.addEventListener("salonbook:auth-changed", renderHistory);
 
-  // Gương AR đổi giữa kiểu nữ / nam -> lưới bước 02 đổi theo
+  // (Sự kiện cũ từ gương AR, giữ để tương thích; gương màu nhuộm không còn phát)
   document.addEventListener("salonbook:tryon-gender", (e) => setGender(e.detail?.gender, false));
 
   // Gương thử tóc AR (js/hair-tryon.js) gửi kiểu tóc khách vừa thử -> chọn luôn ở bước 02

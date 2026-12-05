@@ -1,13 +1,14 @@
 /* ==========================================================================
-   SALONBOOK - GƯƠNG THỬ TÓC AR (trang tuvan.html)
-   Tham khảo luồng "Gương trải nghiệm AR" của Emoria (thử nhẫn bằng camera):
-   - Màn hình thiết lập: cự ly, góc máy, ánh sáng + cam kết bảo mật.
-   - Bật camera trước, nhận diện khuôn mặt ngay trên trình duyệt (MediaPipe Face Landmarker),
-     tóc mẫu bám theo vị trí / kích thước / độ nghiêng của khuôn mặt.
-   - Thước cự ly (Quá gần · Đạt chuẩn · Quá xa), khung ngắm, chụp ảnh gương, tải ảnh về máy.
-   - Không tải được mô hình -> tự chuyển sang căn chỉnh thủ công (kéo tóc bằng chuột / ngón tay).
-   - Gương chỉ dùng camera trực tiếp; ảnh tải / chụp ở thẻ 01 chỉ dùng để gửi cho AI phân tích.
-   Ảnh và khung hình camera chỉ xử lý trên thiết bị, không gửi lên máy chủ.
+   SALONBOOK - GƯƠNG THỬ MÀU NHUỘM AR (trang tuvan.html)
+   - Bật camera trước, mô hình MediaPipe Hair Segmenter tách vùng tóc thật
+     ngay trên trình duyệt (không gửi khung hình lên máy chủ).
+   - Chỉ nhuộm lại các điểm ảnh thuộc vùng tóc: giữ nguyên vân tóc, độ bóng,
+     vùng sáng tối gốc, chỉ đổi sắc độ màu -> trông như tóc thật đã nhuộm.
+   - Có màu một tông, highlight (sợi sáng) và ombre (chân tối, ngọn sáng),
+     thanh "Độ đậm màu", nút giữ để xem tóc gốc, chụp ảnh và tải về máy.
+   - Thước cự ly (Quá xa · Đạt chuẩn · Quá gần) tính theo bề rộng vùng tóc.
+   - Gương chỉ dùng camera trực tiếp; ảnh tải / chụp ở thẻ 01 chỉ để gửi cho AI.
+   Thử KIỂU tóc do phần Tư vấn AI đảm nhận (ảnh minh hoạ do AI tạo).
    ========================================================================== */
 
 (() => {
@@ -17,261 +18,52 @@
   const MP_VERSION = "0.10.14";
   const MP_BUNDLE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/vision_bundle.mjs`;
   const MP_WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`;
-  const MP_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-  const MODEL_TIMEOUT_MS = 15000;
+  // Mô hình tách tóc chính thức của Google MediaPipe (~0,8 MB)
+  const MP_MODEL = "https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/latest/hair_segmenter.tflite";
+  const MODEL_TIMEOUT_MS = 20000;
 
-  // Ngưỡng cự ly theo tỉ lệ bề rộng khuôn mặt / bề rộng khung hình (tương đương 50 – 70 cm)
-  const TOO_CLOSE = 0.6;
-  const TOO_FAR = 0.26;
-
-  // Chỉ số landmark của MediaPipe Face Mesh
-  const LM = { top: 10, chin: 152, left: 234, right: 454 };
-  const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377,
-    152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+  // Cự ly theo tỉ lệ bề rộng vùng tóc / bề rộng khung hình (tương đương 50 – 70 cm)
+  const TOO_CLOSE = 0.72;
+  const TOO_FAR = 0.24;
+  const MIN_HAIR_SHARE = 0.006;   // dưới 0,6% khung hình coi như chưa thấy tóc
+  const SEG_INTERVAL_MS = 45;      // tách tóc tối đa ~22 lần/giây, nhuộm vẫn chạy mỗi khung hình
+  const MAX_SIDE = 800;            // giới hạn độ phân giải xử lý để máy yếu vẫn mượt
 
   const STATUS = {
     idle: { text: "SẴN SÀNG", tone: "muted" },
-    loading: { text: "ĐANG KHỞI TẠO CẢM BIẾN...", tone: "muted" },
-    searching: { text: "ĐANG TÌM KHUÔN MẶT · CĂN ĐẦU & HAI VAI VÀO KHUNG", tone: "warn" },
+    loading: { text: "ĐANG TẢI MÔ HÌNH NHẬN DIỆN TÓC...", tone: "muted" },
+    searching: { text: "CHƯA THẤY TÓC · ĐƯA ĐẦU VÀO GIỮA KHUNG", tone: "warn" },
     "too-close": { text: "QUÁ GẦN · HÃY LÙI RA XA CAMERA", tone: "warn" },
     "too-far": { text: "QUÁ XA · HÃY TIẾN LẠI GẦN HƠN", tone: "warn" },
-    tracking: { text: "ĐÃ BÁM KHUÔN MẶT · ĐẠT CHUẨN (50 – 70 CM)", tone: "ok" },
-    photo: { text: "ĐÃ NHẬN DIỆN KHUÔN MẶT TRÊN ẢNH", tone: "ok" },
-    manual: { text: "CĂN CHỈNH THỦ CÔNG · KÉO TÓC VÀO ĐÚNG VỊ TRÍ", tone: "muted" }
+    tracking: { text: "ĐÃ NHẬN DIỆN TÓC · ĐANG NHUỘM THỬ", tone: "ok" },
+    original: { text: "ĐANG XEM TÓC GỐC", tone: "muted" },
+    failed: { text: "CHƯA TẢI ĐƯỢC MÔ HÌNH · CHỈ HIỂN THỊ CAMERA", tone: "warn" }
   };
 
-  // ---------- 2. KIỂU TÓC (cùng mã với danh sách kiểu tóc ở bước 02) ----------
-  // Toạ độ chuẩn hoá theo khuôn mặt: x = nửa bề rộng mặt (±1 là hai bên má),
-  // y < 0 tính theo khoảng tâm mặt -> chân tóc (-1 = chân tóc), y > 0 theo tâm mặt -> cằm (1 = cằm).
-  const CAP = [[0, -1.95], [-0.6, -1.88], [-1.02, -1.62], [-1.25, -1.15], [-1.33, -0.6], [-1.34, -0.1]];
-  const STYLES = [
-    {
-      id: "layer-bob", gender: "nu", name: "Layer Bob",
-      outer: [[-1.3, 0.4], [-1.26, 0.85], [-1.12, 1.15]],
-      tip: [[-0.98, 1.06], [-0.9, 1.12], [-0.8, 0.98]],
-      inner: [[-0.9, 0.65], [-0.96, 0.25]], close: 0.2, wave: 0, volume: 1.0
-    },
-    {
-      id: "curtain-bangs", gender: "nu", name: "Curtain Bangs",
-      outer: [[-1.38, 0.4], [-1.45, 1.0], [-1.5, 1.7], [-1.45, 2.3]],
-      tip: [[-1.25, 2.42], [-1.05, 2.3], [-0.92, 2.4]],
-      inner: [[-0.82, 1.7], [-0.86, 1.05], [-0.96, 0.5]], close: 0.4, wave: 0.03, volume: 1.0,
-      bangs: "curtain"
-    },
-    {
-      id: "wavy-lob", gender: "nu", name: "Wavy Lob",
-      outer: [[-1.42, 0.35], [-1.5, 0.95], [-1.46, 1.55], [-1.32, 1.9]],
-      tip: [[-1.15, 1.98], [-1.0, 1.86], [-0.88, 1.95]],
-      inner: [[-0.82, 1.35], [-0.9, 0.8], [-0.97, 0.4]], close: 0.35, wave: 0.09, volume: 1.08
-    },
-    {
-      id: "soft-layer", gender: "nu", name: "Soft Layer",
-      outer: [[-1.36, 0.4], [-1.42, 1.1], [-1.42, 1.9], [-1.36, 2.55]],
-      tip: [[-1.22, 2.45], [-1.12, 2.62], [-0.98, 2.4], [-0.88, 2.5]],
-      inner: [[-0.8, 1.8], [-0.84, 1.1], [-0.95, 0.5]], close: 0.4, wave: 0.02, volume: 1.0
-    },
-    {
-      id: "french-bob", gender: "nu", name: "French Bob",
-      outer: [[-1.38, 0.3], [-1.36, 0.7], [-1.3, 0.82]],
-      tip: [[-1.0, 0.84], [-0.86, 0.8]],
-      inner: [[-0.92, 0.55], [-0.98, 0.2]], close: 0.15, wave: 0, volume: 1.05,
-      bangs: "blunt"
-    },
-    {
-      id: "beach-waves", gender: "nu", name: "Beach Waves",
-      outer: [[-1.48, 0.35], [-1.62, 1.0], [-1.62, 1.8], [-1.52, 2.7]],
-      tip: [[-1.3, 2.8], [-1.12, 2.62], [-0.95, 2.75]],
-      inner: [[-0.82, 1.9], [-0.86, 1.1], [-0.97, 0.45]], close: 0.4, wave: 0.12, volume: 1.12
-    },
-
-    // ----- KIỂU TÓC NAM: tóc ngắn, kết thúc ngang thái dương / tai -----
-    // cap: viền đỉnh đầu riêng (cao thấp theo độ dựng của mái), fade: hai bên cạo mờ dần
-    {
-      id: "side-part", gender: "nam", name: "Side Part",
-      cap: [[0, -2.08], [-0.6, -2.04], [-1.05, -1.78], [-1.24, -1.3], [-1.28, -0.75]],
-      outer: [[-1.2, -0.42]], tip: [[-1.08, -0.36]], inner: [[-1.0, -0.66]],
-      close: -1.0, volume: 1.0, partX: -0.42, fade: 0.35
-    },
-    {
-      id: "two-block", gender: "nam", name: "Two Block",
-      cap: [[0, -2.12], [-0.62, -2.06], [-1.08, -1.8], [-1.28, -1.32], [-1.3, -0.8]],
-      outer: [[-1.22, -0.42]], tip: [[-1.08, -0.36]], inner: [[-1.0, -0.66]],
-      close: -1.0, volume: 1.04, fade: 0.55, bangs: "fringe"
-    },
-    {
-      id: "undercut", gender: "nam", name: "Undercut",
-      cap: [[0, -2.22], [-0.5, -2.18], [-0.92, -1.98], [-1.16, -1.6], [-1.2, -1.1], [-1.18, -0.7]],
-      outer: [[-1.13, -0.42]], tip: [[-1.02, -0.36]], inner: [[-0.99, -0.66]],
-      close: -1.0, volume: 1.0, fade: 0.8, slick: true
-    },
-    {
-      id: "textured-crop", gender: "nam", name: "Textured Crop",
-      cap: [[0, -1.98], [-0.6, -1.94], [-1.02, -1.7], [-1.2, -1.28], [-1.22, -0.8]],
-      outer: [[-1.16, -0.42]], tip: [[-1.05, -0.36]], inner: [[-1.0, -0.66]],
-      close: -1.0, volume: 1.0, fade: 0.7, bangs: "crop"
-    },
-    {
-      id: "quiff", gender: "nam", name: "Quiff",
-      cap: [[0, -2.42], [-0.42, -2.4], [-0.82, -2.16], [-1.1, -1.72], [-1.2, -1.2], [-1.18, -0.75]],
-      outer: [[-1.13, -0.42]], tip: [[-1.02, -0.36]], inner: [[-0.99, -0.66]],
-      close: -1.0, volume: 1.0, fade: 0.65, slick: true
-    },
-    {
-      id: "buzz-cut", gender: "nam", name: "Buzz Cut",
-      cap: [[0, -1.66], [-0.6, -1.62], [-1.0, -1.42], [-1.16, -1.05], [-1.19, -0.6]],
-      outer: [[-1.16, -0.25]], tip: [[-1.04, -0.2]], inner: [[-1.0, -0.55]],
-      close: -1.05, volume: 1.0, buzz: true
-    }
-  ];
-
+  // ---------- 2. BẢNG MÀU NHUỘM ----------
+  // mode: solid = một tông; highlight = sợi sáng xen kẽ; ombre = chân tóc giữ màu gốc, ngọn chuyển màu
   const COLORS = [
-    { id: "den", name: "Đen tự nhiên", hex: "#1d1714" },
-    { id: "hat-de", name: "Nâu hạt dẻ", hex: "#4a2c1d" },
-    { id: "tra-sua", name: "Nâu trà sữa", hex: "#7a5a43" },
-    { id: "nau-lanh", name: "Nâu lạnh", hex: "#4f4540" },
-    { id: "caramel", name: "Vàng caramel", hex: "#a8733f" },
-    { id: "hong-khoi", name: "Hồng khói", hex: "#8a5a63" }
+    { id: "den-tu-nhien", name: "Đen tự nhiên", hex: "#1f1a17" },
+    { id: "nau-lanh", name: "Nâu lạnh", hex: "#5b4a3f" },
+    { id: "nau-tra-sua", name: "Nâu trà sữa", hex: "#8c6a52" },
+    { id: "nau-tay", name: "Nâu tây", hex: "#6e3f25" },
+    { id: "vang-caramel", name: "Vàng caramel", hex: "#b47a3a" },
+    { id: "do-ruou-vang", name: "Đỏ rượu vang", hex: "#6f1d2e" },
+    { id: "hong-khoi", name: "Hồng khói", hex: "#a8737f" },
+    { id: "tim-khoi", name: "Tím khói", hex: "#5c4870" },
+    { id: "xanh-den", name: "Xanh đen", hex: "#24324a" },
+    { id: "xam-khoi", name: "Xám khói", hex: "#85868b" },
+    { id: "highlight-caramel", name: "Highlight caramel", hex: "#c08a4a", mode: "highlight", base: "#3a2a20" },
+    { id: "ombre-xam-khoi", name: "Ombre xám khói", hex: "#9a9aa0", mode: "ombre", base: "#2a2420" }
   ];
 
-  // ---------- 3. HÌNH HỌC ----------
-  // Đường cong Catmull-Rom qua các điểm điều khiển -> nhiều điểm mịn
-  function smooth(points, steps = 8) {
-    const out = [];
-    for (let i = 0; i < points.length - 1; i++) {
-      const p0 = points[Math.max(0, i - 1)], p1 = points[i], p2 = points[i + 1], p3 = points[Math.min(points.length - 1, i + 2)];
-      for (let t = 0; t < steps; t++) {
-        const s = t / steps, s2 = s * s, s3 = s2 * s;
-        out.push([0, 1].map((k) => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * s
-          + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * s2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * s3)));
-      }
-    }
-    out.push(points[points.length - 1]);
-    return out;
-  }
-
-  function mirror(points) {
-    return points.map(([x, y]) => [-x, y]);
-  }
-
-  // Viền ngoài của cả mái tóc (nửa trái + nửa phải đối xứng)
-  function buildHairShape(style) {
-    const outerCtrl = [...(style.cap || CAP), ...style.outer].map(([x, y]) => [x * style.volume, y]);
-    let outer = smooth(outerCtrl, 10);
-    if (style.wave) {
-      outer = outer.map(([x, y]) => (y > 0.1 ? [x + style.wave * Math.sin(y * 7.5), y] : [x, y]));
-    }
-    const rest = smooth([outer[outer.length - 1], ...style.tip, ...style.inner], 6).slice(1);
-    const left = [...outer, ...rest, [0, style.close]];
-    return [...left, ...mirror(left).reverse()];
-  }
-
-  function buildBangs(kind) {
-    if (kind === "blunt") {
-      const left = smooth([[0, -1.18], [-0.55, -1.12], [-0.95, -0.95], [-1.02, -0.6], [-0.98, -0.4]], 8);
-      const edge = [[-0.75, -0.4], [-0.5, -0.43], [-0.25, -0.4], [0, -0.42]];
-      const half = [...left, ...edge];
-      return [...half, ...mirror(half).reverse()];
-    }
-    if (kind === "fringe") {
-      // Mái Hàn rủ xuống trán, mép dưới so le
-      const left = smooth([[0, -1.3], [-0.6, -1.24], [-1.0, -1.05], [-1.06, -0.78]], 8);
-      const edge = [[-0.82, -0.66], [-0.62, -0.74], [-0.42, -0.62], [-0.22, -0.72], [0, -0.64]];
-      const half = [...left, ...edge];
-      return [...half, ...mirror(half).reverse()];
-    }
-    if (kind === "crop") {
-      // Mái crop ngắn, bằng, ngang 1/3 trán
-      const left = smooth([[0, -1.25], [-0.6, -1.2], [-0.98, -1.04], [-1.02, -0.86]], 8);
-      const edge = [[-0.7, -0.84], [-0.45, -0.88], [-0.2, -0.84], [0, -0.87]];
-      const half = [...left, ...edge];
-      return [...half, ...mirror(half).reverse()];
-    }
-    if (kind === "curtain") {
-      const swoop = (sign) => smooth([[0, -1.12], [-0.32, -0.82], [-0.64, -0.38], [-0.86, 0.02], [-1.0, 0.18],
-        [-1.08, -0.3], [-0.98, -0.9], [-0.5, -1.22], [-0.04, -1.2]], 8).map(([x, y]) => [x * sign, y]);
-      return [swoop(1), swoop(-1)];
-    }
-    return null;
-  }
-
-  // Sinh ngẫu nhiên có hạt giống để sợi tóc giữ cố định giữa các khung hình
-  function seeded(seed) {
-    return () => {
-      seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  // Các sợi tóc: xuất phát gần đường rẽ ngôi, chảy xuống và ra hai bên tới đuôi tóc
-  function buildStrands(shape, seedText, style) {
-    const rand = seeded([...seedText].reduce((a, c) => a + c.charCodeAt(0) * 31, 7));
-    const maxY = Math.max(...shape.map((p) => p[1]));
-    const minY = Math.min(...shape.map((p) => p[1]));
-    const strands = [];
-    if (maxY < 0) {
-      // Tóc nam ngắn: sợi ngắn từ đỉnh đầu chảy ra sau / sang hai bên (vuốt ngược thì thẳng hơn)
-      const n = style.buzz ? 260 : 170;
-      for (let i = 0; i < n; i++) {
-        const side = i % 2 ? 1 : -1;
-        const x0 = side * rand() * 0.9;
-        const y0 = minY + 0.05 + rand() * 0.35;
-        const len = style.buzz ? 0.08 + rand() * 0.1 : 0.35 + rand() * 0.6;
-        const dx = style.slick ? side * 0.15 * len : side * (0.25 + rand() * 0.4) * len;
-        // Vuốt ngược: sợi bắt đầu ở chân tóc trán, chạy ngược lên đỉnh đầu
-        const pts = style.slick
-          ? smooth([[x0 * 0.8, -1.02 - rand() * 0.1], [x0 * 0.9 + dx * 0.3, (minY - 1.02) / 2], [x0 + dx, minY + 0.04]], 6)
-          : smooth([[x0, y0], [x0 + dx * 0.5, y0 + len * 0.5], [x0 + dx, y0 + len]], 6);
-        strands.push({
-          pts,
-          light: rand() > 0.5,
-          width: style.buzz ? 0.5 + rand() * 0.5 : 0.4 + rand() * 0.8,
-          alpha: style.slick ? 0.12 + rand() * 0.2 : 0.08 + rand() * 0.16
-        });
-      }
-      return strands;
-    }
-    for (let i = 0; i < 150; i++) {
-      const side = i % 2 ? 1 : -1;
-      const startX = side * rand() * 0.2;
-      const startY = -1.85 + rand() * 0.35;
-      const endX = side * (0.85 + rand() * 0.55);
-      const endY = Math.min(maxY, 0.2 + rand() * (maxY - 0.1));
-      const bend = side * (0.8 + rand() * 0.5);
-      strands.push({
-        pts: smooth([[startX, startY], [bend * 0.9, -1.2], [side * (1.15 + rand() * 0.2), -0.2], [endX, endY]], 10),
-        light: rand() > 0.55,
-        width: 0.4 + rand() * 0.8,
-        alpha: 0.07 + rand() * 0.14
-      });
-    }
-    return strands;
-  }
-
-  const SHAPES = Object.fromEntries(STYLES.map((s) => {
-    const shape = buildHairShape(s);
-    const bangs = buildBangs(s.bangs);
-    return [s.id, {
-      shape,
-      strands: buildStrands(shape, s.id, s),
-      bangs: bangs ? (Array.isArray(bangs[0][0]) ? bangs : [bangs]) : [],
-      parting: !s.bangs && !s.buzz && !s.slick,
-      partX: s.partX || 0,
-      fade: s.fade || 0,
-      buzz: Boolean(s.buzz),
-      flat: s.gender === "nam",
-      maxY: Math.max(...shape.map((p) => p[1]))
-    }];
-  }));
-
-  function shade(hex, factor) {
+  const hexToRgb = (hex) => {
     const n = parseInt(hex.slice(1), 16);
-    const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * factor))));
-    return `rgb(${c[0]},${c[1]},${c[2]})`;
-  }
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  };
+  const luma = (r, g, b) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
-  // ---------- 4. DOM ----------
+  // ---------- 3. DOM ----------
   const root = document.getElementById("hair-tryon");
   if (!root) return;
   const $ = (sel) => root.querySelector(sel);
@@ -279,439 +71,263 @@
   const introView = $("#tryon-intro");
   const stageView = $("#tryon-stage");
   const canvas = $("#tryon-canvas");
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const video = $("#tryon-video");
   const statusPill = $("#tryon-status");
   const meter = $("#tryon-meter");
   const meterDot = $("#tryon-meter-dot");
   const guideFrame = $("#tryon-guide-frame");
   const errorBox = $("#tryon-error");
-  const styleList = $("#tryon-styles");
   const colorList = $("#tryon-colors");
-  const sizeInput = $("#tryon-size");
-  const offsetInput = $("#tryon-offset");
+  const intensityInput = $("#tryon-intensity");
+  const intensityValue = $("#tryon-intensity-value");
+  const compareBtn = $("#tryon-compare");
   const captureBox = $("#tryon-capture");
   const captureImg = $("#tryon-capture-img");
   const downloadLink = $("#tryon-download");
   const btnGuideToggle = $("#tryon-toggle-guide");
   const guideDialog = document.getElementById("tryon-guide-dialog");
 
-  const hairCanvas = document.createElement("canvas");
-  const hctx = hairCanvas.getContext("2d");
-
   const state = {
-    mode: null,             // "camera" | "photo"
-    gender: "nu",
-    styleId: STYLES[0].id,
-    colorId: COLORS[1].id,
-    size: 1,
-    offset: 0,
+    mode: null,             // "camera" khi gương đang mở
+    colorId: COLORS[2].id,
+    intensity: 0.75,
+    showOriginal: false,
     status: "idle",
     stream: null,
     raf: 0,
-    landmarker: null,
-    landmarkerMode: null,
+    segmenter: null,
     modelFailed: false,
-    pose: null,             // tư thế đã làm mượt
-    lastSeen: 0,
     lastVideoTime: -1,
-    manualPose: null,
-    photo: null,
+    lastSegAt: 0,
+    mask: null,             // Float32Array độ tin cậy "là tóc" (đã lật gương, đã làm mượt theo thời gian)
+    maskW: 0,
+    maskH: 0,
+    hairBox: null,          // khung bao vùng tóc {x0, y0, x1, y1, share}
+    hairLuma: 0.15,         // độ sáng trung bình của tóc gốc (làm mượt)
+    lastHairSeen: 0,
     showGuide: true,
     captureUrl: null
   };
 
-  // ---------- 5. MÔ HÌNH NHẬN DIỆN KHUÔN MẶT ----------
+  // ---------- 4. MÔ HÌNH TÁCH TÓC ----------
   let modelPromise = null;
-  function loadLandmarker() {
+  function loadSegmenter() {
     if (modelPromise) return modelPromise;
     const timeout = new Promise((_, reject) =>
       setTimeout(() => reject(new Error("Hết thời gian tải mô hình")), MODEL_TIMEOUT_MS));
     modelPromise = Promise.race([timeout, (async () => {
-      const { FilesetResolver, FaceLandmarker } = await import(MP_BUNDLE);
+      const { FilesetResolver, ImageSegmenter } = await import(MP_BUNDLE);
       const files = await FilesetResolver.forVisionTasks(MP_WASM);
-      const create = (delegate) => FaceLandmarker.createFromOptions(files, {
+      const create = (delegate) => ImageSegmenter.createFromOptions(files, {
         baseOptions: { modelAssetPath: MP_MODEL, delegate },
         runningMode: "VIDEO",
-        numFaces: 1
+        outputConfidenceMasks: true,
+        outputCategoryMask: false
       });
       // Ưu tiên GPU, máy không hỗ trợ WebGL thì dùng CPU
       return create("GPU").catch(() => create("CPU"));
-    })()]).then((lm) => {
-      state.landmarker = lm;
-      state.landmarkerMode = "VIDEO";
-      return lm;
+    })()]).then((seg) => {
+      state.segmenter = seg;
+      return seg;
     }).catch((err) => {
       state.modelFailed = true;
-      console.warn("[SalonBook] Không tải được mô hình nhận diện khuôn mặt:", err);
+      modelPromise = null;          // cho phép thử lại ở lần mở gương sau
+      console.warn("[SalonBook] Không tải được mô hình tách tóc:", err);
       throw err;
     });
     return modelPromise;
   }
 
-  async function setRunningMode(mode) {
-    if (state.landmarker && state.landmarkerMode !== mode) {
-      await state.landmarker.setOptions({ runningMode: mode });
-      state.landmarkerMode = mode;
+  // Nhận mask từ MediaPipe -> lật gương, làm mượt theo thời gian, tính khung bao vùng tóc
+  function ingestMask(result) {
+    const masks = result.confidenceMasks;
+    if (!masks || !masks.length) return;
+    const m = masks[masks.length > 1 ? 1 : 0];   // lớp 1 = tóc
+    const w = m.width, h = m.height;
+    const src = m.getAsFloat32Array();
+    if (!state.mask || state.maskW !== w || state.maskH !== h) {
+      state.mask = new Float32Array(w * h);
+      state.maskW = w;
+      state.maskH = h;
     }
-  }
-
-  // Landmark chuẩn hoá -> tư thế khuôn mặt trong toạ độ canvas
-  function poseFromLandmarks(points, W, H, mirrored) {
-    const P = (i) => [(mirrored ? 1 - points[i].x : points[i].x) * W, points[i].y * H];
-    let a = P(LM.left), b = P(LM.right);
-    if (a[0] > b[0]) [a, b] = [b, a];
-    const origin = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const halfW = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
-    const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    const top = P(LM.top), chin = P(LM.chin);
-    return {
-      origin, halfW, angle,
-      hTop: Math.max(halfW * 0.6, Math.hypot(top[0] - origin[0], top[1] - origin[1])),
-      hChin: Math.max(halfW * 0.6, Math.hypot(chin[0] - origin[0], chin[1] - origin[1])),
-      oval: FACE_OVAL.map(P)
-    };
-  }
-
-  function defaultPose(W, H) {
-    const halfW = W * 0.17;
-    const origin = [W / 2, H * 0.47];
-    const hTop = halfW * 1.15, hChin = halfW * 1.4;
-    const oval = Array.from({ length: 36 }, (_, i) => {
-      const t = (i / 36) * Math.PI * 2 - Math.PI / 2;
-      const ry = Math.sin(t) < 0 ? hTop : hChin;
-      return [origin[0] + Math.cos(t) * halfW * 0.98, origin[1] + Math.sin(t) * ry];
-    });
-    return { origin, halfW, angle: 0, hTop, hChin, oval };
-  }
-
-  // Làm mượt chuyển động để tóc không bị rung theo từng khung hình
-  function blend(prev, next, k) {
-    if (!prev) return next;
-    const lerp = (x, y) => x + (y - x) * k;
-    let da = next.angle - prev.angle;
-    da = Math.atan2(Math.sin(da), Math.cos(da));
-    return {
-      origin: [lerp(prev.origin[0], next.origin[0]), lerp(prev.origin[1], next.origin[1])],
-      halfW: lerp(prev.halfW, next.halfW),
-      hTop: lerp(prev.hTop, next.hTop),
-      hChin: lerp(prev.hChin, next.hChin),
-      angle: prev.angle + da * k,
-      oval: next.oval.map((p, i) => (prev.oval[i] ? [lerp(prev.oval[i][0], p[0]), lerp(prev.oval[i][1], p[1])] : p))
-    };
-  }
-
-  // ---------- 6. VẼ TÓC ----------
-  function mapper(pose, size = state.size, offset = state.offset) {
-    const s = size;
-    const cos = Math.cos(pose.angle), sin = Math.sin(pose.angle);
-    const shift = offset * pose.halfW;
-    return ([x, y]) => {
-      const u = x * pose.halfW * s;
-      const v = (y < 0 ? y * pose.hTop : y * pose.hChin) * s + shift;
-      return [pose.origin[0] + u * cos - v * sin, pose.origin[1] + u * sin + v * cos];
-    };
-  }
-
-  function tracePath(c, pts) {
-    c.beginPath();
-    pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-    c.closePath();
-  }
-
-  function paintHair(c, polygons, data, f, color, pose) {
-    const top = f([0, -1.8]), bottom = f([0, data.maxY]);
-    const grad = c.createLinearGradient(top[0], top[1], bottom[0], bottom[1]);
-    grad.addColorStop(0, shade(color.hex, 0.7));
-    grad.addColorStop(0.35, color.hex);
-    grad.addColorStop(1, shade(color.hex, 1.18));
-
-    polygons.forEach((poly) => {
-      c.save();
-      tracePath(c, poly.map(f));
-      c.fillStyle = grad;
-      c.fill();
-      c.clip();
-      // Sợi tóc sáng / tối tạo chất tóc
-      data.strands.forEach((st) => {
-        c.beginPath();
-        st.pts.map(f).forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-        c.strokeStyle = st.light ? shade(color.hex, 1.65) : shade(color.hex, 0.45);
-        c.globalAlpha = st.alpha;
-        c.lineWidth = Math.max(1, pose.halfW * 0.012 * st.width);
-        c.stroke();
-      });
-      // Vệt bóng sáng trên đỉnh đầu
-      const shine = f([-0.45, -1.35]);
-      const rg = c.createRadialGradient(shine[0], shine[1], 0, shine[0], shine[1], pose.halfW * 0.7);
-      rg.addColorStop(0, "rgba(255,255,255,0.22)");
-      rg.addColorStop(1, "rgba(255,255,255,0)");
-      c.globalAlpha = 1;
-      c.fillStyle = rg;
-      c.fillRect(0, 0, c.canvas.width, c.canvas.height);
-      c.restore();
-    });
-  }
-
-  // Vùng mặt cần khoét: viền mặt thu nhẹ vào trong, bo tròn hai góc trán thành chân tóc tự nhiên
-  function faceCutout(pose, flat = false) {
-    const cos = Math.cos(pose.angle), sin = Math.sin(pose.angle);
-    const [ox, oy] = pose.origin;
-    return pose.oval.map(([x, y]) => {
-      // sang toạ độ khuôn mặt (u ngang, v dọc) rồi chỉnh, sau đó đổi ngược lại
-      let u = (x - ox) * cos + (y - oy) * sin;
-      let v = -(x - ox) * sin + (y - oy) * cos;
-      u *= 0.96;
-      if (v < 0) {
-        const up = Math.min(1, -v / pose.hTop);
-        u *= 1 - 0.14 * up * up;
-        // flat = chân tóc nam: ngang hơn, hạ phần giữa trán xuống
-        v += flat
-          ? pose.hTop * up * (0.2 * up + 0.04 * Math.min(1, Math.abs(u) / pose.halfW))
-          : pose.hTop * up * (0.1 * up + 0.12 * Math.min(1, Math.abs(u) / pose.halfW));
+    const dst = state.mask;
+    const k = 0.55;                              // tỉ trọng khung mới, giảm nhấp nháy viền tóc
+    let x0 = w, y0 = h, x1 = -1, y1 = -1, count = 0;
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        const v = src[row + (w - 1 - x)];        // lật ngang cho khớp hình gương
+        const i = row + x;
+        const s = dst[i] + (v - dst[i]) * k;
+        dst[i] = s;
+        if (s > 0.5) {
+          count++;
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
       }
-      return [ox + u * cos - v * sin, oy + u * sin + v * cos];
-    });
-  }
-
-  function drawHair(pose) {
-    composeHair(ctx, pose, state.styleId, state.colorId, state.size, state.offset);
-  }
-
-  // Vẽ tóc lên một canvas bất kỳ (gương camera, ảnh tải lên, hoặc ảnh minh hoạ kiểu tóc)
-  function composeHair(target, pose, styleId, colorId, size = 1, offset = 0) {
-    const W = target.canvas.width, H = target.canvas.height;
-    if (hairCanvas.width !== W || hairCanvas.height !== H) {
-      hairCanvas.width = W;
-      hairCanvas.height = H;
     }
-    const data = SHAPES[styleId];
-    const color = COLORS.find((c) => c.id === colorId);
-    const f = mapper(pose, size, offset);
-    hctx.clearRect(0, 0, W, H);
-
-    // 1) Khối tóc chính
-    paintHair(hctx, [data.shape], data, f, color, pose);
-
-    // 2) Khoét vùng khuôn mặt (viền mờ để chân tóc ôm mặt tự nhiên)
-    hctx.save();
-    hctx.globalCompositeOperation = "destination-out";
-    hctx.filter = `blur(${Math.max(2, pose.halfW * 0.04)}px)`;
-    tracePath(hctx, faceCutout(pose, data.flat));
-    hctx.fill();
-    hctx.restore();
-
-    // 2b) Bóng tối nhẹ ở mép tóc sát mặt + đường rẽ ngôi giữa -> có chiều sâu
-    hctx.save();
-    hctx.globalCompositeOperation = "source-atop";
-    hctx.filter = `blur(${Math.max(3, pose.halfW * 0.06)}px)`;
-    hctx.strokeStyle = "rgba(0,0,0,0.35)";
-    hctx.lineWidth = pose.halfW * 0.16;
-    tracePath(hctx, faceCutout(pose, data.flat));
-    hctx.stroke();
-    if (data.parting) {
-      const px = data.partX;
-      const a = f([px, Math.min(...data.shape.map((p) => p[1])) + 0.08]), b = f([px * 1.1, -1.02]);
-      hctx.filter = `blur(${Math.max(1, pose.halfW * 0.015)}px)`;
-      hctx.strokeStyle = "rgba(0,0,0,0.45)";
-      hctx.lineWidth = Math.max(1.5, pose.halfW * 0.03);
-      hctx.beginPath();
-      hctx.moveTo(a[0], a[1]);
-      hctx.lineTo(b[0], b[1]);
-      hctx.stroke();
-    }
-    hctx.restore();
-
-    // 2c) Kiểu fade: hai bên đầu cạo mờ dần từ thái dương xuống tai
-    if (data.fade) {
-      hctx.save();
-      hctx.globalCompositeOperation = "destination-out";
-      const g0 = f([0, -1.4]), g1 = f([0, -0.45]);
-      const grad = hctx.createLinearGradient(g0[0], g0[1], g1[0], g1[1]);
-      grad.addColorStop(0, "rgba(0,0,0,0)");
-      grad.addColorStop(1, `rgba(0,0,0,${data.fade})`);
-      hctx.fillStyle = grad;
-      [-1, 1].forEach((side) => {
-        tracePath(hctx, [[side * 0.92, -1.45], [side * 2, -1.45], [side * 2, 0.4], [side * 0.92, 0.4]].map(f));
-        hctx.fill();
-      });
-      hctx.restore();
-    }
-
-    // 3) Mái (nếu kiểu tóc có mái) vẽ đè lên trán
-    if (data.bangs.length) paintHair(hctx, data.bangs, data, f, color, pose);
-
-    // 4) Ghép lên khung hình, đổ bóng nhẹ cho có chiều sâu
-    target.save();
-    target.shadowColor = "rgba(0,0,0,0.35)";
-    target.shadowBlur = pose.halfW * (data.buzz ? 0.03 : 0.08);
-    target.shadowOffsetY = pose.halfW * 0.03;
-    target.globalAlpha = data.buzz ? 0.82 : 0.96;   // tóc cạo sát để lộ chút da đầu
-    target.filter = "blur(0.6px)";   // làm mềm viền tóc
-    target.drawImage(hairCanvas, 0, 0);
-    target.restore();
+    const share = count / (w * h);
+    state.hairBox = share >= MIN_HAIR_SHARE ? { x0, y0, x1, y1, share } : null;
+    if (state.hairBox) state.lastHairSeen = performance.now();
   }
 
-  function drawFace(c, ox, oy, hw, gender) {
-    // Lông mày, mắt, mũi, miệng
-    c.strokeStyle = "#5b4232";
-    c.lineCap = "round";
-    c.lineWidth = hw * (gender === "nam" ? 0.08 : 0.055);
-    [-1, 1].forEach((sd) => {
-      c.beginPath();
-      c.moveTo(ox + sd * hw * 0.22, oy - hw * 0.42);
-      c.quadraticCurveTo(ox + sd * hw * 0.42, oy - hw * 0.5, ox + sd * hw * 0.62, oy - hw * 0.4);
-      c.stroke();
-      c.fillStyle = "#3a2a22";
-      c.beginPath(); c.ellipse(ox + sd * hw * 0.42, oy - hw * 0.18, hw * 0.075, hw * 0.06, 0, 0, Math.PI * 2); c.fill();
-    });
-    c.lineWidth = hw * 0.035;
-    c.strokeStyle = "#c98f6c";
-    c.beginPath(); c.moveTo(ox, oy - hw * 0.05); c.quadraticCurveTo(ox - hw * 0.08, oy + hw * 0.28, ox + hw * 0.04, oy + hw * 0.32); c.stroke();
-    c.strokeStyle = gender === "nam" ? "#a8644c" : "#c4605a";
-    c.lineWidth = hw * 0.05;
-    c.beginPath(); c.moveTo(ox - hw * 0.22, oy + hw * 0.62); c.quadraticCurveTo(ox, oy + hw * 0.72, ox + hw * 0.22, oy + hw * 0.62); c.stroke();
+  // ---------- 5. NHUỘM MÀU TRÊN TÓC THẬT ----------
+  // Ý tưởng: giữ "vân" độ sáng của từng sợi tóc (L - L trung bình), dời độ sáng chung
+  // về độ sáng của màu nhuộm, rồi phủ sắc màu nhuộm theo đúng độ sáng mới.
+  function recolor(W, H) {
+    const box = state.hairBox;
+    if (!box || !state.mask) return;
+    const color = COLORS.find((c) => c.id === state.colorId);
+    const target = hexToRgb(color.hex);
+    const base = color.base ? hexToRgb(color.base) : target;
+    const mw = state.maskW, mh = state.maskH, mask = state.mask;
+    const sx = mw / W, sy = mh / H;
 
-  }
+    // Chỉ xử lý trong khung bao vùng tóc (nới thêm một chút cho viền mềm)
+    const pad = 6;
+    const X0 = Math.max(0, Math.floor(box.x0 / sx) - pad);
+    const X1 = Math.min(W - 1, Math.ceil(box.x1 / sx) + pad);
+    const Y0 = Math.max(0, Math.floor(box.y0 / sy) - pad);
+    const Y1 = Math.min(H - 1, Math.ceil(box.y1 / sy) + pad);
+    const bw = X1 - X0 + 1, bh = Y1 - Y0 + 1;
+    if (bw <= 0 || bh <= 0) return;
 
-  // Ảnh minh hoạ kiểu tóc (dùng cho thẻ kiểu tóc ở bước 02): chân dung vẽ phẳng + tóc thật của gương
-  function renderIllustration(target, styleId, colorId, gender) {
-    const c = target.getContext("2d");
-    const W = target.width, H = target.height;
-    const bg = c.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, "#eef3ee");
-    bg.addColorStop(1, "#dfe8e1");
-    c.fillStyle = bg;
-    c.fillRect(0, 0, W, H);
+    const img = ctx.getImageData(X0, Y0, bw, bh);
+    const d = img.data;
+    const strength = state.intensity;
+    const tL = Math.max(0.06, luma(...target));
+    const bL = Math.max(0.06, luma(...base));
+    const hairL = Math.max(0.04, state.hairLuma);
+    // Tóc gốc càng tối mà nhuộm màu càng sáng thì càng cần kéo giãn vân tóc để không bị bệt
+    const contrastFor = (L) => 1.1 * Math.sqrt(Math.min(4, Math.max(1, L / hairL)));
+    const cT = contrastFor(tL), cB = contrastFor(bL);
+    const hairHeight = Math.max(1, (box.y1 - box.y0) / sy);
+    const hairTop = box.y0 / sy;
 
-    const pose = defaultPose(W, H);
-    pose.halfW = W * 0.18;
-    pose.origin = [W / 2, H * 0.56];
-    pose.hTop = pose.halfW * 1.12;
-    pose.hChin = pose.halfW * (gender === "nam" ? 1.32 : 1.38);
-    const jaw = gender === "nam" ? 0.9 : 0.8;
-    pose.oval = Array.from({ length: 36 }, (_, i) => {
-      const t = (i / 36) * Math.PI * 2 - Math.PI / 2;
-      const down = Math.sin(t) > 0;
-      const rx = pose.halfW * (down ? 0.96 - (1 - jaw) * Math.sin(t) ** 2 : 0.98);
-      return [pose.origin[0] + Math.cos(t) * rx, pose.origin[1] + Math.sin(t) * (down ? pose.hChin : pose.hTop)];
-    });
-    const [ox, oy] = pose.origin, hw = pose.halfW;
-    const skin = "#f1c9a8", skinShade = "#e2b08c";
+    let sumL = 0, sumW = 0;
+    for (let y = 0; y < bh; y++) {
+      const py = Y0 + y;
+      const my = Math.min(mh - 1, Math.floor(py * sy));
+      // Ombre: 0 ở chân tóc -> 1 ở ngọn
+      const along = Math.min(1, Math.max(0, (py - hairTop) / hairHeight));
+      const ombre = Math.min(1, Math.max(0, (along - 0.3) / 0.45));
+      for (let x = 0; x < bw; x++) {
+        const px = X0 + x;
+        const conf = mask[my * mw + Math.min(mw - 1, Math.floor(px * sx))];
+        if (conf < 0.3) continue;
+        // Viền mềm: 0,3 -> 0,85 chuyển dần
+        let a = Math.min(1, (conf - 0.3) / 0.55);
+        a = a * a * (3 - 2 * a);
+        const i = (y * bw + x) * 4;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const L = luma(r, g, b);
+        // Ở viền (mô hình chưa chắc chắn), điểm ảnh sáng/tối lệch hẳn so với tóc thường là nền -> bỏ qua dần
+        if (conf < 0.9) {
+          const diff = Math.abs(L - hairL);
+          const gate = diff < 0.12 ? 1 : diff > 0.3 ? 0 : 1 - (diff - 0.12) / 0.18;
+          a *= gate + (1 - gate) * Math.max(0, (conf - 0.6) / 0.3);
+          if (a <= 0.01) continue;
+        }
+        if (conf > 0.6) { sumL += L; sumW++; }
 
-    // Vai áo + cổ
-    c.fillStyle = gender === "nam" ? "#1f4f45" : "#2f3b46";
-    c.beginPath();
-    c.moveTo(ox - hw * 2.6, H);
-    c.bezierCurveTo(ox - hw * 2.4, oy + hw * 2.0, ox - hw * 1.2, oy + hw * 1.75, ox, oy + hw * 1.75);
-    c.bezierCurveTo(ox + hw * 1.2, oy + hw * 1.75, ox + hw * 2.4, oy + hw * 2.0, ox + hw * 2.6, H);
-    c.fill();
-    c.fillStyle = skinShade;
-    c.fillRect(ox - hw * 0.42, oy + hw * 0.9, hw * 0.84, hw * 0.95);
-    c.fillStyle = skin;
-    c.beginPath();
-    c.ellipse(ox, oy + hw * 1.78, hw * 0.48, hw * 0.16, 0, 0, Math.PI * 2);
-    c.fill();
+        // Trộn giữa màu nền (base) và màu nhấn (target) theo kiểu nhuộm
+        let mix = 1;
+        if (color.mode === "highlight") {
+          // sợi sáng dọc theo chiều tóc, rộng hẹp không đều cho tự nhiên
+          // sợi sáng mảnh, không đều, dày dần về phía ngọn (kiểu balayage) và ưu tiên sợi vốn đã sáng
+          const wob = Math.sin(py * 0.011 + px * 0.004) * 3.1;
+          const t = 0.6 * Math.sin(px * 0.31 + wob) + 0.4 * Math.sin(px * 0.093 + wob * 0.6 + 2.1)
+            + 0.25 * Math.sin(px * 0.73 + wob * 1.7);
+          const streak = Math.min(1, Math.max(0, (t - 0.35) / 0.4));
+          const ends = 0.25 + 0.75 * Math.min(1, along / 0.7);
+          mix = streak * ends * (0.75 + Math.min(0.25, Math.max(0, (L - hairL) * 2)));
+        } else if (color.mode === "ombre") {
+          mix = ombre;
+        }
+        const cr = base[0] + (target[0] - base[0]) * mix;
+        const cg = base[1] + (target[1] - base[1]) * mix;
+        const cb = base[2] + (target[2] - base[2]) * mix;
+        const cL = bL + (tL - bL) * mix;
+        const con = cB + (cT - cB) * mix;
 
-    // Tai + khuôn mặt
-    c.fillStyle = skinShade;
-    [-1, 1].forEach((sd) => { c.beginPath(); c.ellipse(ox + sd * hw * 0.98, oy - hw * 0.05, hw * 0.16, hw * 0.26, 0, 0, Math.PI * 2); c.fill(); });
-    c.fillStyle = skin;
-    tracePath(c, pose.oval);
-    c.fill();
-
-    // Da đầu phía sau tóc: phần cạo fade hai bên sẽ lộ da như thật
-    c.fillStyle = skinShade;
-    c.beginPath();
-    c.ellipse(ox, oy - hw * 0.62, hw * 1.12, hw * 1.25, 0, Math.PI, Math.PI * 2);
-    c.lineTo(ox + hw * 1.12, oy - hw * 0.1);
-    c.lineTo(ox - hw * 1.12, oy - hw * 0.1);
-    c.fill();
-    tracePath(c, pose.oval);
-    c.fillStyle = skin;
-    c.fill();
-    // vẽ lại mắt mày sau khi phủ da đầu
-    drawFace(c, ox, oy, hw, gender);
-
-    composeHair(c, pose, styleId, colorId, 1, 0);
+        // Độ sáng mới = độ sáng màu nhuộm + vân tóc gốc (đã kéo giãn)
+        // Viền tóc lẫn nền sáng: giới hạn độ lệch để không tạo quầng sáng quanh tóc
+        const dev = Math.max(-0.3, Math.min(conf > 0.7 ? 0.35 : 0.12, L - hairL));
+        const newL = Math.min(1.25, Math.max(0.01, cL + dev * con));
+        const ratio = newL / cL;
+        let nr = cr * ratio, ng = cg * ratio, nb = cb * ratio;
+        // Vùng bóng sáng vượt ngưỡng thì ngả trắng như ánh đèn trên tóc thật
+        if (ratio > 1 && conf > 0.7) {
+          const lift = Math.min(0.85, (ratio - 1) * 0.6);
+          nr += (255 - nr) * lift; ng += (255 - ng) * lift; nb += (255 - nb) * lift;
+        }
+        // Ombre giữ một phần màu gốc ở chân tóc
+        const k = a * strength * (color.mode === "ombre" ? 0.35 + 0.65 * mix : 1);
+        d[i] = r + (Math.min(255, nr) - r) * k;
+        d[i + 1] = g + (Math.min(255, ng) - g) * k;
+        d[i + 2] = b + (Math.min(255, nb) - b) * k;
+      }
+    }
+    ctx.putImageData(img, X0, Y0);
+    // Cập nhật độ sáng trung bình tóc gốc (đo trước khi nhuộm, làm mượt)
+    if (sumW > 50) state.hairLuma += (sumL / sumW - state.hairLuma) * 0.2;
   }
 
   function drawSource() {
     const W = canvas.width, H = canvas.height;
     ctx.save();
-    if (state.mode === "camera") {
-      // Hiển thị dạng gương (lật ngang) giống camera trước của điện thoại
-      ctx.translate(W, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(video, 0, 0, W, H);
-    } else if (state.photo) {
-      ctx.drawImage(state.photo, 0, 0, W, H);
-    }
+    // Hiển thị dạng gương (lật ngang) giống camera trước của điện thoại
+    ctx.translate(W, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, W, H);
     ctx.restore();
   }
 
-  // ---------- 7. VÒNG LẶP CAMERA ----------
+  // ---------- 6. VÒNG LẶP CAMERA ----------
   function renderFrame() {
     state.raf = requestAnimationFrame(renderFrame);
     if (state.mode !== "camera" || video.readyState < 2) return;
     const W = canvas.width, H = canvas.height;
     drawSource();
 
+    if (state.modelFailed) { setStatus("failed"); updateMeter(null); return; }
+    if (!state.segmenter) { setStatus("loading"); return; }
+
     const now = performance.now();
-    if (state.landmarker && !state.manualPose && video.currentTime !== state.lastVideoTime) {
+    if (video.currentTime !== state.lastVideoTime && now - state.lastSegAt >= SEG_INTERVAL_MS) {
       state.lastVideoTime = video.currentTime;
+      state.lastSegAt = now;
       try {
-        const res = state.landmarker.detectForVideo(video, now);
-        const face = res.faceLandmarks && res.faceLandmarks[0];
-        if (face) {
-          state.pose = blend(state.pose, poseFromLandmarks(face, W, H, true), 0.45);
-          state.lastSeen = now;
-        }
+        state.segmenter.segmentForVideo(video, now, ingestMask);
       } catch (err) {
-        console.warn("[SalonBook] Lỗi nhận diện khung hình:", err);
+        console.warn("[SalonBook] Lỗi tách tóc trên khung hình:", err);
       }
     }
 
-    if (state.manualPose) {
-      drawHair(state.manualPose);
-      setStatus("manual");
-      return;
-    }
-    if (!state.landmarker) {
-      setStatus("loading");
-      return;
-    }
-    if (!state.pose || now - state.lastSeen > 600) {
-      state.pose = null;
+    if (!state.hairBox || now - state.lastHairSeen > 700) {
       setStatus("searching");
       updateMeter(null);
       return;
     }
-    const ratio = (state.pose.halfW * 2) / W;
-    setStatus(ratio > TOO_CLOSE ? "too-close" : ratio < TOO_FAR ? "too-far" : "tracking");
+    const ratio = (state.hairBox.x1 - state.hairBox.x0) / state.maskW;
     updateMeter(ratio);
-    drawHair(state.pose);
+    if (state.showOriginal) { setStatus("original"); return; }
+    setStatus(ratio > TOO_CLOSE ? "too-close" : ratio < TOO_FAR ? "too-far" : "tracking");
+    recolor(W, H);
   }
 
-  function renderPhoto() {
-    if (state.mode !== "photo") return;
-    drawSource();
-    const pose = state.manualPose || state.pose;
-    if (pose) drawHair(pose);
-  }
-
-  function rerender() {
-    if (state.mode === "photo") renderPhoto();
-  }
-
-  // ---------- 8. TRẠNG THÁI GIAO DIỆN ----------
+  // ---------- 7. TRẠNG THÁI GIAO DIỆN ----------
   function setStatus(key) {
     if (state.status === key) return;
     state.status = key;
     const s = STATUS[key];
     statusPill.textContent = s.text;
     statusPill.dataset.tone = s.tone;
-    guideFrame.classList.toggle("is-ok", key === "tracking" || key === "photo");
+    guideFrame.classList.toggle("is-ok", key === "tracking");
   }
 
   function updateMeter(ratio) {
@@ -721,7 +337,7 @@
       return;
     }
     // Trái = quá xa, giữa = đạt chuẩn, phải = quá gần
-    const pos = Math.max(5, Math.min(95, ((ratio - 0.1) / (0.75 - 0.1)) * 100));
+    const pos = Math.max(5, Math.min(95, ((ratio - 0.08) / (0.88 - 0.08)) * 100));
     meterDot.style.left = `${pos}%`;
     meterDot.dataset.state = ratio > TOO_CLOSE ? "near" : ratio < TOO_FAR ? "far" : "ok";
   }
@@ -731,37 +347,37 @@
     errorBox.hidden = !msg;
   }
 
-  function enterManual(note) {
-    const W = canvas.width || 720, H = canvas.height || 960;
-    state.manualPose = defaultPose(W, H);
-    meter.hidden = true;
-    showError(note);
-    setStatus("manual");
-    rerender();
+  function showIntroError(msg) {
+    const el = $("#tryon-intro-error");
+    el.textContent = msg;
+    el.hidden = !msg;
   }
 
-  function openStage(mode) {
-    state.mode = mode;
-    state.pose = null;
-    state.manualPose = null;
-    state.lastSeen = 0;
+  function openStage() {
+    state.mode = "camera";
+    state.mask = null;
+    state.hairBox = null;
+    state.lastHairSeen = 0;
     state.status = null;
     introView.hidden = true;
     stageView.hidden = false;
-    meter.hidden = mode !== "camera";
+    meter.hidden = false;
     clearCapture();
     showError("");
     stageView.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  // ---------- 9. BẬT CAMERA ----------
+  // ---------- 8. BẬT CAMERA ----------
   async function startCamera() {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      showIntroError("Trình duyệt chỉ cho mở camera trên trang https hoặc localhost. Hãy mở trang bằng Live Server / localhost, hoặc dùng \"Thử trên ảnh đã tải\".");
+      showIntroError("Trình duyệt chỉ cho mở camera trên trang https hoặc localhost. Hãy mở trang bằng GitHub Pages, Live Server hoặc localhost.");
       return;
     }
-    openStage("camera");
+    openStage();
     setStatus("loading");
+    // Tải mô hình song song với lúc xin quyền camera
+    state.modelFailed = false;
+    const modelReady = loadSegmenter();
     try {
       state.stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
@@ -770,34 +386,28 @@
     } catch (err) {
       closeStage();
       showIntroError(err && err.name === "NotAllowedError"
-        ? "Bạn chưa cho phép SalonBook dùng camera. Hãy bấm biểu tượng camera trên thanh địa chỉ để cấp quyền, hoặc dùng \"Thử trên ảnh đã tải\"."
-        : "Không mở được camera trên thiết bị này. Bạn có thể dùng \"Thử trên ảnh đã tải\".");
+        ? "Bạn chưa cho phép SalonBook dùng camera. Hãy bấm biểu tượng camera trên thanh địa chỉ để cấp quyền rồi thử lại."
+        : "Không mở được camera trên thiết bị này. Hãy kiểm tra camera có đang bị ứng dụng khác sử dụng không.");
       return;
     }
     video.srcObject = state.stream;
     await video.play().catch(() => {});
     await new Promise((r) => (video.readyState >= 2 ? r() : video.addEventListener("loadeddata", r, { once: true })));
-    canvas.width = video.videoWidth || 720;
-    canvas.height = video.videoHeight || 960;
+    const vw = video.videoWidth || 720, vh = video.videoHeight || 960;
+    const scale = Math.min(1, MAX_SIDE / Math.max(vw, vh));
+    canvas.width = Math.round(vw * scale);
+    canvas.height = Math.round(vh * scale);
     cancelAnimationFrame(state.raf);
     renderFrame();
 
-    loadLandmarker()
-      .then(() => setRunningMode("VIDEO"))
-      .catch(() => {
-        if (state.mode === "camera") {
-          enterManual("Không tải được mô hình nhận diện khuôn mặt (cần kết nối Internet). Đã chuyển sang căn chỉnh thủ công: kéo tóc vào đúng vị trí và chỉnh cỡ bằng thanh trượt.");
-        }
-      });
+    modelReady.catch(() => {
+      if (state.mode === "camera") {
+        showError("Không tải được mô hình nhận diện tóc (cần kết nối Internet ổn định). Gương vẫn hiển thị camera, hãy đóng gương và mở lại để thử tải lại.");
+      }
+    });
   }
 
-  function showIntroError(msg) {
-    const el = $("#tryon-intro-error");
-    el.textContent = msg;
-    el.hidden = !msg;
-  }
-
-  // ---------- 11. ĐÓNG GƯƠNG (luôn tắt camera) ----------
+  // ---------- 9. ĐÓNG GƯƠNG (luôn tắt camera) ----------
   function stopCamera() {
     if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
     state.stream = null;
@@ -808,13 +418,12 @@
   function closeStage() {
     stopCamera();
     state.mode = null;
-    state.photo = null;
     clearCapture();
     stageView.hidden = true;
     introView.hidden = false;
   }
 
-  // ---------- 12. CHỤP ẢNH GƯƠNG ----------
+  // ---------- 10. CHỤP ẢNH GƯƠNG ----------
   function clearCapture() {
     if (state.captureUrl) URL.revokeObjectURL(state.captureUrl);
     state.captureUrl = null;
@@ -822,8 +431,8 @@
   }
 
   function capture() {
-    if (state.mode === "camera" && !state.pose && !state.manualPose) {
-      showError("Chưa nhận diện được khuôn mặt — hãy căn đầu và hai vai vào khung rồi chụp lại.");
+    if (!state.hairBox) {
+      showError("Chưa nhận diện được tóc — hãy đưa đầu vào giữa khung, đủ sáng rồi chụp lại.");
       return;
     }
     canvas.toBlob((blob) => {
@@ -831,89 +440,48 @@
       clearCapture();
       state.captureUrl = URL.createObjectURL(blob);
       captureImg.src = state.captureUrl;
-      const style = STYLES.find((s) => s.id === state.styleId);
       downloadLink.href = state.captureUrl;
-      downloadLink.download = `salonbook-thu-toc-${style.id}.png`;
+      downloadLink.download = `salonbook-thu-mau-${state.colorId}.png`;
       captureBox.hidden = false;
       showError("");
     }, "image/png");
   }
 
-  // ---------- 13. ĐIỀU KHIỂN ----------
+  // ---------- 11. ĐIỀU KHIỂN ----------
+  function swatchBg(c) {
+    if (c.mode === "highlight") return `repeating-linear-gradient(100deg, ${c.base} 0 5px, ${c.hex} 5px 9px)`;
+    if (c.mode === "ombre") return `linear-gradient(180deg, ${c.base} 20%, ${c.hex} 85%)`;
+    return c.hex;
+  }
+
   function renderControls() {
-    root.querySelectorAll("[data-tryon-gender]").forEach((b) => {
-      const on = b.dataset.tryonGender === state.gender;
-      b.classList.toggle("is-active", on);
-      b.setAttribute("aria-selected", String(on));
-    });
-    styleList.innerHTML = STYLES.filter((s) => s.gender === state.gender).map((s) => `
-      <button type="button" class="tryon-chip${s.id === state.styleId ? " is-active" : ""}" role="radio"
-        aria-checked="${s.id === state.styleId}" data-style="${s.id}">${s.name}</button>`).join("");
     colorList.innerHTML = COLORS.map((c) => `
       <button type="button" class="tryon-swatch${c.id === state.colorId ? " is-active" : ""}" role="radio"
         aria-checked="${c.id === state.colorId}" data-color="${c.id}" title="${c.name}" aria-label="${c.name}"
-        style="--swatch:${c.hex}"></button>`).join("");
+        style="--swatch:${swatchBg(c)}"></button>`).join("");
     $("#tryon-color-name").textContent = COLORS.find((c) => c.id === state.colorId).name;
+    intensityValue.textContent = `${Math.round(state.intensity * 100)}%`;
   }
-
-  // Đổi nhóm kiểu tóc Nữ / Nam; notify = báo cho lưới kiểu tóc ở bước 02 đổi theo
-  function setGender(gender, notify) {
-    if (!gender || state.gender === gender) return;
-    state.gender = gender;
-    const cur = STYLES.find((s) => s.id === state.styleId);
-    if (cur.gender !== gender) state.styleId = STYLES.find((s) => s.gender === gender).id;
-    // Tóc nam mặc định màu đen, tóc nữ nâu hạt dẻ
-    state.colorId = gender === "nam" ? "den" : "hat-de";
-    renderControls();
-    rerender();
-    if (notify) document.dispatchEvent(new CustomEvent("salonbook:tryon-gender", { detail: { gender } }));
-  }
-
-  root.querySelectorAll("[data-tryon-gender]").forEach((b) =>
-    b.addEventListener("click", () => setGender(b.dataset.tryonGender, true)));
-  document.addEventListener("salonbook:gender-change", (e) => setGender(e.detail?.gender, false));
-
-  styleList.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-style]");
-    if (!btn) return;
-    state.styleId = btn.dataset.style;
-    renderControls();
-    rerender();
-    document.dispatchEvent(new CustomEvent("salonbook:tryon-select-style", { detail: { id: state.styleId } }));
-  });
-
-  // Chọn kiểu ở bước 02 -> gương đổi theo ngay
-  document.addEventListener("salonbook:style-selected", (e) => {
-    const style = STYLES.find((s) => s.id === e.detail?.id);
-    if (!style) return;
-    if (style.gender !== state.gender) {
-      state.gender = style.gender;
-      state.colorId = style.gender === "nam" ? "den" : "hat-de";
-    }
-    state.styleId = style.id;
-    renderControls();
-    rerender();
-  });
 
   colorList.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-color]");
     if (!btn) return;
     state.colorId = btn.dataset.color;
     renderControls();
-    rerender();
   });
 
-  sizeInput.addEventListener("input", () => { state.size = Number(sizeInput.value) / 100; rerender(); });
-  offsetInput.addEventListener("input", () => { state.offset = Number(offsetInput.value) / 100; rerender(); });
-
-  $("#tryon-reset").addEventListener("click", () => {
-    sizeInput.value = 100;
-    offsetInput.value = 0;
-    state.size = 1;
-    state.offset = 0;
-    if (state.manualPose) state.manualPose = defaultPose(canvas.width, canvas.height);
-    rerender();
+  intensityInput.addEventListener("input", () => {
+    state.intensity = Number(intensityInput.value) / 100;
+    renderControls();
   });
+
+  // Giữ nút để xem tóc gốc, thả ra quay lại màu nhuộm
+  const holdOn = (e) => { e.preventDefault(); state.showOriginal = true; compareBtn.classList.add("is-active"); };
+  const holdOff = () => { state.showOriginal = false; compareBtn.classList.remove("is-active"); };
+  compareBtn.addEventListener("pointerdown", holdOn);
+  ["pointerup", "pointerleave", "pointercancel"].forEach((t) => compareBtn.addEventListener(t, holdOff));
+  compareBtn.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") holdOn(e); });
+  compareBtn.addEventListener("keyup", holdOff);
 
   btnGuideToggle.addEventListener("click", () => {
     state.showGuide = !state.showGuide;
@@ -921,25 +489,6 @@
     btnGuideToggle.textContent = state.showGuide ? "Ẩn khung ngắm" : "Hiện khung ngắm";
     btnGuideToggle.setAttribute("aria-pressed", String(!state.showGuide));
   });
-
-  // Kéo tóc khi đang căn chỉnh thủ công
-  let drag = null;
-  canvas.addEventListener("pointerdown", (e) => {
-    if (!state.manualPose) return;
-    canvas.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY };
-  });
-  canvas.addEventListener("pointermove", (e) => {
-    if (!drag || !state.manualPose) return;
-    const k = canvas.width / canvas.getBoundingClientRect().width;
-    const dx = (e.clientX - drag.x) * k, dy = (e.clientY - drag.y) * k;
-    drag = { x: e.clientX, y: e.clientY };
-    const p = state.manualPose;
-    p.origin = [p.origin[0] + dx, p.origin[1] + dy];
-    p.oval = p.oval.map(([x, y]) => [x + dx, y + dy]);
-    rerender();
-  });
-  ["pointerup", "pointercancel"].forEach((t) => canvas.addEventListener(t, () => { drag = null; }));
 
   $("#tryon-start-camera").addEventListener("click", () => { showIntroError(""); startCamera(); });
   $("#tryon-close").addEventListener("click", closeStage);
@@ -956,9 +505,9 @@
 
   renderControls();
 
-  // Phục vụ kiểm thử tự động
+  // Dùng bởi js/tuvan.js (đóng gương khi đổi tab) và kiểm thử tự động
   window.SalonBookHairTryOn = {
-    state, STYLES, COLORS, renderIllustration,
+    state, COLORS,
     startCamera: () => { showIntroError(""); startCamera(); },
     close: () => { if (state.mode) closeStage(); }
   };
