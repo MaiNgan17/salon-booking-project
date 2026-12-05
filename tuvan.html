@@ -74,13 +74,13 @@
             <span class="photo-badge" id="photo-status-badge" hidden>Đã chọn ảnh</span>
           </div>
 
-          <!-- Hai cách lấy ảnh trong cùng một thẻ: tải / chụp ảnh và gương AR -->
+          <!-- Hai chức năng trong cùng một thẻ: tải / chụp ảnh gửi AI và gương thử màu nhuộm AR -->
           <div class="photo-modes" id="photo-modes" role="tablist" aria-label="Cách lấy ảnh chân dung">
             <button type="button" class="photo-mode is-active" role="tab" aria-selected="true" data-mode="upload">
               <span aria-hidden="true">📷</span> Tải / chụp ảnh
             </button>
             <button type="button" class="photo-mode" role="tab" aria-selected="false" data-mode="ar">
-              <span aria-hidden="true">✨</span> Gương AR
+              <span aria-hidden="true">🎨</span> Thử màu nhuộm AR
             </button>
           </div>
 
@@ -149,12 +149,12 @@
             </div>
           </div>
 
-          <!-- Trạng thái 4: GƯƠNG THỬ TÓC AR (camera hoặc ảnh đã tải) -->
+          <!-- Trạng thái 4: GƯƠNG THỬ MÀU NHUỘM AR (chỉ dùng camera trực tiếp) -->
           <div class="hair-tryon" id="hair-tryon" hidden>
             <div class="tryon-intro" id="tryon-intro">
-              <span class="tryon-eyebrow">SALONBOOK · AR HAIR EXPERIENCE</span>
-              <h3 class="tryon-title">Gương thử tóc trực tuyến</h3>
-              <p class="tryon-lead">Mở camera để xem kiểu tóc chọn ở bước 02 bám theo khuôn mặt bạn theo thời gian thực.</p>
+              <span class="tryon-eyebrow">SALONBOOK · AR HAIR COLOR</span>
+              <h3 class="tryon-title">Gương thử màu nhuộm trên tóc thật</h3>
+              <p class="tryon-lead">AI nhận diện chính mái tóc của bạn qua camera và nhuộm thử màu theo thời gian thực, giữ nguyên vân tóc và độ bóng. Muốn biết <strong>kiểu tóc</strong> hợp mặt, hãy dùng tab “Tải / chụp ảnh” để AI tư vấn.</p>
               <ul class="tryon-setup-grid" aria-label="Thiết lập camera chuẩn">
                 <li><span class="tryon-setup-icon" aria-hidden="true">↔</span><small>CỰ LY</small><strong>50 – 70 cm</strong></li>
                 <li><span class="tryon-setup-icon" aria-hidden="true">◎</span><small>GÓC MÁY</small><strong>Ngang tầm mắt</strong></li>
@@ -164,16 +164,16 @@
                 <strong>Bảo mật:</strong> Hình ảnh chỉ xử lý trên thiết bị của bạn, không gửi về máy chủ. Camera tắt khi đóng gương.
               </p>
               <p class="tryon-intro-error" id="tryon-intro-error" role="alert" hidden></p>
-              <button type="button" class="btn btn-forest btn-full tryon-start" id="tryon-start-camera">Bật camera thử tóc</button>
+              <button type="button" class="btn btn-forest btn-full tryon-start" id="tryon-start-camera">Bật camera thử màu</button>
               <button type="button" class="btn btn-outline-forest btn-full" data-open-guide>Cẩm nang đặt camera</button>
             </div>
 
             <div class="tryon-stage" id="tryon-stage" hidden>
               <div class="tryon-viewport">
                 <video id="tryon-video" playsinline muted></video>
-                <canvas id="tryon-canvas" aria-label="Gương thử tóc: hình của bạn với kiểu tóc đang chọn"></canvas>
+                <canvas id="tryon-canvas" aria-label="Gương thử màu nhuộm: hình của bạn với màu tóc đang chọn"></canvas>
                 <div class="tryon-guide-frame" id="tryon-guide-frame" aria-hidden="true"><span></span></div>
-                <p class="tryon-status" id="tryon-status" data-tone="muted" role="status" aria-live="polite">ĐANG KHỞI TẠO CẢM BIẾN...</p>
+                <p class="tryon-status" id="tryon-status" data-tone="muted" role="status" aria-live="polite">ĐANG TẢI MÔ HÌNH NHẬN DIỆN TÓC...</p>
                 <div class="tryon-meter" id="tryon-meter" aria-hidden="true">
                   <div class="tryon-meter-track"><span class="tryon-meter-dot" id="tryon-meter-dot" data-state="idle"></span></div>
                   <div class="tryon-meter-labels"><span>Quá xa</span><span>Đạt chuẩn</span><span>Quá gần</span></div>
@@ -183,12 +183,13 @@
               <!-- Nút chính đặt ngay dưới gương, sát khuôn mặt -->
               <div class="tryon-main-actions">
                 <button type="button" class="btn btn-yellow" id="tryon-capture-btn">Chụp ảnh</button>
+                <button type="button" class="btn btn-outline-forest tryon-compare" id="tryon-compare" aria-label="Giữ để xem tóc gốc">Giữ để xem tóc gốc</button>
                 <button type="button" class="btn btn-outline-forest" id="tryon-close">Đóng gương</button>
               </div>
               <p class="tryon-error" id="tryon-error" role="alert" hidden></p>
 
               <div class="tryon-capture" id="tryon-capture" hidden>
-                <img id="tryon-capture-img" alt="Ảnh gương thử tóc vừa chụp">
+                <img id="tryon-capture-img" alt="Ảnh gương thử màu nhuộm vừa chụp">
                 <div class="tryon-capture-actions">
                   <a class="btn btn-outline-forest" id="tryon-download" href="#" download>Tải ảnh về máy</a>
                   <button type="button" class="tryon-link" id="tryon-discard">Bỏ ảnh vừa chụp</button>
@@ -197,34 +198,18 @@
 
               <div class="tryon-panel">
                 <div class="tryon-group">
-                  <div class="tryon-group-head">
-                    <h4>Kiểu tóc</h4>
-                    <div class="tryon-gender" role="tablist" aria-label="Nhóm kiểu tóc thử">
-                      <button type="button" class="tryon-gender-btn is-active" role="tab" aria-selected="true" data-tryon-gender="nu">Nữ</button>
-                      <button type="button" class="tryon-gender-btn" role="tab" aria-selected="false" data-tryon-gender="nam">Nam</button>
-                    </div>
-                  </div>
-                  <div class="tryon-chips" id="tryon-styles" role="radiogroup" aria-label="Chọn kiểu tóc để thử"></div>
+                  <h4>Màu nhuộm · <span id="tryon-color-name"></span></h4>
+                  <div class="tryon-swatches" id="tryon-colors" role="radiogroup" aria-label="Chọn màu nhuộm"></div>
                 </div>
-                <div class="tryon-group">
-                  <h4>Màu tóc · <span id="tryon-color-name"></span></h4>
-                  <div class="tryon-swatches" id="tryon-colors" role="radiogroup" aria-label="Chọn màu tóc"></div>
+                <label class="tryon-range" for="tryon-intensity">
+                  <span class="tryon-range-head">Độ đậm màu <output id="tryon-intensity-value">75%</output></span>
+                  <input type="range" id="tryon-intensity" min="30" max="100" value="75">
+                </label>
+                <div class="tryon-mini-actions">
+                  <button type="button" class="tryon-link" id="tryon-toggle-guide" aria-pressed="false">Ẩn khung ngắm</button>
+                  <button type="button" class="tryon-link" data-open-guide>Cẩm nang</button>
                 </div>
-                <details class="tryon-fine">
-                  <summary>Tinh chỉnh vị trí tóc</summary>
-                  <label class="tryon-range" for="tryon-size">Độ phồng / kích thước
-                    <input type="range" id="tryon-size" min="80" max="125" value="100">
-                  </label>
-                  <label class="tryon-range" for="tryon-offset">Vị trí chân tóc
-                    <input type="range" id="tryon-offset" min="-25" max="25" value="0">
-                  </label>
-                  <div class="tryon-mini-actions">
-                    <button type="button" class="tryon-link" id="tryon-reset">Đặt lại</button>
-                    <button type="button" class="tryon-link" id="tryon-toggle-guide" aria-pressed="false">Ẩn khung ngắm</button>
-                    <button type="button" class="tryon-link" data-open-guide>Cẩm nang</button>
-                  </div>
-                </details>
-                <p class="tryon-disclaimer">Mô phỏng tham khảo kiểu dáng và màu nhuộm, kết quả thực tế phụ thuộc chất tóc và tư vấn của stylist.</p>
+                <p class="tryon-disclaimer">Mô phỏng màu nhuộm để tham khảo; màu thực tế phụ thuộc nền tóc hiện tại (tóc đen thường cần tẩy để lên màu sáng) và tư vấn của stylist.</p>
               </div>
             </div>
           </div>
@@ -312,18 +297,18 @@
       <!-- CẨM NANG ĐẶT CAMERA -->
       <dialog class="tryon-dialog" id="tryon-guide-dialog" aria-labelledby="tryon-guide-title">
         <div class="tryon-dialog-head">
-          <h2 id="tryon-guide-title">Hướng dẫn thử tóc AR chuẩn nhất</h2>
+          <h2 id="tryon-guide-title">Hướng dẫn thử màu nhuộm AR chuẩn nhất</h2>
           <button type="button" class="tryon-dialog-close" data-close-guide aria-label="Đóng hướng dẫn">×</button>
         </div>
         <ol class="tryon-tips">
           <li><strong>Ánh sáng thuận chiều.</strong> Ngồi đối diện cửa sổ hoặc đèn sáng, tránh nguồn sáng sau lưng làm tối khuôn mặt.</li>
           <li><strong>Cố định thiết bị.</strong> Đặt điện thoại hoặc laptop lên bàn/giá đỡ, máy không rung thì nhận diện nhanh và tóc bám mượt hơn.</li>
           <li><strong>Khoảng cách 50 – 70 cm.</strong> Thấy trọn khuôn mặt và hai bờ vai, thước cự ly chuyển sang “Đạt chuẩn”.</li>
-          <li><strong>Vén gọn tóc thật.</strong> Buộc hoặc vén tóc ra sau, để lộ trán và hai bên mặt giúp tóc mẫu ôm khuôn mặt tự nhiên.</li>
+          <li><strong>Để lộ mái tóc.</strong> Không đội mũ, thả tóc tự nhiên và tránh nền phía sau cùng màu tóc để AI tách tóc chính xác, màu nhuộm phủ đều hơn.</li>
         </ol>
         <div class="tryon-tip-box">
           <strong>Lời khuyên từ stylist SalonBook</strong>
-          <p>Xoay nhẹ đầu khoảng 15° sang hai bên để xem độ dài ở hai má, thử cùng một kiểu với nhiều màu rồi chụp ảnh gương mang đến salon để stylist tham khảo.</p>
+          <p>Xoay nhẹ đầu khoảng 15° sang hai bên để xem màu lên ở hai mang tai, thử vài màu, giữ nút “Giữ để xem tóc gốc” để so sánh rồi chụp ảnh gương mang đến salon để stylist tham khảo.</p>
         </div>
       </dialog>
 
