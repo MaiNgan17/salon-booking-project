@@ -27,12 +27,12 @@ class HairConsultationAi
         'soft-layer' => ['Soft Layer', 'nu', 'tóc dài tỉa tầng mềm'],
         'french-bob' => ['French Bob', 'nu', 'bob ngắn kiểu Pháp, mái ngố'],
         'beach-waves' => ['Beach Waves', 'nu', 'tóc dài sóng biển bồng bềnh'],
-        'side-part' => ['Side Part', 'nam', 'rẽ ngôi lệch, hai bên gọn'],
+        'side-part' => ['Side Part', 'nam', 'rẽ ngôi lệch, mái phồng chải rủ một bên trán, hai bên gọn'],
         'two-block' => ['Two Block', 'nam', 'kiểu Hàn, hai bên ngắn, mái rủ'],
         'undercut' => ['Undercut', 'nam', 'hai bên fade sát, phần trên vuốt ngược'],
         'textured-crop' => ['Textured Crop', 'nam', 'trên ngắn có texture, mái bằng, fade'],
-        'quiff' => ['Quiff', 'nam', 'mái trước dựng cao hất ngược'],
-        'buzz-cut' => ['Buzz Cut', 'nam', 'cắt sát đều toàn đầu'],
+        'quiff' => ['Textured Quiff', 'nam', 'phần trên vuốt dựng rối, hai bên mid skin fade'],
+        'buzz-cut' => ['Buzz Cut', 'nam', 'phần trên cắt sát đều, hai bên fade xuống da'],
     ];
 
     public function isConfigured(): bool
