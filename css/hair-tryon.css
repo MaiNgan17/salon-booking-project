@@ -325,8 +325,22 @@
 /* Nút chụp / đóng nằm ngay dưới gương */
 .tryon-main-actions {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: 1.2fr 1fr;
   gap: 10px;
+}
+
+/* Nút giữ để so sánh tóc gốc chiếm cả hàng dưới */
+.tryon-main-actions .tryon-compare {
+  grid-column: 1 / -1;
+  order: 3;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.tryon-main-actions .tryon-compare.is-active {
+  background: var(--forest);
+  color: #fff;
 }
 
 .tryon-main-actions .btn {
@@ -467,6 +481,7 @@
   border: 2px solid #fff;
   box-shadow: 0 0 0 1px var(--line);
   background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), transparent 45%), var(--swatch);
+  background-size: cover;
   cursor: pointer;
 }
 
@@ -1067,4 +1082,20 @@
   .tier-captions .tier-caption em {
     display: none;   /* màn hẹp: chỉ giữ tên + mô tả ngắn dưới dải ảnh */
   }
+}
+
+/* Gương thử màu nhuộm: thanh độ đậm màu */
+.tryon-range-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.tryon-range-head output {
+  font-variant-numeric: tabular-nums;
+  color: var(--forest);
+}
+
+.tryon-swatches {
+  gap: 9px;
 }
