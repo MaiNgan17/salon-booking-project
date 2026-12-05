@@ -61,6 +61,44 @@
             text-decoration: none;
         }
 
+        /* MÀN HÌNH CHƯA ĐĂNG NHẬP */
+        .auth-wall {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+        }
+
+        .auth-wall-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            max-width: 440px;
+            width: 100%;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .auth-wall-card h1 {
+            margin: 8px 0;
+            font-size: 21px;
+            color: var(--primary);
+        }
+
+        .auth-wall-card p {
+            color: var(--muted);
+            font-size: 13.5px;
+            margin: 8px 0 18px;
+        }
+
+        .auth-wall-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
         /* HEADER GỌN */
         .app-header {
             position: sticky;
@@ -721,63 +759,78 @@
     <link rel="stylesheet" href="css/salon-owner-extension.css">
 </head>
 
-<body hidden>
-    <header class="app-header">
-        <div class="header-main">
-            <div class="header-left">
-                <a class="brand" id="sidebar-logo-link" href="./index.html">
-                    <img src="images/salonbook-mark-white.png" alt="SalonBook">
-                    <span>SALONBOOK</span>
-                </a>
-
-                <nav class="top-nav" aria-label="Điều hướng quản lý salon">
-                    <button class="nav-btn active" data-tab="overview">Tổng quan</button>
-                    <button class="nav-btn" data-tab="appointments">Lịch hẹn</button>
-                    <button class="nav-btn" data-tab="revenue">Doanh thu</button>
-                    <button class="nav-btn" data-tab="vouchers">Voucher</button>
-                    <button class="nav-btn" data-tab="stylists">Stylist &amp; Khung giờ</button>
-                    <button class="nav-btn" data-tab="salon">Salon &amp; Dịch vụ</button>
-                    <button class="nav-btn" data-tab="models">Mẫu tóc</button>
-                </nav>
+<body>
+    <div id="auth-wall" class="auth-wall" hidden>
+        <div class="auth-wall-card">
+            <div style="font-size:32px;">🔒</div>
+            <h1>Trang dành cho Chủ Salon</h1>
+            <p>Vui lòng đăng nhập tài khoản có quyền <strong>salon_owner</strong> để quản lý salon.</p>
+            <div class="auth-wall-actions">
+                <a class="btn btn-primary" href="./auth.html">Đến trang đăng nhập</a>
+                <button class="btn btn-yellow" type="button" id="demo-owner-login">Vào nhanh tài khoản Chủ Salon (Demo)</button>
+                <a class="btn btn-outline" href="./index.html">Trang chủ</a>
             </div>
+        </div>
+    </div>
 
-            <div class="header-right">
-                <button class="pill-action yellow hide-sm" type="button" data-quick-tab="vouchers">+ Voucher</button>
-                <div class="owner-chip">
-                    <span class="owner-avatar" id="owner-avatar-badge">S</span>
-                    <span id="owner-name">Chủ Salon</span>
+    <div id="app-shell" hidden>
+        <header class="app-header">
+            <div class="header-main">
+                <div class="header-left">
+                    <a class="brand" id="sidebar-logo-link" href="./index.html">
+                        <img src="images/salonbook-mark-white.png" alt="SalonBook">
+                        <span>SALONBOOK</span>
+                    </a>
+
+                    <nav class="top-nav" aria-label="Điều hướng quản lý salon">
+                        <button class="nav-btn active" data-tab="overview">Tổng quan</button>
+                        <button class="nav-btn" data-tab="appointments">Lịch hẹn</button>
+                        <button class="nav-btn" data-tab="revenue">Doanh thu</button>
+                        <button class="nav-btn" data-tab="vouchers">Voucher</button>
+                        <button class="nav-btn" data-tab="stylists">Stylist &amp; Khung giờ</button>
+                        <button class="nav-btn" data-tab="salon">Salon &amp; Dịch vụ</button>
+                        <button class="nav-btn" data-tab="models">Mẫu tóc</button>
+                    </nav>
                 </div>
-                <button class="pill-action" id="logout" type="button">Đăng xuất</button>
-            </div>
-        </div>
 
-        <div class="sub-strip">
-            <div class="sub-strip-inner">
-                <div class="salon-switcher">
-                    <label for="salon-select"><strong>Salon:</strong></label>
-                    <select id="salon-select" aria-label="Chọn salon quản lý"></select>
-                    <span>· <strong id="strip-today"></strong></span>
+                <div class="header-right">
+                    <button class="pill-action yellow hide-sm" type="button" data-quick-tab="vouchers">+ Voucher</button>
+                    <div class="owner-chip">
+                        <span class="owner-avatar" id="owner-avatar-badge">S</span>
+                        <span id="owner-name">Chủ Salon</span>
+                    </div>
+                    <button class="pill-action" id="logout" type="button">Đăng xuất</button>
                 </div>
-                <a class="home-link" href="./index.html" id="header-logo-link">Trang chủ</a>
             </div>
-        </div>
-    </header>
 
-    <main class="page-shell">
-        <div class="page-head">
-            <h1 class="page-title" id="page-title">Tổng quan</h1>
-            <p class="page-subtitle" id="page-subtitle">Theo dõi hoạt động, doanh thu, voucher và lịch hẹn của Salon.</p>
-        </div>
+            <div class="sub-strip">
+                <div class="sub-strip-inner">
+                    <div class="salon-switcher">
+                        <label for="salon-select"><strong>Salon:</strong></label>
+                        <select id="salon-select" aria-label="Chọn salon quản lý"></select>
+                        <span>· <strong id="strip-today"></strong></span>
+                    </div>
+                    <a class="home-link" href="./index.html" id="header-logo-link">Trang chủ</a>
+                </div>
+            </div>
+        </header>
 
-        <section id="content"></section>
-    </main>
+        <main class="page-shell">
+            <div class="page-head">
+                <h1 class="page-title" id="page-title">Tổng quan</h1>
+                <p class="page-subtitle" id="page-subtitle">Theo dõi hoạt động, doanh thu, voucher và lịch hẹn của Salon.</p>
+            </div>
 
-    <footer class="site-footer">
-        <div class="footer-inner">
-            <div><strong>SALONBOOK</strong> · Quản lý Salon</div>
-            <div>PayOS (tính khi <code>paid</code>) · Tiền mặt (tính khi <code>completed</code>) · Giữ slot 30 phút</div>
-        </div>
-    </footer>
+            <section id="content"></section>
+        </main>
+
+        <footer class="site-footer">
+            <div class="footer-inner">
+                <div><strong>SALONBOOK</strong> · Quản lý Salon</div>
+                <div>PayOS (tính khi <code>paid</code>) · Tiền mặt (tính khi <code>completed</code>) · Giữ slot 30 phút</div>
+            </div>
+        </footer>
+    </div>
 
     <dialog id="modal">
         <h2 id="modal-title" style="margin:0 0 10px;font-size:18px;"></h2>
@@ -800,6 +853,32 @@
 
             const $ = id => document.getElementById(id);
 
+            function escapeHtml(value) {
+                return String(value ?? "").replace(
+                    /[&<>"']/g,
+                    char => ({
+                        "&": "&amp;",
+                        "<": "&lt;",
+                        ">": "&gt;",
+                        '"': "&quot;",
+                        "'": "&#39;"
+                    })[char]
+                );
+            }
+            const esc = escapeHtml;
+
+            $("demo-owner-login").onclick = () => {
+                localStorage.setItem("currentUser", JSON.stringify({
+                    userId: "owner_demo_1",
+                    id: "owner_demo_1",
+                    fullName: "Chủ Salon Demo",
+                    email: "owner1@salonbook.test",
+                    role: "salon_owner",
+                    status: "active"
+                }));
+                location.reload();
+            };
+
             let currentUser = null;
             try {
                 currentUser = JSON.parse(localStorage.getItem("currentUser"));
@@ -807,22 +886,13 @@
                 currentUser = null;
             }
 
-            if (!currentUser) {
-                window.location.replace("./auth.html");
+            if (!currentUser || currentUser.role !== "salon_owner" || currentUser.status === "locked") {
+                $("auth-wall").hidden = false;
                 return;
             }
 
-            if (currentUser.role !== "salon_owner" || currentUser.status === "locked") {
-                alert("Bạn không có quyền truy cập trang Chủ Salon.");
-                window.location.replace("./index.html");
-                return;
-            }
-
-            const ownerId = currentUser.userId || currentUser.id;
-            if (!ownerId) {
-                window.location.replace("./auth.html");
-                return;
-            }
+            const ownerId = currentUser.userId || currentUser.id || "owner_demo_1";
+            $("app-shell").hidden = false;
 
             const displayName = currentUser.fullName || currentUser.name || "Chủ Salon";
             $("owner-name").textContent = displayName;
@@ -899,21 +969,6 @@
             let modalCallback = null;
             let toastTimer;
             let data = null;
-
-            function escapeHtml(value) {
-                return String(value ?? "").replace(
-                    /[&<>"']/g,
-                    char => ({
-                        "&": "&amp;",
-                        "<": "&lt;",
-                        ">": "&gt;",
-                        '"': "&quot;",
-                        "'": "&#39;"
-                    })[char]
-                );
-            }
-
-            const esc = escapeHtml;
 
             function money(value) {
                 return Number(value || 0).toLocaleString("vi-VN") + " ₫";
@@ -1603,7 +1658,6 @@
                 `;
             }
 
-            /* GỘP STYLST + KHUNG GIỜ VÀO MỘT TRANG */
             function stylistsCombinedPage() {
                 $("content").innerHTML = `
                     <div class="card">
@@ -1662,7 +1716,6 @@
                 };
             }
 
-            /* GỘP THÔNG TIN SALON + DỊCH VỤ VÀO MỘT TRANG */
             function salonCombinedPage() {
                 const item = data.salon;
                 $("content").innerHTML = `
@@ -1976,7 +2029,6 @@
 
             loadSalonState(activeSalonId);
             render();
-            document.body.hidden = false;
         })();
     </script>
 </body>
