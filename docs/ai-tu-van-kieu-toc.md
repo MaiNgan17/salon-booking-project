@@ -5,7 +5,7 @@ tới Back-end Laravel. Back-end gọi OpenAI với câu lệnh soạn sẵn và
 **Phân tích kiểu tóc cá nhân**: loại khuôn mặt, đặc điểm nổi bật, gợi ý tổng quan và 3 tầng
 **Phù hợp nhất / Khá phù hợp / Không phù hợp** (mỗi tầng 4 kiểu, kèm ảnh minh hoạ AI tạo trên chính khuôn mặt khách).
 
-> Gương AR là tính năng riêng, chỉ dùng camera trực tiếp; ảnh tải / chụp ở thẻ 01 chỉ dùng để gửi cho AI.
+> "Thử màu nhuộm AR" là tính năng riêng, chỉ dùng camera trực tiếp và chạy hoàn toàn trên trình duyệt; ảnh tải / chụp ở thẻ 01 chỉ dùng để gửi cho AI.
 
 ## Luồng xử lý
 
@@ -45,3 +45,11 @@ Khi máy chủ không chạy (ví dụ chỉ mở trang trên GitHub Pages), tra
 - Khoá API chỉ nằm ở `.env` phía máy chủ; Front-end không bao giờ thấy khoá.
 - Khách phải tick đồng ý gửi ảnh tới dịch vụ AI; ảnh lưu ở `storage/app/private` (không công khai).
 - Mỗi lượt tư vấn tốn 1 lần gọi GPT (ảnh `detail: low`) và 3 lần tạo ảnh `quality: low`.
+
+## Gương thử màu nhuộm AR (js/hair-tryon.js)
+
+- Dùng mô hình **MediaPipe Hair Segmenter** (Google, ~0,8 MB) tách vùng tóc thật trên từng khung hình camera, chạy ngay trên trình duyệt bằng WebGL/WASM, không gửi hình lên máy chủ, không tốn phí API.
+- Chỉ nhuộm lại điểm ảnh thuộc vùng tóc: giữ vân tóc và độ bóng gốc, dời độ sáng chung về độ sáng của màu nhuộm rồi phủ sắc màu. Viền tóc được làm mềm và loại các điểm ảnh nền lẫn vào.
+- 12 màu: 10 màu một tông + Highlight caramel (sợi sáng kiểu balayage) + Ombre xám khói (chân tối, ngọn sáng). Có thanh "Độ đậm màu", nút giữ để xem tóc gốc, chụp và tải ảnh.
+- Cần mở trang qua **https** (GitHub Pages) hoặc **localhost** để trình duyệt cho dùng camera; cần Internet để tải thư viện từ cdn.jsdelivr.net và mô hình từ storage.googleapis.com.
+- Thử **kiểu tóc** do phần Tư vấn AI đảm nhận (ảnh minh hoạ do AI tạo), vì vẽ tóc giả lên mặt không đủ chân thật.
