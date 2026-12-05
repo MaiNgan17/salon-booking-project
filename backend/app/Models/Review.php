@@ -7,10 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Review extends Model
 {
-    /**
-     * Các thuộc tính được phép gán hàng loạt.
-     * Khớp với Migration create_reviews_table.
-     */
+    protected $table = 'reviews';
+
     protected $fillable = [
         'user_id',
         'salon_id',
@@ -19,9 +17,6 @@ class Review extends Model
         'comment',
     ];
 
-    /**
-     * Ép kiểu điểm đánh giá thành số nguyên.
-     */
     protected function casts(): array
     {
         return [
@@ -29,42 +24,18 @@ class Review extends Model
         ];
     }
 
-    /**
-     * Mỗi đánh giá thuộc về một khách hàng.
-     * FK: reviews.user_id -> users.id
-     */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(
-            User::class,
-            'user_id'
-        );
+        return $this->belongsTo(User::class, 'user_id');
     }
 
-    /**
-     * Mỗi đánh giá thuộc về một salon.
-     * FK: reviews.salon_id -> salons.id
-     */
     public function salon(): BelongsTo
     {
-        return $this->belongsTo(
-            Salon::class,
-            'salon_id'
-        );
+        return $this->belongsTo(Salon::class, 'salon_id');
     }
 
-    /**
-     * Mỗi đánh giá gắn với một lịch hẹn cụ thể.
-     * FK: reviews.booking_id -> bookings.id
-     *
-     * Migration có UNIQUE(booking_id),
-     * nên một Booking có tối đa một Review.
-     */
     public function booking(): BelongsTo
     {
-        return $this->belongsTo(
-            Booking::class,
-            'booking_id'
-        );
+        return $this->belongsTo(Booking::class, 'booking_id');
     }
 }
