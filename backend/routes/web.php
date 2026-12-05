@@ -14,12 +14,14 @@ use App\Http\Controllers\AdminController;
 | 1. GUEST (Khách vãng lai - Xem, tìm kiếm, AI, blog, tin mẫu tóc)
 |--------------------------------------------------------------------------
 */
+Route::post('/consultation/ai', [\App\Http\Controllers\AiConsultationController::class, 'store'])
+    ->middleware('throttle:5,1')->name('consultation.ai');
+
 Route::controller(PublicController::class)->group(function () {
     Route::get('/', 'home')->name('home');
     Route::get('/salons', 'salons')->name('salons.index');
     Route::get('/salons/{id}', 'salonDetail')->name('salons.show');
     Route::get('/consultation', 'consultation')->name('consultation.index');
-    Route::post('/consultation/ai', 'askAi')->name('consultation.ai');
     Route::get('/blogs', 'blogs')->name('blogs.index');
     Route::get('/blogs/{id}', 'blogDetail')->name('blogs.show');
     Route::get('/hair-models', 'hairModels')->name('hair-models.index');
