@@ -200,13 +200,6 @@
             background: rgba(255, 255, 255, 0.22);
         }
 
-        .pill-action.yellow {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: var(--primary-dark);
-            font-weight: 700;
-        }
-
         .owner-chip {
             display: inline-flex;
             align-items: center;
@@ -752,7 +745,6 @@
         }
 
         @media (max-width: 768px) {
-            .pill-action.hide-sm { display: none; }
             .form-grid { grid-template-columns: 1fr; }
         }
     </style>
@@ -794,7 +786,6 @@
                 </div>
 
                 <div class="header-right">
-                    <button class="pill-action yellow hide-sm" type="button" data-quick-tab="vouchers">+ Voucher</button>
                     <div class="owner-chip">
                         <span class="owner-avatar" id="owner-avatar-badge">S</span>
                         <span id="owner-name">Chủ Salon</span>
@@ -2018,7 +2009,6 @@
             });
 
             document.querySelectorAll("[data-tab]").forEach(btn => { btn.onclick = () => go(btn.dataset.tab); });
-            document.querySelectorAll("[data-quick-tab]").forEach(btn => { btn.onclick = () => go(btn.dataset.quickTab); });
 
             $("logout").onclick = () => {
                 if (!confirm("Bạn muốn đăng xuất?")) return;
