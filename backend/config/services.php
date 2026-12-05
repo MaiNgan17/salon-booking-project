@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    /*
+    | AI tư vấn kiểu tóc (OpenAI): phân tích ảnh chân dung + tạo ảnh minh hoạ.
+    | API key chỉ đặt ở .env phía máy chủ, KHÔNG bao giờ đưa vào JavaScript của Front-end.
+    */
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+        'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+        'model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
+        'image_model' => env('OPENAI_IMAGE_MODEL', 'gpt-image-1'),
+        'generate_image' => (bool) env('AI_GENERATE_IMAGE', true),
+        'timeout' => (int) env('OPENAI_TIMEOUT', 120),
+    ],
+
 ];
