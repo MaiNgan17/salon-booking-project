@@ -63,12 +63,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // ---------- KIỂU TÓC NAM ----------
     {
       id: "side-part",
-      description: "Rẽ ngôi lệch, hai bên gọn, phần mái chải sang một bên lịch sự và nam tính.",
+      description: "Rẽ ngôi lệch, mái dày phồng nhẹ chải rủ sang một bên trán, hai bên gọn — lịch sự kiểu Hàn.",
       tips: ["Hợp mặt tròn, vuông và môi trường công sở.", "Cắt tỉa lại sau 3–4 tuần.", "Dùng sáp độ bóng vừa, chải theo đường ngôi."],
       serviceValue: "cat-tao-kieu",
       gender: "nam",
       name: "Side Part",
-      image: "images/style-side-part.png"
+      image: "images/style-side-part.jpg"
     },
     {
       id: "two-block",
@@ -77,7 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
       serviceValue: "cat-tao-kieu",
       gender: "nam",
       name: "Two Block",
-      image: "images/style-two-block.png"
+      image: "images/style-two-block.jpg"
     },
     {
       id: "undercut",
@@ -86,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
       serviceValue: "cat-tao-kieu",
       gender: "nam",
       name: "Undercut",
-      image: "images/style-undercut.png"
+      image: "images/style-undercut.jpg"
     },
     {
       id: "textured-crop",
@@ -95,25 +95,25 @@ document.addEventListener("DOMContentLoaded", () => {
       serviceValue: "cat-tao-kieu",
       gender: "nam",
       name: "Textured Crop",
-      image: "images/style-textured-crop.png"
+      image: "images/style-textured-crop.jpg"
     },
     {
       id: "quiff",
-      description: "Mái trước dựng cao và hất ngược, hai bên ngắn, tạo vẻ trẻ trung, nổi bật.",
+      description: "Phần trên vuốt dựng rối tạo texture, hai bên mid skin fade sát da — trẻ trung, nổi bật.",
       tips: ["Hợp mặt tròn vì giúp mặt trông dài hơn.", "Cần tóc phần mái dài 6–8 cm.", "Sấy dựng chân tóc rồi dùng sáp giữ nếp mạnh."],
       serviceValue: "cat-tao-kieu",
       gender: "nam",
-      name: "Quiff",
-      image: "images/style-quiff.png"
+      name: "Textured Quiff",
+      image: "images/style-quiff.jpg"
     },
     {
       id: "buzz-cut",
-      description: "Tóc cắt sát đều toàn đầu, tối giản, mát mẻ và gần như không cần chăm sóc.",
+      description: "Phần trên cắt sát đều, hai bên fade mờ dần xuống da — tối giản, mát mẻ, gần như không cần chăm sóc.",
       tips: ["Hợp đường viền hàm rõ, đầu tròn đều.", "Cắt lại sau 2–3 tuần để giữ độ ngắn.", "Nhớ dùng kem chống nắng cho da đầu."],
       serviceValue: "cat-tao-kieu",
       gender: "nam",
       name: "Buzz Cut",
-      image: "images/style-buzz-cut.png"
+      image: "images/style-buzz-cut.jpg"
     }
   ];
 
