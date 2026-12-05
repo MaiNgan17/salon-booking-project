@@ -1,177 +1,169 @@
 /* ==========================================================================
-   SALONBOOK - GƯƠNG THỬ TÓC AR (tuvan.html)
-   Gương tối sang trọng đặt trong khung kem/xanh của SalonBook.
+   SALONBOOK - THẺ "01. ẢNH CỦA BẠN": TẢI ẢNH · CHỤP ẢNH · GƯƠNG AR · YÊU CẦU AI
+   Gương AR nằm gọn trong thẻ 01, kiểu tóc lấy theo lựa chọn ở bước 02.
    ========================================================================== */
 
+/* ---------- Thanh chọn chế độ ---------- */
+.photo-modes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: #eef2ee;
+  border: 1px solid var(--line);
+}
+
+.photo-mode {
+  min-height: 42px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--forest);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.photo-mode:hover {
+  background: rgba(12, 81, 63, 0.06);
+}
+
+.photo-mode.is-active {
+  background: var(--forest);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(5, 47, 40, 0.18);
+}
+
+#btn-preview-ar {
+  margin-top: 2px;
+}
+
+/* ---------- Gương AR trong thẻ ---------- */
 .hair-tryon {
-  margin-top: 28px;
-  background: var(--night);
-  color: #f3efe2;
-  border-radius: 24px;
-  padding: 30px 32px 34px;
-  box-shadow: var(--shadow);
-  position: relative;
-  overflow: hidden;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
-.hair-tryon::before {
-  content: "";
-  position: absolute;
-  inset: -40% -10% auto auto;
-  width: 420px;
-  height: 420px;
-  background: radial-gradient(circle, rgba(255, 197, 1, 0.14), transparent 65%);
-  pointer-events: none;
+.hair-tryon[hidden],
+.tryon-stage[hidden],
+.tryon-intro[hidden] {
+  display: none;
 }
 
-.tryon-head {
+.tryon-intro {
+  flex: 1;
+  background: #f2f4f1;
+  border-radius: 16px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  position: relative;
-  margin-bottom: 24px;
+  gap: 12px;
 }
 
 .tryon-eyebrow {
-  display: inline-block;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 2px;
-  color: var(--yellow);
-  border: 1px solid rgba(255, 197, 1, 0.35);
+  letter-spacing: 1.6px;
+  color: #8a6a00;
+  background: #fff6cf;
   border-radius: 999px;
-  padding: 6px 14px;
-  margin-bottom: 12px;
+  padding: 5px 12px;
 }
 
-.tryon-head h2 {
-  font-size: clamp(24px, 2.8vw, 32px);
-  font-weight: 900;
-  color: #fff;
-  margin: 0 0 6px;
-}
-
-.tryon-head p {
-  color: #b9cdc3;
+.tryon-title {
   margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--deep);
 }
 
-/* --- Màn hình thiết lập --- */
-.tryon-intro {
-  max-width: 760px;
-  margin: 0 auto;
-  position: relative;
-}
-
-.tryon-setup {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 18px;
-  padding: 16px 18px 18px;
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.tryon-setup-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.4px;
-  color: var(--yellow);
-  margin-bottom: 14px;
+.tryon-lead {
+  margin: -4px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .tryon-setup-grid {
   list-style: none;
   margin: 0;
   padding: 0;
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: 8px;
 }
 
 .tryon-setup-grid li {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  text-align: center;
-  padding: 14px 10px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
+  gap: 2px;
 }
 
 .tryon-setup-icon {
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid rgba(255, 197, 1, 0.45);
-  color: var(--yellow);
-  font-size: 18px;
-  margin-bottom: 4px;
+  background: var(--mint);
+  color: var(--forest);
+  font-size: 15px;
+  margin-bottom: 2px;
 }
 
 .tryon-setup-grid small {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
-  letter-spacing: 1.4px;
-  color: #8fb0a3;
+  letter-spacing: 1.2px;
+  color: var(--muted);
 }
 
 .tryon-setup-grid strong {
-  color: #fff;
-  font-size: 16px;
-}
-
-.tryon-setup-grid em {
-  font-style: normal;
-  font-size: 12px;
-  color: #b9cdc3;
+  font-size: 13px;
+  color: var(--deep);
 }
 
 .tryon-privacy {
-  margin: 18px 0 0;
-  padding: 12px 14px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
   border-left: 3px solid var(--yellow);
-  background: rgba(255, 255, 255, 0.05);
+  background: #fff;
   border-radius: 0 10px 10px 0;
-  font-size: 14px;
-  color: #d8e4dd;
+  font-size: 12.5px;
+  color: #4a5a54;
+  text-align: left;
 }
 
-.tryon-intro-error,
-.tryon-error {
-  margin: 14px 0 0;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(255, 120, 90, 0.14);
-  border: 1px solid rgba(255, 140, 110, 0.4);
-  color: #ffd9cf;
-  font-size: 14px;
+.tryon-start {
+  margin-top: 4px;
+  padding: 13px 18px;
 }
 
 .tryon-intro-actions {
+  width: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 18px;
+  gap: 8px;
 }
 
-.tryon-intro-actions .tryon-start {
-  grid-column: 1 / -1;
-  padding: 15px 20px;
-  font-size: 15px;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-}
-
-.hair-tryon .btn-outline-forest {
-  background: transparent;
-  color: #f3efe2;
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-.hair-tryon .btn-outline-forest:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
+.tryon-intro-actions .btn {
+  padding: 10px 8px;
+  font-size: 13px;
 }
 
 .hair-tryon .btn:disabled {
@@ -179,28 +171,34 @@
   cursor: not-allowed;
 }
 
-/* --- Gương AR --- */
-.tryon-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr);
-  gap: 24px;
-  position: relative;
+.tryon-intro-error,
+.tryon-error {
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  color: #b42318;
+  font-size: 13px;
+  text-align: left;
 }
 
-.tryon-stage[hidden],
-.tryon-intro[hidden] {
-  display: none;
+/* Gương */
+.tryon-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .tryon-viewport {
   position: relative;
-  border-radius: 20px;
-  overflow: hidden;
-  background: #020f0c;
-  border: 1px solid rgba(255, 197, 1, 0.3);
+  width: 100%;
   aspect-ratio: 3 / 4;
-  width: min(100%, calc(72vh * 3 / 4));
-  margin: 0 auto;
+  max-height: 560px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #031a15;
   display: grid;
   place-items: center;
 }
@@ -216,22 +214,22 @@
 .tryon-viewport canvas {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
   touch-action: none;
 }
 
 .tryon-guide-frame {
   position: absolute;
-  inset: 10% 22% 18%;
-  border: 2px dashed rgba(255, 255, 255, 0.35);
+  inset: 12% 24% 20%;
+  border: 2px dashed rgba(255, 255, 255, 0.4);
   border-radius: 48% 48% 44% 44% / 40% 40% 60% 60%;
   pointer-events: none;
   transition: border-color 0.25s ease;
 }
 
 .tryon-guide-frame.is-ok {
-  border-color: rgba(120, 220, 150, 0.75);
+  border-color: rgba(120, 220, 150, 0.85);
 }
 
 .tryon-guide-frame span {
@@ -240,22 +238,23 @@
   right: -30%;
   bottom: -22%;
   height: 18%;
-  border-top: 2px dashed rgba(255, 255, 255, 0.25);
+  border-top: 2px dashed rgba(255, 255, 255, 0.28);
   border-radius: 50% 50% 0 0;
 }
 
 .tryon-status {
   position: absolute;
-  top: 12px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
   margin: 0;
-  max-width: calc(100% - 24px);
-  padding: 7px 14px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 6px 12px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 1px;
+  letter-spacing: 0.8px;
   text-align: center;
   background: rgba(5, 47, 40, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -264,22 +263,22 @@
 }
 
 .tryon-status[data-tone="ok"] {
-  border-color: rgba(120, 220, 150, 0.8);
+  border-color: rgba(120, 220, 150, 0.85);
   color: #c9f5d6;
 }
 
 .tryon-status[data-tone="warn"] {
-  border-color: rgba(255, 197, 1, 0.8);
+  border-color: rgba(255, 197, 1, 0.85);
   color: #ffe58a;
 }
 
 .tryon-meter {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 14px;
-  padding: 10px 14px 8px;
-  border-radius: 14px;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  padding: 8px 12px 6px;
+  border-radius: 12px;
   background: rgba(5, 47, 40, 0.8);
   backdrop-filter: blur(6px);
 }
@@ -315,23 +314,33 @@
 .tryon-meter-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   text-transform: uppercase;
   color: #b9cdc3;
-  margin-top: 6px;
+  margin-top: 5px;
+}
+
+/* Nút chụp / đóng nằm ngay dưới gương */
+.tryon-main-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 10px;
+}
+
+.tryon-main-actions .btn {
+  padding: 12px 10px;
 }
 
 .tryon-capture {
-  margin-top: 16px;
-  padding: 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 12px;
+  border-radius: 14px;
+  background: #f2f4f1;
+  border: 1px solid var(--line);
   display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 14px;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
   align-items: center;
 }
 
@@ -340,7 +349,7 @@
 }
 
 .tryon-capture img {
-  width: 120px;
+  width: 96px;
   border-radius: 10px;
   display: block;
 }
@@ -348,51 +357,95 @@
 .tryon-capture-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
 }
 
-/* --- Bảng điều khiển --- */
+.tryon-capture-actions .btn {
+  padding: 9px 12px;
+  font-size: 13px;
+}
+
+/* Bảng điều khiển */
 .tryon-panel {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
-.tryon-group h3 {
+.tryon-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.tryon-group h4 {
+  margin: 0 0 8px;
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--yellow);
-  margin: 0 0 10px;
+  color: var(--forest);
 }
 
-.tryon-group h3 span {
-  color: #fff;
-  letter-spacing: 0.4px;
+.tryon-group-head h4 {
+  margin: 0;
+}
+
+.tryon-group h4 span {
+  color: var(--ink);
+  letter-spacing: 0.3px;
   text-transform: none;
+}
+
+.tryon-gender {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #eef2ee;
+  border: 1px solid var(--line);
+}
+
+.tryon-gender-btn {
+  min-height: 30px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--forest);
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.tryon-gender-btn.is-active {
+  background: var(--forest);
+  color: #fff;
 }
 
 .tryon-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .tryon-chip {
-  min-height: 40px;
-  padding: 8px 14px;
+  min-height: 36px;
+  padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: transparent;
-  color: #e8efe9;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12.5px;
   cursor: pointer;
 }
 
 .tryon-chip:hover {
-  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--forest);
 }
 
 .tryon-chip.is-active {
@@ -404,68 +457,192 @@
 .tryon-swatches {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .tryon-swatch {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.25);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--line);
   background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), transparent 45%), var(--swatch);
   cursor: pointer;
 }
 
 .tryon-swatch.is-active {
-  border-color: var(--yellow);
-  box-shadow: 0 0 0 3px rgba(255, 197, 1, 0.3);
+  box-shadow: 0 0 0 2px var(--forest);
+}
+
+.tryon-fine {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #fafcfa;
+}
+
+.tryon-fine summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--forest);
+}
+
+.tryon-fine[open] summary {
+  margin-bottom: 10px;
 }
 
 .tryon-range {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
+  gap: 4px;
+  font-size: 12.5px;
   font-weight: 700;
-  color: #d8e4dd;
-  margin-bottom: 12px;
+  color: #4a5a54;
+  margin-bottom: 10px;
 }
 
 .tryon-range input {
-  accent-color: var(--yellow);
+  accent-color: var(--forest);
   width: 100%;
 }
 
 .tryon-mini-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 14px;
 }
 
 .tryon-link {
   background: none;
   border: none;
-  padding: 6px 0;
-  color: var(--yellow);
+  padding: 4px 0;
+  color: var(--forest);
   font-weight: 700;
   font-size: 13px;
   text-decoration: underline;
   cursor: pointer;
 }
 
-.tryon-panel-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 .tryon-disclaimer {
   margin: 0;
-  font-size: 12px;
-  color: #8fb0a3;
+  font-size: 11.5px;
+  color: var(--muted);
 }
 
-/* --- Cẩm nang --- */
+/* ---------- Ô yêu cầu cho AI ---------- */
+.ai-prompt-box {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #fffdf3;
+  border: 1px solid #f3e3a1;
+}
+
+.ai-prompt-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--deep);
+  margin-bottom: 8px;
+}
+
+.ai-prompt-label span {
+  font-weight: 500;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ai-prompt-box textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 72px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.ai-prompt-box textarea:focus {
+  outline: 2px solid rgba(12, 81, 63, 0.25);
+  border-color: var(--forest);
+}
+
+.ai-prompt-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.prompt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prompt-chip {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed #d8c27a;
+  background: #fff;
+  color: #6b5300;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.prompt-chip:hover {
+  background: #fff6cf;
+}
+
+.prompt-count {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* ---------- Kết quả: ảnh AR + yêu cầu ---------- */
+.result-compare {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+}
+
+.result-prompt {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fffdf3;
+  border: 1px solid #f3e3a1;
+}
+
+.result-prompt h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--deep);
+}
+
+.result-prompt blockquote {
+  margin: 0 0 8px;
+  font-style: italic;
+  color: #4a5a54;
+  font-size: 13.5px;
+}
+
+.result-prompt ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #4a5a54;
+}
+
+/* ---------- Cẩm nang ---------- */
 .tryon-dialog {
   width: min(560px, calc(100% - 32px));
   border: none;
@@ -523,21 +700,18 @@
   line-height: 1.55;
 }
 
-/* --- Responsive --- */
-@media (max-width: 900px) {
-  .tryon-stage {
-    grid-template-columns: 1fr;
-  }
-
-  .tryon-viewport {
-    width: min(100%, 520px);
+/* ---------- Responsive ---------- */
+@media (max-width: 420px) {
+  .photo-mode span {
+    display: none;   /* màn hẹp: bỏ biểu tượng để chữ không xuống dòng */
   }
 }
 
 @media (max-width: 600px) {
-  .hair-tryon {
-    padding: 22px 16px 24px;
-    border-radius: 18px;
+  .photo-mode {
+    font-size: 13px;
+    gap: 4px;
+    white-space: nowrap;
   }
 
   .tryon-setup-grid {
@@ -546,25 +720,351 @@
 
   .tryon-setup-grid li {
     flex-direction: row;
-    flex-wrap: wrap;
+    gap: 8px;
     justify-content: flex-start;
-    text-align: left;
-    column-gap: 10px;
+    padding: 8px 10px;
   }
 
-  .tryon-setup-icon {
-    margin: 0;
-  }
-
-  .tryon-intro-actions {
-    grid-template-columns: 1fr;
-  }
-
+  .tryon-intro-actions,
   .tryon-capture {
     grid-template-columns: 1fr;
   }
 
   .tryon-capture img {
     width: 100%;
+  }
+
+  .ai-prompt-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Tải ảnh + chụp ảnh chung một khung */
+.upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.upload-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 12px 22px;
+}
+
+.upload-drop-hint {
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.preview-area .media-btn-row {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+@media (max-width: 420px) {
+  .upload-actions .btn {
+    width: 100%;
+  }
+}
+
+/* ==========================================================================
+   03. PHÂN TÍCH KIỂU TÓC CÁ NHÂN (kết quả AI)
+   ========================================================================== */
+.simulation-badge.is-ai {
+  background: var(--forest);
+  color: #fff;
+}
+
+.consult-requirements li.is-optional {
+  opacity: 0.75;
+}
+
+.analysis-top {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) 1fr;
+  gap: 24px;
+  align-items: center;
+  margin: 18px 0 22px;
+}
+
+.analysis-photo {
+  margin: 0;
+  justify-self: center;
+  width: 100%;
+  max-width: 240px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 5px solid #fff;
+  box-shadow: 0 0 0 2px var(--line), 0 10px 24px rgba(5, 47, 40, 0.12);
+}
+
+.analysis-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+}
+
+.analysis-panel {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  background: #f7faf8;
+}
+
+.analysis-panel h3 {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 15px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--deep);
+}
+
+.analysis-row {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px dashed var(--line);
+  font-size: 14px;
+  color: #3e524b;
+}
+
+.analysis-row p {
+  margin: 6px 0 0;
+}
+
+.analysis-row ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  line-height: 1.55;
+}
+
+.analysis-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid var(--line);
+  font-size: 16px;
+}
+
+.face-shape {
+  font-weight: 800;
+  color: #1f8a4c;
+}
+
+/* Tầng kiểu tóc */
+.tier {
+  border-radius: 18px;
+  border: 1.5px solid;
+  padding: 0 14px 14px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.tier-head {
+  margin: 0 -14px 14px;
+  padding: 10px 16px;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tier-head span {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 13px;
+}
+
+.tier-best { border-color: #9fd4ae; background: #f4fbf5; }
+.tier-best .tier-head { background: #e2f4e6; color: #1d6b39; }
+.tier-best .tier-head span { background: #2e9b55; }
+.tier-good { border-color: #f2cf8f; background: #fffaf0; }
+.tier-good .tier-head { background: #fdf0d6; color: #9a5b00; }
+.tier-good .tier-head span { background: #e69a1c; }
+.tier-bad { border-color: #f1b0aa; background: #fff6f5; }
+.tier-bad .tier-head { background: #fde3e0; color: #a3271d; }
+.tier-bad .tier-head span { background: #d6453a; }
+
+/* Dải ảnh AI 4 khung + chú thích thẳng hàng */
+.tier-strip {
+  margin: 0;
+}
+
+.tier-strip img {
+  width: 100%;
+  display: block;
+  border-radius: 12px;
+}
+
+.tier-captions {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Thẻ ảnh mẫu khi không có ảnh AI */
+.tier-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.tier-card {
+  margin: 0;
+}
+
+.tier-media {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+.tier-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.tier-card.is-bad .tier-media img {
+  filter: grayscale(0.55);
+}
+
+.tier-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  font-weight: 900;
+  color: var(--forest);
+  background: repeating-linear-gradient(45deg, #eef4ef, #eef4ef 10px, #f7faf8 10px, #f7faf8 20px);
+}
+
+.tier-score {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(5, 47, 40, 0.85);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.tier-caption {
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #3e524b;
+  padding-top: 6px;
+}
+
+.tier-caption strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--deep);
+}
+
+.tier-caption span {
+  display: block;
+  color: var(--muted);
+}
+
+.tier-caption em {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 12px;
+}
+
+.tier-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Nhận xét thêm */
+.result-extra {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 6px 0 22px;
+}
+
+.result-extra .extra-card[hidden] {
+  display: none;
+}
+
+.extra-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 13.5px;
+  color: #3e524b;
+}
+
+.extra-card h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--deep);
+}
+
+.extra-card p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.extra-card ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.55;
+}
+
+.result-extra .result-prompt {
+  margin-top: 0;
+}
+
+@media (max-width: 820px) {
+  .analysis-top {
+    grid-template-columns: 1fr;
+  }
+
+  .tier-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .tier-captions {
+    gap: 4px;
+  }
+
+  .tier-captions .tier-caption em {
+    display: none;   /* màn hẹp: chỉ giữ tên + mô tả ngắn dưới dải ảnh */
   }
 }

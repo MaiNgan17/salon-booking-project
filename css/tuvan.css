@@ -217,14 +217,17 @@
   padding: 16px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;   /* nút nằm ngay dưới khung hình, không bị đẩy xuống đáy thẻ */
+  gap: 14px;
 }
 
+/* Khung camera dọc 3:4 lấp phần lớn thẻ, khuôn mặt nằm giữa khung */
 #camera-video {
   width: 100%;
-  aspect-ratio: 1 / 1;
-  max-height: 340px;
+  aspect-ratio: 3 / 4;
+  max-height: 520px;
   object-fit: cover;
+  object-position: center 35%;
   border-radius: 12px;
   background: #111;
   transform: scaleX(-1);
@@ -684,3 +687,31 @@
 
 /* Vùng chạm nút "Sử dụng camera" 30px → 44px */
 .btn-camera-link { min-height: 44px; }
+
+/* Tab Tóc nữ / Tóc nam ở bước 02 */
+.gender-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 4px 0 14px;
+  border-radius: 999px;
+  background: #eef2ee;
+  border: 1px solid var(--line);
+}
+
+.gender-tab {
+  min-height: 38px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--forest);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gender-tab.is-active {
+  background: var(--forest);
+  color: #fff;
+}
