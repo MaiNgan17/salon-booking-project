@@ -1,16 +1,13 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Quản lý Salon | SalonBook</title>
 
     <style>
-
         :root {
             --green: #0c513f;
             --yellow: #ffc501;
@@ -53,22 +50,17 @@
         }
 
         /* SIDEBAR */
-
         .sidebar {
             position: fixed;
             top: 0;
             left: 0;
             bottom: 0;
-
             width: 260px;
             background: var(--green);
             color: white;
-
             padding: 25px 18px;
-
             display: flex;
             flex-direction: column;
-
             z-index: 100;
         }
 
@@ -76,16 +68,14 @@
             display: flex;
             align-items: center;
             gap: 10px;
-
-            font-size: 23px;
+            font-size: 22px;
             font-weight: 800;
-
-            margin-bottom: 35px;
+            margin-bottom: 26px;
         }
 
         .brand img {
-            width: 43px;
-            height: 58px;
+            width: 40px;
+            height: 52px;
             object-fit: contain;
         }
 
@@ -93,7 +83,8 @@
             display: block;
             font-size: 8px;
             letter-spacing: 1px;
-            margin-top: 5px;
+            margin-top: 4px;
+            color: #d3e5dd;
         }
 
         .sidebar-title {
@@ -101,22 +92,21 @@
             font-size: 11px;
             font-weight: 700;
             letter-spacing: 1px;
-            margin-bottom: 15px;
+            margin: 0 0 12px;
         }
 
         .nav-menu {
             display: grid;
-            gap: 8px;
+            gap: 6px;
+            overflow-y: auto;
         }
 
         .nav-menu button {
             border: none;
             background: transparent;
             color: white;
-
-            padding: 15px;
+            padding: 12px 14px;
             border-radius: 9px;
-
             text-align: left;
             font-size: 14px;
             font-weight: 600;
@@ -134,41 +124,60 @@
         .sidebar-bottom {
             margin-top: auto;
             border-top: 1px solid #ffffff30;
-            padding-top: 20px;
+            padding-top: 16px;
         }
 
         .sidebar-bottom a,
         .sidebar-bottom button {
             display: block;
             width: 100%;
-
-            padding: 12px;
+            padding: 10px 12px;
             color: white;
-
             background: transparent;
             border: none;
             text-align: left;
-
             font-size: 14px;
         }
 
         /* MAIN */
-
         .main {
             margin-left: 260px;
             min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
+        /* HEADER */
         .topbar {
             background: white;
             border-bottom: 1px solid var(--border);
-
-            padding: 18px 30px;
-
+            padding: 14px 28px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .topbar-nav {
+            display: flex;
+            gap: 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .topbar-nav a:hover {
+            color: var(--green);
         }
 
         .breadcrumb {
@@ -183,30 +192,30 @@
         }
 
         .avatar {
-            width: 42px;
-            height: 42px;
-
+            width: 40px;
+            height: 40px;
             background: var(--cream);
             color: var(--green);
-
+            border: 1px solid var(--border);
             border-radius: 50%;
-
             display: grid;
             place-items: center;
-
             font-weight: 800;
         }
 
         .profile small {
             display: block;
             color: var(--muted);
-            margin-top: 5px;
+            margin-top: 3px;
+            font-size: 12px;
         }
 
         .workspace {
-            padding: 30px;
+            padding: 28px;
             max-width: 1500px;
-            margin: auto;
+            width: 100%;
+            margin: 0 auto;
+            flex: 1;
         }
 
         .eyebrow {
@@ -217,8 +226,8 @@
         }
 
         h1 {
-            font-size: 32px;
-            margin: 10px 0;
+            font-size: 30px;
+            margin: 8px 0;
             color: var(--green);
         }
 
@@ -230,24 +239,21 @@
 
         .subtitle {
             color: var(--muted);
-            margin-bottom: 25px;
+            margin-bottom: 22px;
         }
 
         /* BANNER */
-
         .welcome-banner {
             background: var(--green);
             color: white;
-
-            padding: 30px;
+            padding: 28px;
             border-radius: 16px;
-
-            margin-bottom: 25px;
+            margin-bottom: 22px;
         }
 
         .welcome-banner h2 {
             color: white;
-            font-size: 26px;
+            font-size: 25px;
             margin-bottom: 10px;
         }
 
@@ -257,12 +263,11 @@
         }
 
         /* THỐNG KÊ */
-
         .stats {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 16px;
-            margin-bottom: 25px;
+            margin-bottom: 22px;
         }
 
         .stat-card,
@@ -270,9 +275,9 @@
             background: white;
             border: 1px solid var(--border);
             border-radius: 14px;
-            padding: 22px;
-
+            padding: 20px;
             box-shadow: 0 5px 20px #0c513f08;
+            margin-bottom: 18px;
         }
 
         .stat-card span {
@@ -282,18 +287,25 @@
 
         .stat-card strong {
             display: block;
-            font-size: 32px;
+            font-size: 26px;
             color: var(--green);
-            margin-top: 15px;
+            margin-top: 12px;
+        }
+
+        .stat-card small {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 6px;
         }
 
         /* BUTTON */
-
         .btn {
             border: none;
             border-radius: 9px;
-            padding: 10px 16px;
+            padding: 9px 14px;
             font-weight: 700;
+            font-size: 13px;
         }
 
         .btn-yellow {
@@ -318,7 +330,6 @@
         }
 
         /* TABLE */
-
         .table-wrap {
             overflow-x: auto;
         }
@@ -327,7 +338,7 @@
             width: 100%;
             border-collapse: collapse;
             text-align: left;
-            min-width: 650px;
+            min-width: 780px;
         }
 
         th {
@@ -338,44 +349,81 @@
 
         th,
         td {
-            padding: 15px 12px;
+            padding: 13px 11px;
             border-bottom: 1px solid var(--border);
+            vertical-align: top;
         }
 
         td {
-            font-size: 14px;
+            font-size: 13.5px;
         }
 
         .status {
             display: inline-block;
-            padding: 6px 10px;
+            padding: 5px 10px;
             border-radius: 20px;
             font-size: 12px;
+            font-weight: 600;
             background: #e0f1e5;
             color: #21633c;
         }
 
-        .pending {
+        .pending,
+        .unpaid {
             background: #fff2c2;
             color: #896600;
         }
 
-        .cancelled {
+        .paid,
+        .completed,
+        .confirmed,
+        .active {
+            background: #e0f1e5;
+            color: #21633c;
+        }
+
+        .cancelled,
+        .expired,
+        .inactive {
             background: #fbe5e3;
             color: #a33128;
         }
 
-        /* TOOLBAR */
+        .hold-note {
+            display: block;
+            margin-top: 4px;
+            font-size: 11.5px;
+            color: #896600;
+            font-weight: 600;
+        }
 
+        .voucher-tag {
+            display: inline-block;
+            background: #eef6ef;
+            color: var(--green);
+            border: 1px solid #cce0d2;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        /* TOOLBAR */
         .toolbar {
             display: flex;
             flex-wrap: wrap;
             gap: 12px;
             align-items: center;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
 
-        .toolbar input {
+        .toolbar input,
+        .toolbar select {
+            min-width: 170px;
+        }
+
+        .toolbar input[type="search"],
+        .toolbar input[placeholder*="Tìm"] {
             flex: 1;
         }
 
@@ -384,9 +432,7 @@
         textarea {
             border: 1px solid var(--border);
             border-radius: 9px;
-
-            padding: 11px 13px;
-
+            padding: 10px 12px;
             color: var(--text);
             background: white;
         }
@@ -399,16 +445,15 @@
         }
 
         /* FORM */
-
         .form-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 20px;
+            gap: 18px;
         }
 
         .form-field {
             display: grid;
-            gap: 8px;
+            gap: 7px;
             font-size: 14px;
             font-weight: 600;
         }
@@ -418,21 +463,20 @@
         }
 
         textarea {
-            min-height: 110px;
+            min-height: 100px;
             resize: vertical;
         }
 
         .form-actions {
-            margin-top: 25px;
+            margin-top: 20px;
         }
 
         /* MODAL */
-
         dialog {
             border: 1px solid var(--border);
             border-radius: 15px;
-            padding: 25px;
-            width: min(500px, 92vw);
+            padding: 24px;
+            width: min(540px, 94vw);
             color: var(--text);
         }
 
@@ -442,61 +486,84 @@
 
         dialog label {
             display: grid;
-            gap: 8px;
-            margin: 15px 0;
+            gap: 7px;
+            margin: 12px 0;
+            font-size: 14px;
+            font-weight: 600;
         }
 
         .modal-actions {
             display: flex;
             justify-content: flex-end;
             gap: 10px;
-            margin-top: 25px;
+            margin-top: 22px;
         }
 
         /* TOAST */
-
         #toast {
             position: fixed;
             bottom: 25px;
             right: 25px;
-
             background: var(--green);
             color: white;
-
             border-radius: 10px;
-            padding: 15px 22px;
-
+            padding: 14px 20px;
             z-index: 200;
+            font-weight: 600;
         }
 
         .empty {
             text-align: center;
             color: var(--muted);
-            padding: 35px;
+            padding: 32px;
         }
 
-        footer {
-            color: var(--muted);
-            font-size: 12px;
-            margin-top: 30px;
+        /* FOOTER */
+        .site-footer {
+            background: var(--green);
+            color: white;
+            padding: 22px 28px;
+            margin-top: auto;
+        }
+
+        .footer-inner {
+            max-width: 1500px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .footer-brand {
+            font-weight: 800;
+            font-size: 16px;
+            letter-spacing: 0.5px;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 16px;
+            font-size: 13px;
+            color: #d3e5dd;
+        }
+
+        .footer-links a:hover {
+            color: var(--yellow);
         }
 
         #menu-toggle {
             display: none;
         }
 
-        /* RESPONSIVE */
-
         @media (max-width: 1100px) {
-
             .stats {
                 grid-template-columns: 1fr 1fr;
             }
-
         }
 
         @media (max-width: 768px) {
-
             .sidebar {
                 transform: translateX(-100%);
                 transition: transform 0.2s;
@@ -516,195 +583,134 @@
                 background: var(--yellow);
                 border: none;
                 border-radius: 8px;
-                padding: 10px;
+                padding: 9px 12px;
+                font-weight: 700;
             }
 
             .topbar {
-                padding: 15px;
+                padding: 12px 16px;
+            }
+
+            .topbar-nav {
+                display: none;
             }
 
             .workspace {
                 padding: 20px 15px;
             }
 
+            .stats,
             .form-grid {
                 grid-template-columns: 1fr;
             }
 
             h1 {
-                font-size: 26px;
+                font-size: 25px;
             }
 
             .breadcrumb {
                 display: none;
             }
-
         }
-
     </style>
     <link rel="stylesheet" href="css/salon-owner-extension.css">
-
 </head>
 
 <body hidden>
 
     <!-- SIDEBAR -->
-
     <aside class="sidebar" id="sidebar">
-
-        <a class="brand" href="index.html">
-
-            <img
-                src="images/salonbook-mark-white.png"
-                alt="SalonBook">
-
+        <a class="brand" id="sidebar-logo-link" href="./index.html">
+            <img src="images/salonbook-mark-white.png" alt="SalonBook">
             <div>
                 SALONBOOK
-
-                <small>
-                    YOUR BEAUTY, YOUR TIME
-                </small>
+                <small>YOUR BEAUTY, YOUR TIME</small>
             </div>
-
         </a>
 
-        <p class="sidebar-title">
-            QUẢN LÝ SALON
-        </p>
+        <p class="sidebar-title">QUẢN LÝ SALON</p>
 
-        <nav class="nav-menu">
-
-            <button
-                class="active"
-                data-tab="overview">
-                ▦ &nbsp; Tổng quan
-            </button>
-
-            <button data-tab="appointments">
-                ▣ &nbsp; Quản lý lịch hẹn
-            </button>
-
-            <button data-tab="services">
-                ✂ &nbsp; Quản lý dịch vụ
-            </button>
-
-            <button data-tab="stylists">
-                ♙ &nbsp; Quản lý Stylist
-            </button>
-            <button data-tab="availability">
-                ◷ &nbsp; Khung giờ Stylist
-            </button>
-
-            <button data-tab="salon">
-                ⌂ &nbsp; Thông tin Salon
-            </button>
-            <button data-tab="models">
-                ✧ &nbsp; Tuyển mẫu tóc
-            </button>
-
+        <nav class="nav-menu" aria-label="Menu quản lý salon">
+            <button class="active" data-tab="overview">▦ &nbsp; Tổng quan</button>
+            <button data-tab="appointments">▣ &nbsp; Quản lý lịch hẹn</button>
+            <button data-tab="revenue">₫ &nbsp; Theo dõi doanh thu</button>
+            <button data-tab="vouchers">🎟 &nbsp; Quản lý Voucher</button>
+            <button data-tab="services">✂ &nbsp; Quản lý dịch vụ</button>
+            <button data-tab="stylists">♙ &nbsp; Quản lý Stylist</button>
+            <button data-tab="availability">◷ &nbsp; Khung giờ Stylist</button>
+            <button data-tab="salon">⌂ &nbsp; Thông tin Salon</button>
+            <button data-tab="models">✧ &nbsp; Tuyển mẫu tóc</button>
         </nav>
 
         <div class="sidebar-bottom">
-
-            <a href="index.html">
-                ↗ Về trang chủ
-            </a>
-
-            <button id="logout">
-                ⇥ Đăng xuất
-            </button>
-
+            <a href="./index.html">↗ Về trang chủ</a>
+            <button id="logout" type="button">⇥ Đăng xuất</button>
         </div>
-
     </aside>
 
     <!-- MAIN -->
-
     <main class="main">
-
+        <!-- HEADER -->
         <header class="topbar">
-
-            <button id="menu-toggle">
-                ☰
-            </button>
-
-            <span class="breadcrumb">
-                SalonBook / Quản lý Salon
-            </span>
-
-            <div class="profile">
-
-                <div class="avatar">S</div>
-
-                <div>
-
-                    <strong id="owner-name">
-                        Chủ Salon
-                    </strong>
-
-                    <small>
-                        Salon Owner
-                    </small>
-
-                </div>
-
+            <div class="topbar-left">
+                <button id="menu-toggle" type="button" aria-label="Mở menu">☰</button>
+                <a href="./index.html" id="header-logo-link" style="display:inline-flex;align-items:center;gap:8px;font-weight:800;color:var(--green);">
+                    <img src="images/salonbook-mark.png" alt="SalonBook" width="28" height="32" style="object-fit:contain;">
+                    <span>SalonBook Partner</span>
+                </a>
+                <span class="breadcrumb">/ Quản lý Salon</span>
+                <nav class="topbar-nav" aria-label="Điều hướng nhanh">
+                    <a href="./index.html">Trang chủ</a>
+                    <a href="./products.html">Danh sách Salon</a>
+                    <a href="./booking-select.html">Trang đặt lịch</a>
+                </nav>
             </div>
 
+            <div class="profile">
+                <div class="avatar">S</div>
+                <div>
+                    <strong id="owner-name">Chủ Salon</strong>
+                    <small>Salon Owner</small>
+                </div>
+            </div>
         </header>
 
         <div class="workspace">
-
-            <p class="eyebrow">
-                SALONBOOK / OWNER
-            </p>
-
-            <h1 id="page-title">
-                Tổng quan Salon
-            </h1>
-
-            <p class="subtitle" id="page-subtitle">
-                Quản lý hoạt động và lịch hẹn của Salon.
-            </p>
+            <p class="eyebrow">SALONBOOK / OWNER</p>
+            <h1 id="page-title">Tổng quan Salon</h1>
+            <p class="subtitle" id="page-subtitle">Quản lý hoạt động và lịch hẹn của Salon.</p>
 
             <section id="content"></section>
-
-            <footer>
-                © 2026 SALONBOOK · Your beauty, your time
-            </footer>
-
         </div>
 
+        <!-- FOOTER -->
+        <footer class="site-footer">
+            <div class="footer-inner">
+                <div>
+                    <a class="footer-brand" href="./index.html">SALONBOOK</a>
+                    <div style="font-size:12px;color:#d3e5dd;margin-top:4px;">
+                        © 2026 SALONBOOK · Your beauty, your time · Kênh quản lý Chủ Salon
+                    </div>
+                </div>
+                <div class="footer-links">
+                    <a href="./index.html">Trang chủ</a>
+                    <a href="./products.html">Khám phá Salon</a>
+                    <a href="./about.html">Giới thiệu</a>
+                </div>
+            </div>
+        </footer>
     </main>
 
     <!-- MODAL -->
-
     <dialog id="modal">
-
         <h2 id="modal-title"></h2>
-
         <form id="modal-form">
-
             <div id="modal-fields"></div>
-
             <div class="modal-actions">
-
-                <button
-                    type="button"
-                    class="btn btn-outline"
-                    id="close-modal">
-                    Hủy
-                </button>
-
-                <button
-                    type="submit"
-                    class="btn btn-yellow">
-                    Lưu thay đổi
-                </button>
-
+                <button type="button" class="btn btn-outline" id="close-modal">Hủy</button>
+                <button type="submit" class="btn btn-yellow">Lưu thay đổi</button>
             </div>
-
         </form>
-
     </dialog>
 
     <div id="toast" hidden></div>
@@ -712,86 +718,100 @@
     <script src="js/products.js"></script>
     <script src="js/hairmodels.js"></script>
     <script>
-
         (() => {
-
             "use strict";
 
-            const $ = id =>
-                document.getElementById(id);
-
-            // ===============================
-            // KIỂM TRA QUYỀN CHỦ SALON
-            // ===============================
+            const $ = id => document.getElementById(id);
 
             let currentUser = null;
-
             try {
-
-                currentUser = JSON.parse(
-                    localStorage.getItem("currentUser")
-                );
-
+                currentUser = JSON.parse(localStorage.getItem("currentUser"));
             } catch {
-
                 currentUser = null;
             }
 
             if (!currentUser) {
-
-                window.location.replace("auth.html");
+                window.location.replace("./auth.html");
                 return;
             }
 
-            if (
-                currentUser.role !== "salon_owner" ||
-                currentUser.status === "locked"
-            ) {
-
-                alert(
-                    "Bạn không có quyền truy cập trang Chủ Salon."
-                );
-
-                window.location.replace("index.html");
+            if (currentUser.role !== "salon_owner" || currentUser.status === "locked") {
+                alert("Bạn không có quyền truy cập trang Chủ Salon.");
+                window.location.replace("./index.html");
                 return;
             }
 
-            const ownerId =
-                currentUser.userId || currentUser.id;
-
+            const ownerId = currentUser.userId || currentUser.id;
             if (!ownerId) {
-
-                window.location.replace("auth.html");
+                window.location.replace("./auth.html");
                 return;
             }
 
-            $("owner-name").textContent =
-                currentUser.fullName ||
-                currentUser.name ||
-                "Chủ Salon";
+            $("owner-name").textContent = currentUser.fullName || currentUser.name || "Chủ Salon";
 
-            // ===============================
-            // DỮ LIỆU DEMO
-            // ===============================
+            ["sidebar-logo-link", "header-logo-link"].forEach(id => {
+                const el = $(id);
+                if (el) {
+                    el.addEventListener("click", e => {
+                        e.preventDefault();
+                        window.location.href = new URL("index.html", window.location.href).href;
+                    });
+                }
+            });
 
-            const STORAGE_KEY =
-                "salonbook.owner." + ownerId;
+            const STORAGE_KEY = "salonbook.owner." + ownerId;
+            const SHARED_BOOKINGS_KEY = "salonbook.salon.1.bookings.v1";
+            const SHARED_VOUCHERS_KEY = "salonbook.vouchers.v1";
 
-            // Đồng bộ tên/ID mẫu từ nguồn dữ liệu dùng chung, không ghi ngược vào products.js.
             const SALON_ID = 1;
             const sourceSalon = typeof products !== "undefined"
                 ? products.find(item => Number(item.id) === SALON_ID) : null;
             const sourceModels = typeof hairModels !== "undefined"
                 ? hairModels.filter(item => Number(item.salonId) === SALON_ID) : [];
+
             const today = (offset = 0) => {
                 const d = new Date();
                 d.setDate(d.getDate() + offset);
-                return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"),
-                    String(d.getDate()).padStart(2, "0")].join("-");
+                return [
+                    d.getFullYear(),
+                    String(d.getMonth() + 1).padStart(2, "0"),
+                    String(d.getDate()).padStart(2, "0")
+                ].join("-");
             };
+
+            const defaultVouchers = [
+                {
+                    id: "VC-DEMO-10",
+                    salon_id: SALON_ID,
+                    code: "SALON10",
+                    discount_type: "percent",
+                    discount_value: 10,
+                    min_order_value: 150000,
+                    usage_limit: 50,
+                    used_count: 1,
+                    start_date: today(-5),
+                    end_date: today(30),
+                    status: "active"
+                },
+                {
+                    id: "VC-DEMO-50K",
+                    salon_id: SALON_ID,
+                    code: "GIAM50K",
+                    discount_type: "fixed",
+                    discount_value: 50000,
+                    min_order_value: 300000,
+                    usage_limit: 30,
+                    used_count: 0,
+                    start_date: today(-2),
+                    end_date: today(20),
+                    status: "active"
+                }
+            ];
+
             const seed = {
                 salon: {
-                    salonId: SALON_ID, ownerId,
+                    salonId: SALON_ID,
+                    ownerId,
                     name: sourceSalon?.name || "The Hair Space",
                     address: sourceSalon?.address || "34 Phó Đức Chính, Quận 1, TP.HCM",
                     phone: "0900000000",
@@ -800,57 +820,237 @@
                     description: sourceSalon?.description || "Salon tóc tại Quận 1."
                 },
                 appointments: [
-                    { bookingId: "BK-DEMO-001", salonId: SALON_ID,
-                      stylistId: "st1_1", serviceId: "s1_1",
-                      customer: "Nguyễn Minh Anh", service: "Cắt & tạo kiểu",
-                      date: today(1), time: "09:00", status: "confirmed" },
-                    { bookingId: "BK-DEMO-002", salonId: SALON_ID,
-                      stylistId: "st1_2", serviceId: "s1_2",
-                      customer: "Trần Thị Liễu", service: "Nhuộm tóc",
-                      date: today(2), time: "14:30", status: "confirmed" }
+                    {
+                        bookingId: "BK-DEMO-001",
+                        salonId: SALON_ID,
+                        stylistId: "st1_1",
+                        serviceId: "s1_1",
+                        customer: "Nguyễn Minh Anh",
+                        service: "Cắt & tạo kiểu",
+                        date: today(1),
+                        time: "09:00",
+                        subtotal: 250000,
+                        discount_amount: 25000,
+                        total: 225000,
+                        voucher_code: "SALON10",
+                        payment_method: "payos",
+                        payment_status: "paid",
+                        expires_at: null,
+                        status: "confirmed"
+                    },
+                    {
+                        bookingId: "BK-DEMO-002",
+                        salonId: SALON_ID,
+                        stylistId: "st1_2",
+                        serviceId: "s1_2",
+                        customer: "Trần Thị Liễu",
+                        service: "Nhuộm tóc",
+                        date: today(2),
+                        time: "14:30",
+                        subtotal: 800000,
+                        discount_amount: 0,
+                        total: 800000,
+                        voucher_code: "",
+                        payment_method: "cash",
+                        payment_status: "unpaid",
+                        expires_at: null,
+                        status: "completed"
+                    },
+                    {
+                        bookingId: "BK-DEMO-003",
+                        salonId: SALON_ID,
+                        stylistId: "st1_1",
+                        serviceId: "s1_1",
+                        customer: "Lê Hoàng Nam",
+                        service: "Cắt & tạo kiểu",
+                        date: today(1),
+                        time: "11:00",
+                        subtotal: 250000,
+                        discount_amount: 0,
+                        total: 250000,
+                        voucher_code: "",
+                        payment_method: "payos",
+                        payment_status: "pending",
+                        expires_at: new Date(Date.now() + 22 * 60 * 1000).toISOString(),
+                        status: "pending"
+                    }
                 ],
                 services: (sourceSalon?.servicesList || []).map(item => ({
-                    serviceId: item.id, salonId: SALON_ID, name: item.name,
-                    price: item.price, duration: item.duration
+                    serviceId: item.id,
+                    salonId: SALON_ID,
+                    name: item.name,
+                    price: item.price,
+                    duration: item.duration
                 })),
                 stylists: (sourceSalon?.stylists || []).map(item => ({
-                    stylistId: item.id, salonId: SALON_ID, name: item.name,
-                    specialty: item.experience || "Stylist", status: "active",
+                    stylistId: item.id,
+                    salonId: SALON_ID,
+                    name: item.name,
+                    specialty: item.experience || "Stylist",
+                    status: "active",
                     availableHours: [...(item.availableHours || [])],
                     availabilityByDate: {}
                 })),
+                vouchers: defaultVouchers,
                 hair_models: sourceModels.map(item => ({ ...item, hairModelId: item.id })),
                 hair_model_applications: [
-                    { applicationId: "APP-DEMO-001", salonId: SALON_ID,
-                      hairModelId: "hm_1_1", applicantName: "Ngọc Hân",
-                      date: today(), status: "pending" }
+                    {
+                        applicationId: "APP-DEMO-001",
+                        salonId: SALON_ID,
+                        hairModelId: "hm_1_1",
+                        applicantName: "Ngọc Hân",
+                        date: today(),
+                        status: "pending"
+                    }
                 ]
             };
 
             let data;
-
             try {
-
-                data = JSON.parse(
-                    localStorage.getItem(STORAGE_KEY)
-                ) || seed;
-
+                data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || seed;
             } catch {
-
                 data = seed;
-
             }
+
+            if (!data || typeof data !== "object") data = seed;
+            if (!data.salon || typeof data.salon !== "object") data.salon = seed.salon;
+            data.salon.salonId = SALON_ID;
+            data.salon.ownerId = ownerId;
+
+            for (const key of ["appointments", "services", "stylists", "vouchers", "hair_models", "hair_model_applications"]) {
+                if (!Array.isArray(data[key])) data[key] = seed[key];
+            }
+
+            function normalizeVoucher(v) {
+                return {
+                    id: v.id || ("VC-" + Date.now()),
+                    salon_id: Number(v.salon_id ?? v.salonId ?? SALON_ID),
+                    code: String(v.code || "").trim().toUpperCase(),
+                    discount_type: v.discount_type === "fixed" ? "fixed" : "percent",
+                    discount_value: Number(v.discount_value ?? 0),
+                    min_order_value: Number(v.min_order_value ?? 0),
+                    usage_limit: v.usage_limit === null || v.usage_limit === "" || v.usage_limit === undefined
+                        ? null : Math.max(1, Number(v.usage_limit)),
+                    used_count: Math.max(0, Number(v.used_count ?? 0)),
+                    start_date: v.start_date || today(),
+                    end_date: v.end_date || today(30),
+                    status: v.status === "inactive" ? "inactive" : "active"
+                };
+            }
+
+            function syncVouchersStorage(sourceList) {
+                let store = {};
+                try {
+                    store = JSON.parse(localStorage.getItem(SHARED_VOUCHERS_KEY) || "{}");
+                    if (!store || typeof store !== "object") store = {};
+                } catch {
+                    store = {};
+                }
+                const list = Array.isArray(sourceList) && sourceList.length
+                    ? sourceList.map(normalizeVoucher)
+                    : (Array.isArray(store[String(SALON_ID)]) && store[String(SALON_ID)].length
+                        ? store[String(SALON_ID)].map(normalizeVoucher)
+                        : defaultVouchers.map(normalizeVoucher));
+
+                data.vouchers = list;
+                store[String(SALON_ID)] = list;
+                localStorage.setItem(SHARED_VOUCHERS_KEY, JSON.stringify(store));
+            }
+
+            function normalizeAppointment(item) {
+                const rawMethod = String(item.payment_method || item.paymentMethod || item.method || "cash").toLowerCase();
+                const payment_method = rawMethod === "payos" ? "payos" : "cash";
+                const rawPayStatus = String(item.payment_status || item.paymentStatus || "").toLowerCase();
+                let payment_status = rawPayStatus;
+                if (!["pending", "unpaid", "paid", "cancelled", "expired"].includes(payment_status)) {
+                    if (item.status === "cancelled") payment_status = "cancelled";
+                    else if (item.status === "completed") payment_status = "paid";
+                    else payment_status = payment_method === "payos" ? "pending" : "unpaid";
+                }
+
+                const amount = Number(item.total ?? item.total_price ?? item.price ?? 0);
+                const subtotal = Number(item.subtotal ?? amount);
+                const discount_amount = Number(item.discount_amount ?? 0);
+                const expires_at = item.expires_at || null;
+
+                if (payment_method === "payos" && payment_status === "pending" && expires_at) {
+                    const expMs = new Date(expires_at).getTime();
+                    if (!Number.isNaN(expMs) && Date.now() > expMs) {
+                        payment_status = "expired";
+                    }
+                }
+
+                return {
+                    ...item,
+                    bookingId: item.bookingId || item.id,
+                    salonId: SALON_ID,
+                    customer: item.customer || item.customerName || "Khách hàng",
+                    service: item.service || item.serviceName || "Dịch vụ salon",
+                    date: item.date || today(),
+                    time: item.time || "09:00",
+                    subtotal,
+                    discount_amount,
+                    total: amount,
+                    voucher_code: item.voucher_code || item.voucherCode || "",
+                    payment_method,
+                    payment_status,
+                    expires_at,
+                    status: item.status || "pending"
+                };
+            }
+
+            function syncAppointmentsStorage() {
+                let sharedRows = [];
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(SHARED_BOOKINGS_KEY) || "[]");
+                    if (Array.isArray(parsed)) sharedRows = parsed;
+                } catch {
+                    sharedRows = [];
+                }
+
+                const mapById = new Map();
+                data.appointments.map(normalizeAppointment).forEach(row => {
+                    mapById.set(String(row.bookingId), row);
+                });
+                sharedRows.map(normalizeAppointment).forEach(row => {
+                    const existing = mapById.get(String(row.bookingId));
+                    mapById.set(String(row.bookingId), existing ? { ...existing, ...row } : row);
+                });
+
+                const merged = [...mapById.values()];
+                data.appointments = merged;
+                localStorage.setItem(SHARED_BOOKINGS_KEY, JSON.stringify(merged));
+            }
+
+            syncVouchersStorage(data.vouchers);
+            syncAppointmentsStorage();
+
+            data.stylists.forEach(item => {
+                item.salonId = SALON_ID;
+                if (!Array.isArray(item.availableHours)) item.availableHours = [];
+                if (!item.availabilityByDate || typeof item.availabilityByDate !== "object") {
+                    item.availabilityByDate = {};
+                }
+            });
+
+            const HOURS = [
+                "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+                "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00",
+                "16:30", "17:00", "17:30", "18:00", "18:30", "19:00"
+            ];
+            let selectedAvailabilityDate = today();
+            const hoursFor = (item, date) =>
+                Array.isArray(item.availabilityByDate?.[date])
+                    ? item.availabilityByDate[date] : item.availableHours;
+            const slotBooked = (id, date, time) => data.appointments.some(item =>
+                item.stylistId === id && item.date === date && item.time === time &&
+                item.status === "confirmed");
 
             let currentTab = "overview";
             let modalCallback = null;
             let toastTimer;
 
-            // ===============================
-            // HÀM DÙNG CHUNG
-            // ===============================
-
             function escapeHtml(value) {
-
                 return String(value ?? "").replace(
                     /[&<>"']/g,
                     char => ({
@@ -861,79 +1061,82 @@
                         "'": "&#39;"
                     })[char]
                 );
-
             }
 
             const esc = escapeHtml;
 
             function money(value) {
-
-                return Number(value).toLocaleString(
-                    "vi-VN"
-                ) + " ₫";
-
+                return Number(value || 0).toLocaleString("vi-VN") + " ₫";
             }
 
             function notify(message) {
-
                 $("toast").textContent = message;
                 $("toast").hidden = false;
-
                 clearTimeout(toastTimer);
-
                 toastTimer = setTimeout(() => {
                     $("toast").hidden = true;
                 }, 3000);
-
             }
 
             function save() {
-
                 try {
-
-                    localStorage.setItem(
-                        STORAGE_KEY,
-                        JSON.stringify(data)
-                    );
-
+                    syncVouchersStorage(data.vouchers);
+                    localStorage.setItem(SHARED_BOOKINGS_KEY, JSON.stringify(data.appointments));
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
                     render();
-
                     notify("Đã lưu thay đổi.");
-
                     return true;
-
                 } catch {
-
                     notify("Không thể lưu dữ liệu.");
-
                     return false;
                 }
-
             }
 
             const statuses = {
-
                 pending: "Chờ xác nhận",
                 confirmed: "Đã xác nhận",
                 completed: "Hoàn thành",
                 cancelled: "Đã hủy",
                 active: "Đang làm việc",
-                inactive: "Đang nghỉ"
-
+                inactive: "Tạm ngưng"
             };
 
-            function statusBadge(status) {
+            const paymentMethodLabels = {
+                payos: "PayOS (Trực tuyến)",
+                cash: "Tiền mặt tại salon"
+            };
 
-                return `
-                    <span class="status ${esc(status)}">
-                        ${esc(statuses[status] || status)}
-                    </span>
-                `;
+            const paymentStatusLabels = {
+                pending: "pending (Chờ thanh toán)",
+                unpaid: "unpaid (Chưa thanh toán)",
+                paid: "paid (Đã thanh toán)",
+                cancelled: "cancelled (Đã hủy)",
+                expired: "expired (Hết hạn giữ slot)"
+            };
 
+            function statusBadge(status, customMap) {
+                const map = customMap || statuses;
+                return `<span class="status ${esc(status)}">${esc(map[status] || status)}</span>`;
+            }
+
+            function formatHoldInfo(item) {
+                if (item.payment_method !== "payos" || !item.expires_at) {
+                    return `<span style="color:var(--muted);font-size:12px;">Không áp dụng</span>`;
+                }
+                const expMs = new Date(item.expires_at).getTime();
+                if (Number.isNaN(expMs)) return `<span style="color:var(--muted);font-size:12px;">—</span>`;
+                const diffMin = Math.ceil((expMs - Date.now()) / 60000);
+                const expStr = new Date(expMs).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+                if (item.payment_status === "paid") {
+                    return `<span style="color:#21633c;font-size:12px;font-weight:600;">Đã thanh toán (hạn ${expStr})</span>`;
+                }
+                if (diffMin > 0 && item.payment_status === "pending") {
+                    return `<div><strong>Hạn giữ 30p: ${expStr}</strong><span class="hold-note">Còn ~${diffMin} phút</span></div>`;
+                }
+                return `<span class="status expired">Hết hạn giữ 30p (${expStr})</span>`;
             }
 
             function button(action, id, text, type) {
-
                 return `
                     <button
                         type="button"
@@ -943,96 +1146,422 @@
                         ${esc(text)}
                     </button>
                 `;
-
             }
 
             function table(headers, rows) {
-
                 return `
                     <div class="table-wrap">
-
                         <table>
-
                             <thead>
                                 <tr>
-                                    ${headers.map(
-                                        h => `<th>${esc(h)}</th>`
-                                    ).join("")}
+                                    ${headers.map(h => `<th>${esc(h)}</th>`).join("")}
                                 </tr>
                             </thead>
-
                             <tbody>
-
                                 ${rows.length
                                     ? rows.map(row => `
                                         <tr>
-                                            ${row.map(
-                                                cell =>
-                                                    `<td>${cell}</td>`
-                                            ).join("")}
+                                            ${row.map(cell => `<td>${cell}</td>`).join("")}
                                         </tr>
                                     `).join("")
                                     : `
                                         <tr>
-                                            <td
-                                                class="empty"
-                                                colspan="${headers.length}">
+                                            <td class="empty" colspan="${headers.length}">
                                                 Chưa có dữ liệu.
                                             </td>
                                         </tr>
                                     `
                                 }
-
                             </tbody>
-
                         </table>
+                    </div>
+                `;
+            }
 
+            function calcRevenueStats() {
+                const list = data.appointments.map(normalizeAppointment);
+                const payosOrders = list.filter(item =>
+                    item.payment_method === "payos" && item.payment_status === "paid"
+                );
+                const cashOrders = list.filter(item =>
+                    item.payment_method === "cash" && item.status === "completed"
+                );
+                const payosRevenue = payosOrders.reduce((s, x) => s + Number(x.total || 0), 0);
+                const cashRevenue = cashOrders.reduce((s, x) => s + Number(x.total || 0), 0);
+                const totalRevenue = payosRevenue + cashRevenue;
+                const countedIds = new Set([
+                    ...payosOrders.map(x => String(x.bookingId)),
+                    ...cashOrders.map(x => String(x.bookingId))
+                ]);
+                return {
+                    payosOrders,
+                    cashOrders,
+                    payosRevenue,
+                    cashRevenue,
+                    totalRevenue,
+                    countedCount: countedIds.size
+                };
+            }
+
+            function overview() {
+                const rev = calcRevenueStats();
+                $("content").innerHTML = `
+                    <div class="welcome-banner">
+                        <p class="eyebrow" style="color:#ffc501">SALONBOOK / PARTNER</p>
+                        <h2>Xin chào, ${esc(data.salon.name)}!</h2>
+                        <p>
+                            Theo dõi lịch hẹn, doanh thu thực tế, mã voucher, dịch vụ và đội ngũ Stylist của Salon.
+                        </p>
+                        <button class="btn btn-yellow" data-go="appointments">Xem lịch hẹn ↗</button>
+                        <button class="btn btn-outline" style="margin-left:8px" data-go="revenue">Xem doanh thu ₫</button>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat-card">
+                            <span>Doanh thu ghi nhận</span>
+                            <strong>${money(rev.totalRevenue)}</strong>
+                            <small>${rev.countedCount} đơn đạt điều kiện tính</small>
+                        </div>
+                        <div class="stat-card">
+                            <span>Tổng lịch hẹn</span>
+                            <strong>${data.appointments.length}</strong>
+                            <small>${data.appointments.filter(i => i.status === "pending").length} chờ xác nhận</small>
+                        </div>
+                        <div class="stat-card">
+                            <span>Voucher đang hoạt động</span>
+                            <strong>${data.vouchers.filter(v => v.status === "active").length}</strong>
+                            <small>Tổng ${data.vouchers.length} mã của salon</small>
+                        </div>
+                        <div class="stat-card">
+                            <span>Dịch vụ & Stylist</span>
+                            <strong>${data.services.length} / ${data.stylists.length}</strong>
+                            <small>Dịch vụ / Stylist</small>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <h2>Lịch hẹn gần đây</h2>
+                        ${appointmentTable(data.appointments)}
+                    </div>
+                `;
+            }
+
+            function appointmentTable(list) {
+                return table(
+                    [
+                        "Mã lịch",
+                        "Khách hàng",
+                        "Dịch vụ & Tổng tiền",
+                        "Ngày giờ",
+                        "Voucher",
+                        "Thanh toán",
+                        "Giữ slot 30p",
+                        "Trạng thái lịch",
+                        "Thao tác"
+                    ],
+                    list.map(raw => {
+                        const item = normalizeAppointment(raw);
+                        const voucherHtml = item.voucher_code
+                            ? `<span class="voucher-tag">${esc(item.voucher_code)}</span>` +
+                              (item.discount_amount > 0 ? `<div style="font-size:12px;color:#21633c;margin-top:3px;">-${money(item.discount_amount)}</div>` : "")
+                            : `<span style="color:var(--muted);">Không dùng</span>`;
+
+                        return [
+                            esc(item.bookingId),
+                            esc(item.customer),
+                            `<div><strong>${esc(item.service)}</strong></div><div style="color:var(--green);font-weight:700;">${money(item.total)}</div>`,
+                            esc(item.date + " " + item.time),
+                            voucherHtml,
+                            `<div><strong>${esc(paymentMethodLabels[item.payment_method] || item.payment_method)}</strong></div><div style="margin-top:4px;">${statusBadge(item.payment_status, paymentStatusLabels)}</div>`,
+                            formatHoldInfo(item),
+                            statusBadge(item.status),
+                            button("editBooking", item.bookingId, "Cập nhật")
+                        ];
+                    })
+                );
+            }
+
+            function appointments() {
+                $("content").innerHTML = `
+                    <div class="panel">
+                        <div class="toolbar">
+                            <input id="booking-search" placeholder="Tìm khách hàng, dịch vụ hoặc mã voucher...">
+                            <input type="date" id="booking-date" aria-label="Lọc theo ngày">
+                            <select id="booking-payment-filter" aria-label="Lọc phương thức thanh toán">
+                                <option value="">Tất cả PTTT</option>
+                                <option value="payos">PayOS</option>
+                                <option value="cash">Tiền mặt</option>
+                            </select>
+                            <select id="booking-paystatus-filter" aria-label="Lọc trạng thái thanh toán">
+                                <option value="">Tất cả TT thanh toán</option>
+                                <option value="pending">pending</option>
+                                <option value="unpaid">unpaid</option>
+                                <option value="paid">paid</option>
+                                <option value="cancelled">cancelled</option>
+                                <option value="expired">expired</option>
+                            </select>
+                            <select id="booking-filter" aria-label="Lọc trạng thái lịch">
+                                <option value="">Tất cả trạng thái lịch</option>
+                                <option value="pending">Chờ xác nhận</option>
+                                <option value="confirmed">Đã xác nhận</option>
+                                <option value="completed">Hoàn thành</option>
+                                <option value="cancelled">Đã hủy</option>
+                            </select>
+                        </div>
+
+                        <div id="booking-table">
+                            ${appointmentTable(data.appointments)}
+                        </div>
                     </div>
                 `;
 
+                function filterBookings() {
+                    const query = $("booking-search").value.toLowerCase().trim();
+                    const status = $("booking-filter").value;
+                    const date = $("booking-date").value;
+                    const method = $("booking-payment-filter").value;
+                    const payStatus = $("booking-paystatus-filter").value;
+
+                    const list = data.appointments.filter(raw => {
+                        const item = normalizeAppointment(raw);
+                        return (!status || item.status === status) &&
+                            (!date || item.date === date) &&
+                            (!method || item.payment_method === method) &&
+                            (!payStatus || item.payment_status === payStatus) &&
+                            (!query ||
+                                item.customer.toLowerCase().includes(query) ||
+                                item.service.toLowerCase().includes(query) ||
+                                String(item.voucher_code || "").toLowerCase().includes(query) ||
+                                String(item.bookingId || "").toLowerCase().includes(query));
+                    });
+
+                    $("booking-table").innerHTML = appointmentTable(list);
+                }
+
+                $("booking-search").oninput = filterBookings;
+                $("booking-filter").onchange = filterBookings;
+                $("booking-date").onchange = filterBookings;
+                $("booking-payment-filter").onchange = filterBookings;
+                $("booking-paystatus-filter").onchange = filterBookings;
             }
 
-            // ===============================
-            // TỔNG QUAN
-            // ===============================
-            // Giữ lại thay đổi demo đã lưu từ phiên bản quản lý salon cũ.
-            if (!data || typeof data !== "object") data = seed;
-            if (!data.salon || typeof data.salon !== "object") data.salon = seed.salon;
-            data.salon.salonId = SALON_ID;
-            data.salon.ownerId = ownerId;
-            for (const key of ["appointments", "services", "stylists", "hair_models", "hair_model_applications"]) {
-                if (!Array.isArray(data[key])) data[key] = seed[key];
+            function revenuePage() {
+                const rev = calcRevenueStats();
+                const eligibleRows = data.appointments
+                    .map(normalizeAppointment)
+                    .filter(item =>
+                        (item.payment_method === "payos" && item.payment_status === "paid") ||
+                        (item.payment_method === "cash" && item.status === "completed")
+                    );
+
+                $("content").innerHTML = `
+                    <div class="stats">
+                        <div class="stat-card">
+                            <span>Tổng doanh thu hợp lệ</span>
+                            <strong>${money(rev.totalRevenue)}</strong>
+                            <small>PayOS (paid) + Tiền mặt (completed)</small>
+                        </div>
+                        <div class="stat-card">
+                            <span>Doanh thu PayOS (paid)</span>
+                            <strong>${money(rev.payosRevenue)}</strong>
+                            <small>${rev.payosOrders.length} đơn đã thanh toán paid</small>
+                        </div>
+                        <div class="stat-card">
+                            <span>Doanh thu Tiền mặt (completed)</span>
+                            <strong>${money(rev.cashRevenue)}</strong>
+                            <small>${rev.cashOrders.length} đơn đã hoàn thành completed</small>
+                        </div>
+                        <div class="stat-card">
+                            <span>Tổng tiền giảm qua Voucher</span>
+                            <strong>${money(data.appointments.reduce((s, x) => s + Number(x.discount_amount || 0), 0))}</strong>
+                            <small>Trên toàn bộ lịch hẹn</small>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <h2>Danh sách lịch hẹn đã tính vào doanh thu</h2>
+                        <p class="subtitle" style="margin-bottom:14px;">
+                            Đơn PayOS chỉ tính khi <code>payment_status = paid</code>; đơn Tiền mặt chỉ tính khi trạng thái lịch hẹn chuyển sang <code>completed</code>.
+                        </p>
+                        ${table(
+                            ["Mã lịch", "Khách hàng", "Dịch vụ", "Voucher", "Hình thức & TT thanh toán", "Trạng thái lịch", "Doanh thu tính"],
+                            eligibleRows.map(item => [
+                                esc(item.bookingId),
+                                esc(item.customer),
+                                esc(item.service),
+                                item.voucher_code ? `<span class="voucher-tag">${esc(item.voucher_code)}</span>` : "—",
+                                `${esc(paymentMethodLabels[item.payment_method])} · ${statusBadge(item.payment_status, paymentStatusLabels)}`,
+                                statusBadge(item.status),
+                                `<strong style="color:var(--green);">${money(item.total)}</strong>`
+                            ])
+                        )}
+                    </div>
+                `;
             }
-            data.appointments.forEach(item => { item.salonId = SALON_ID; });
-            data.services.forEach(item => { item.salonId = SALON_ID; });
-            data.stylists.forEach(item => {
-                item.salonId = SALON_ID;
-                if (!Array.isArray(item.availableHours)) item.availableHours = [];
-                if (!item.availabilityByDate || typeof item.availabilityByDate !== "object") {
-                    item.availabilityByDate = {};
-                }
-            });
-            const HOURS = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
-                "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00",
-                "16:30", "17:00", "17:30", "18:00", "18:30", "19:00"];
-            let selectedAvailabilityDate = today();
-            const hoursFor = (item, date) =>
-                Array.isArray(item.availabilityByDate?.[date])
-                    ? item.availabilityByDate[date] : item.availableHours;
-            const slotBooked = (id, date, time) => data.appointments.some(item =>
-                item.stylistId === id && item.date === date && item.time === time &&
-                item.status === "confirmed");
+
+            function vouchersPage() {
+                syncVouchersStorage(data.vouchers);
+                $("content").innerHTML = `
+                    <div class="panel">
+                        <div class="toolbar">
+                            <h2>Danh sách Voucher của Salon (salon_id: ${esc(SALON_ID)})</h2>
+                            ${button("addVoucher", "", "+ Tạo Voucher", "btn-yellow")}
+                        </div>
+                        <p class="subtitle" style="margin-bottom:14px;">
+                            Dữ liệu lưu theo <code>salonId</code> tại <code>${esc(SHARED_VOUCHERS_KEY)}</code> để trang đặt lịch đọc và áp mã trực tiếp.
+                        </p>
+                        ${table(
+                            [
+                                "Mã (code)",
+                                "Loại & Giá trị",
+                                "Đơn tối thiểu",
+                                "Lượt dùng",
+                                "Hiệu lực (start_date → end_date)",
+                                "Trạng thái",
+                                "Thao tác"
+                            ],
+                            data.vouchers.map(v => {
+                                const item = normalizeVoucher(v);
+                                const valText = item.discount_type === "percent"
+                                    ? `Giảm ${esc(item.discount_value)}%`
+                                    : `Giảm ${money(item.discount_value)}`;
+                                const limitText = item.usage_limit === null
+                                    ? `${item.used_count} / Không giới hạn`
+                                    : `${item.used_count} / ${item.usage_limit}`;
+
+                                return [
+                                    `<span class="voucher-tag">${esc(item.code)}</span>`,
+                                    `<strong>${valText}</strong>`,
+                                    money(item.min_order_value),
+                                    esc(limitText),
+                                    `${esc(item.start_date)} → ${esc(item.end_date)}`,
+                                    statusBadge(item.status),
+                                    button("editVoucher", item.id, "Sửa") + " " +
+                                    button("toggleVoucher", item.id, item.status === "active" ? "Tạm ngưng" : "Kích hoạt") + " " +
+                                    button("deleteVoucher", item.id, "Xóa", "btn-danger")
+                                ];
+                            })
+                        )}
+                    </div>
+                `;
+            }
+
+            function voucherForm(item) {
+                const v = item ? normalizeVoucher(item) : {
+                    id: "",
+                    salon_id: SALON_ID,
+                    code: "",
+                    discount_type: "percent",
+                    discount_value: 10,
+                    min_order_value: 0,
+                    usage_limit: 50,
+                    used_count: 0,
+                    start_date: today(),
+                    end_date: today(30),
+                    status: "active"
+                };
+
+                openModal(item ? "Chỉnh sửa Voucher" : "Tạo Voucher mới", `
+                    <label>Mã giảm giá (code)
+                        <input name="code" required maxlength="30" placeholder="VD: GIAM20"
+                            value="${esc(v.code)}" style="text-transform:uppercase;">
+                    </label>
+                    <label>Loại giảm giá (discount_type)
+                        <select name="discount_type">
+                            <option value="percent" ${v.discount_type === "percent" ? "selected" : ""}>percent (Theo %)</option>
+                            <option value="fixed" ${v.discount_type === "fixed" ? "selected" : ""}>fixed (Số tiền cố định VNĐ)</option>
+                        </select>
+                    </label>
+                    <label>Giá trị giảm (discount_value)
+                        <input name="discount_value" type="number" min="1" step="any" required
+                            value="${esc(v.discount_value)}">
+                    </label>
+                    <label>Giá trị đơn tối thiểu (min_order_value - VNĐ)
+                        <input name="min_order_value" type="number" min="0" step="1000" required
+                            value="${esc(v.min_order_value)}">
+                    </label>
+                    <label>Giới hạn lượt dùng (usage_limit - để trống nếu không giới hạn)
+                        <input name="usage_limit" type="number" min="1"
+                            value="${v.usage_limit === null ? "" : esc(v.usage_limit)}">
+                    </label>
+                    <label>Số lượt đã dùng (used_count)
+                        <input name="used_count" type="number" min="0" required
+                            value="${esc(v.used_count)}">
+                    </label>
+                    <label>Ngày bắt đầu (start_date)
+                        <input name="start_date" type="date" required value="${esc(v.start_date)}">
+                    </label>
+                    <label>Ngày kết thúc (end_date)
+                        <input name="end_date" type="date" required value="${esc(v.end_date)}">
+                    </label>
+                    <label>Trạng thái (status)
+                        <select name="status">
+                            <option value="active" ${v.status === "active" ? "selected" : ""}>active (Hoạt động)</option>
+                            <option value="inactive" ${v.status === "inactive" ? "selected" : ""}>inactive (Tạm ngưng)</option>
+                        </select>
+                    </label>
+                `, values => {
+                    const code = String(values.code || "").trim().toUpperCase();
+                    const discount_type = values.discount_type === "fixed" ? "fixed" : "percent";
+                    const discount_value = Number(values.discount_value);
+                    const min_order_value = Math.max(0, Number(values.min_order_value || 0));
+                    const usage_limit = String(values.usage_limit || "").trim() === ""
+                        ? null : Math.max(1, Number(values.usage_limit));
+                    const used_count = Math.max(0, Number(values.used_count || 0));
+                    const start_date = values.start_date;
+                    const end_date = values.end_date;
+                    const status = values.status === "inactive" ? "inactive" : "active";
+
+                    if (!code) {
+                        notify("Vui lòng nhập mã voucher.");
+                        return false;
+                    }
+                    if (!(discount_value > 0) || (discount_type === "percent" && discount_value > 100)) {
+                        notify("Giá trị giảm không hợp lệ (giảm % phải từ 1 đến 100).");
+                        return false;
+                    }
+                    if (end_date < start_date) {
+                        notify("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.");
+                        return false;
+                    }
+                    const duplicate = data.vouchers.some(x =>
+                        String(x.code).toUpperCase() === code && (!item || x.id !== item.id));
+                    if (duplicate) {
+                        notify("Mã voucher này đã tồn tại trong salon.");
+                        return false;
+                    }
+
+                    const payload = {
+                        id: item ? item.id : ("VC-" + Date.now()),
+                        salon_id: SALON_ID,
+                        code,
+                        discount_type,
+                        discount_value,
+                        min_order_value,
+                        usage_limit,
+                        used_count,
+                        start_date,
+                        end_date,
+                        status
+                    };
+
+                    if (item) {
+                        Object.assign(item, payload);
+                    } else {
+                        data.vouchers.push(payload);
+                    }
+                    return save();
+                });
+            }
 
             function availability() {
                 $("content").innerHTML = `
                     <div class="panel">
                         <div class="toolbar">
                             <h2>Khung giờ làm việc theo Stylist</h2>
-                            <label>Chọn ngày <input id="hours-date" type="date"
-                                value="${esc(selectedAvailabilityDate)}"></label>
+                            <label>Chọn ngày <input id="hours-date" type="date" value="${esc(selectedAvailabilityDate)}"></label>
                         </div>
-                        <p class="owner-note">Chọn giờ trống theo ngày hoặc chọn nhanh theo ca.
-                            Giờ đã có lịch xác nhận được khóa. Dữ liệu chỉ lưu trong trình duyệt demo.</p>
+                        <p class="owner-note">Chọn giờ trống theo ngày hoặc chọn nhanh theo ca. Giờ đã có lịch xác nhận được khóa.</p>
                         <div class="owner-stylist-grid">
                             ${data.stylists.map(item => {
                                 const active = hoursFor(item, selectedAvailabilityDate);
@@ -1071,8 +1600,6 @@
                   <div class="panel">
                     <div class="toolbar"><h2>Tin tuyển mẫu tóc</h2>
                       ${button("addModel", "", "+ Đăng tin", "btn-yellow")}</div>
-                    <p class="owner-note">Tin và hồ sơ ứng tuyển mẫu chỉ là dữ liệu giả lập;
-                       chưa kết nối dữ liệu khách hàng hoặc API.</p>
                     ${table(["Tin tuyển", "Dịch vụ", "Số suất", "Trạng thái", "Thao tác"],
                       data.hair_models.map(item => [
                         esc(item.title), esc(item.serviceName), esc(item.slots),
@@ -1110,1093 +1637,426 @@
                     if (!values.title.trim() || !values.serviceName.trim() ||
                         !values.requirement.trim() || Number(values.slots) < 0 ||
                         !Number.isInteger(Number(values.slots))) return false;
-                    const next = { title: values.title.trim(),
-                        serviceName: values.serviceName.trim(), requirement: values.requirement.trim(),
-                        cost: values.cost.trim(), slots: Number(values.slots), deadline: values.deadline };
-                    if (item) Object.assign(item,next);
+                    const next = {
+                        title: values.title.trim(),
+                        serviceName: values.serviceName.trim(),
+                        requirement: values.requirement.trim(),
+                        cost: values.cost.trim(),
+                        slots: Number(values.slots),
+                        deadline: values.deadline
+                    };
+                    if (item) Object.assign(item, next);
                     else data.hair_models.push({
-                        hairModelId:"hm_1_custom_" + Date.now(), salonId:SALON_ID,
-                        status:"Đang tuyển", ...next
+                        hairModelId: "hm_1_custom_" + Date.now(),
+                        salonId: SALON_ID,
+                        status: "Đang tuyển",
+                        ...next
                     });
                     return save();
                 });
             }
 
-
-            function overview() {
-
-                $("content").innerHTML = `
-
-                    <div class="welcome-banner">
-
-                        <p class="eyebrow"
-                           style="color:#ffc501">
-                            SALONBOOK / PARTNER
-                        </p>
-
-                        <h2>
-                            Xin chào, ${esc(data.salon.name)}!
-                        </h2>
-
-                        <p>
-                            Theo dõi lịch hẹn, quản lý dịch vụ
-                            và đội ngũ Stylist của Salon.
-                        </p>
-
-                        <button
-                            class="btn btn-yellow"
-                            data-go="appointments">
-                            Xem lịch hẹn ↗
-                        </button>
-
-                    </div>
-
-                    <div class="stats">
-
-                        <div class="stat-card">
-
-                            <span>Tổng lịch hẹn</span>
-
-                            <strong>
-                                ${data.appointments.length}
-                            </strong>
-
-                        </div>
-
-                        <div class="stat-card">
-
-                            <span>Chờ xác nhận</span>
-
-                            <strong>
-                                ${data.appointments.filter(
-                                    item => item.status === "pending"
-                                ).length}
-                            </strong>
-
-                        </div>
-
-                        <div class="stat-card">
-
-                            <span>Dịch vụ</span>
-
-                            <strong>
-                                ${data.services.length}
-                            </strong>
-
-                        </div>
-
-                        <div class="stat-card">
-
-                            <span>Stylist</span>
-
-                            <strong>
-                                ${data.stylists.length}
-                            </strong>
-
-                        </div>
-
-                    </div>
-
-                    <div class="panel">
-
-                        <h2>Lịch hẹn gần đây</h2>
-
-                        ${appointmentTable(data.appointments)}
-
-                    </div>
-                `;
-
-            }
-
-            // ===============================
-            // QUẢN LÝ LỊCH HẸN
-            // ===============================
-
-            function appointmentTable(list) {
-
-                return table(
-
-                    [
-                        "Mã lịch",
-                        "Khách hàng",
-                        "Dịch vụ",
-                        "Ngày giờ",
-                        "Trạng thái",
-                        "Thao tác"
-                    ],
-
-                    list.map(item => [
-
-                        esc(item.bookingId),
-
-                        esc(item.customer),
-
-                        esc(item.service),
-
-                        esc(item.date + " " + item.time),
-
-                        statusBadge(item.status),
-
-                        button(
-                            "editBooking",
-                            item.bookingId,
-                            "Cập nhật"
-                        )
-
-                    ])
-
-                );
-
-            }
-
-            function appointments() {
-
-                $("content").innerHTML = `
-
-                    <div class="panel">
-
-                        <div class="toolbar">
-
-                            <input
-                                id="booking-search"
-                                placeholder="Tìm khách hàng hoặc dịch vụ...">
-
-                            <input type="date" id="booking-date" aria-label="Lọc theo ngày">
-                            <select id="booking-filter">
-
-                                <option value="">
-                                    Tất cả trạng thái
-                                </option>
-
-                                <option value="pending">
-                                    Chờ xác nhận
-                                </option>
-
-                                <option value="confirmed">
-                                    Đã xác nhận
-                                </option>
-
-                                <option value="completed">
-                                    Hoàn thành
-                                </option>
-
-                                <option value="cancelled">
-                                    Đã hủy
-                                </option>
-
-                            </select>
-
-                        </div>
-
-                        <div id="booking-table">
-                            ${appointmentTable(data.appointments)}
-                        </div>
-
-                    </div>
-                `;
-
-                function filterBookings() {
-
-                    const query =
-                        $("booking-search").value.toLowerCase();
-
-                    const status =
-                        $("booking-filter").value;
-                    const date = $("booking-date").value;
-
-                    const list = data.appointments.filter(
-                        item =>
-                            (
-                                !status ||
-                                item.status === status
-                            ) && (!date || item.date === date) &&
-                            (
-                                item.customer.toLowerCase()
-                                    .includes(query) ||
-                                item.service.toLowerCase()
-                                    .includes(query)
-                            )
-                    );
-
-                    $("booking-table").innerHTML =
-                        appointmentTable(list);
-
-                }
-
-                $("booking-search").oninput =
-                    filterBookings;
-
-                $("booking-filter").onchange =
-                    filterBookings;
-                $("booking-date").onchange = filterBookings;
-
-            }
-
-            // ===============================
-            // QUẢN LÝ DỊCH VỤ
-            // ===============================
-
             function services() {
-
                 $("content").innerHTML = `
-
                     <div class="panel">
-
                         <div class="toolbar">
-
                             <h2>Danh sách dịch vụ</h2>
-
-                            ${button(
-                                "addService",
-                                "",
-                                "+ Thêm dịch vụ",
-                                "btn-yellow"
-                            )}
-
+                            ${button("addService", "", "+ Thêm dịch vụ", "btn-yellow")}
                         </div>
-
                         ${table(
-
-                            [
-                                "Mã dịch vụ",
-                                "Tên dịch vụ",
-                                "Giá",
-                                "Thời lượng",
-                                "Thao tác"
-                            ],
-
+                            ["Mã dịch vụ", "Tên dịch vụ", "Giá", "Thời lượng", "Thao tác"],
                             data.services.map(item => [
-
                                 esc(item.serviceId),
-
                                 esc(item.name),
-
                                 money(item.price),
-
                                 esc(item.duration) + " phút",
-
-                                button(
-                                    "editService",
-                                    item.serviceId,
-                                    "Sửa"
-                                )
-
-                                + " " +
-
-                                button(
-                                    "deleteService",
-                                    item.serviceId,
-                                    "Xóa",
-                                    "btn-danger"
-                                )
-
+                                button("editService", item.serviceId, "Sửa") + " " +
+                                button("deleteService", item.serviceId, "Xóa", "btn-danger")
                             ])
-
                         )}
-
                     </div>
                 `;
-
             }
-
-            // ===============================
-            // QUẢN LÝ STYLIST
-            // ===============================
 
             function stylists() {
-
                 $("content").innerHTML = `
-
                     <div class="panel">
-
                         <div class="toolbar">
-
                             <h2>Đội ngũ Stylist</h2>
-
-                            ${button(
-                                "addStylist",
-                                "",
-                                "+ Thêm Stylist",
-                                "btn-yellow"
-                            )}
-
+                            ${button("addStylist", "", "+ Thêm Stylist", "btn-yellow")}
                         </div>
-
                         ${table(
-
-                            [
-                                "Mã Stylist",
-                                "Họ tên",
-                                "Chuyên môn",
-                                "Trạng thái",
-                                "Thao tác"
-                            ],
-
+                            ["Mã Stylist", "Họ tên", "Chuyên môn", "Trạng thái", "Thao tác"],
                             data.stylists.map(item => [
-
                                 esc(item.stylistId),
-
                                 esc(item.name),
-
                                 esc(item.specialty),
-
                                 statusBadge(item.status),
-
-                                button(
-                                    "editStylist",
-                                    item.stylistId,
-                                    "Sửa"
-                                )
-
-                                + " " +
-
-                                button(
-                                    "toggleStylist",
-                                    item.stylistId,
-
-                                    item.status === "active"
-                                        ? "Cho nghỉ"
-                                        : "Kích hoạt"
-                                ) + " " + button("deleteStylist",item.stylistId,"Xóa","btn-danger")
-
+                                button("editStylist", item.stylistId, "Sửa") + " " +
+                                button("toggleStylist", item.stylistId, item.status === "active" ? "Cho nghỉ" : "Kích hoạt") + " " +
+                                button("deleteStylist", item.stylistId, "Xóa", "btn-danger")
                             ])
-
                         )}
-
                     </div>
                 `;
-
             }
 
-            // ===============================
-            // THÔNG TIN SALON
-            // ===============================
-
             function salon() {
-
                 const item = data.salon;
-
                 $("content").innerHTML = `
-
                     <div class="panel">
-
                         <h2>Thông tin cửa hàng</h2>
-
                         <form id="salon-form">
-
                             <div class="form-grid">
-
-                                <label class="form-field">
-
-                                    Tên Salon
-
-                                    <input
-                                        name="name"
-                                        value="${esc(item.name)}"
-                                        required>
-
+                                <label class="form-field">Tên Salon
+                                    <input name="name" value="${esc(item.name)}" required>
                                 </label>
-
-                                <label class="form-field">
-
-                                    Số điện thoại
-
-                                    <input
-                                        name="phone"
-                                        value="${esc(item.phone)}"
-                                        pattern="0[0-9]{9}"
-                                        required>
-
+                                <label class="form-field">Số điện thoại
+                                    <input name="phone" value="${esc(item.phone)}" pattern="0[0-9]{9}" required>
                                 </label>
-
-                                <label class="form-field full-width">
-
-                                    Địa chỉ
-
-                                    <input
-                                        name="address"
-                                        value="${esc(item.address)}"
-                                        required>
-
+                                <label class="form-field full-width">Địa chỉ
+                                    <input name="address" value="${esc(item.address)}" required>
                                 </label>
-
-                                <label class="form-field">
-
-                                    Giờ mở cửa
-
-                                    <input
-                                        type="time"
-                                        name="opening"
-                                        value="${esc(item.opening)}"
-                                        required>
-
+                                <label class="form-field">Giờ mở cửa
+                                    <input type="time" name="opening" value="${esc(item.opening)}" required>
                                 </label>
-
-                                <label class="form-field">
-
-                                    Giờ đóng cửa
-
-                                    <input
-                                        type="time"
-                                        name="closing"
-                                        value="${esc(item.closing)}"
-                                        required>
-
+                                <label class="form-field">Giờ đóng cửa
+                                    <input type="time" name="closing" value="${esc(item.closing)}" required>
                                 </label>
-
-                                <label class="form-field full-width">
-
-                                    Giới thiệu Salon
-
+                                <label class="form-field full-width">Giới thiệu Salon
                                     <textarea name="description">${esc(item.description)}</textarea>
-
                                 </label>
-
                             </div>
-
                             <div class="form-actions">
-
-                                <button
-                                    class="btn btn-yellow"
-                                    type="submit">
-
-                                    Lưu thông tin
-
-                                </button>
-
+                                <button class="btn btn-yellow" type="submit">Lưu thông tin</button>
                             </div>
-
                         </form>
-
                     </div>
                 `;
 
                 $("salon-form").onsubmit = event => {
-
                     event.preventDefault();
-
-                    const values = Object.fromEntries(
-                        new FormData(event.target)
-                    );
-
+                    const values = Object.fromEntries(new FormData(event.target));
                     if (values.opening >= values.closing) {
-
-                        notify(
-                            "Giờ đóng cửa phải sau giờ mở cửa."
-                        );
-
+                        notify("Giờ đóng cửa phải sau giờ mở cửa.");
                         return;
                     }
-
-                    data.salon = {
-                        ...data.salon,
-                        ...values
-                    };
-
+                    data.salon = { ...data.salon, ...values };
                     save();
-
                 };
-
             }
-
-            // ===============================
-            // HIỂN THỊ MODAL
-            // ===============================
 
             function openModal(title, fields, callback) {
-
                 $("modal-title").textContent = title;
-
                 $("modal-fields").innerHTML = fields;
-
                 modalCallback = callback;
-
                 $("modal").showModal();
-
             }
 
-            $("close-modal").onclick = () => {
-
-                $("modal").close();
-
-            };
+            $("close-modal").onclick = () => $("modal").close();
 
             $("modal-form").onsubmit = event => {
-
                 event.preventDefault();
-
-                const values = Object.fromEntries(
-                    new FormData(event.target)
-                );
-
-                if (
-                    modalCallback &&
-                    modalCallback(values) !== false
-                ) {
-
+                const values = Object.fromEntries(new FormData(event.target));
+                if (modalCallback && modalCallback(values) !== false) {
                     $("modal").close();
-
                 }
-
             };
 
-            // ===============================
-            // FORM DỊCH VỤ
-            // ===============================
-
             function serviceForm(item) {
-
-                openModal(
-
-                    item
-                        ? "Chỉnh sửa dịch vụ"
-                        : "Thêm dịch vụ mới",
-
-                    `
-                        <label>
-
-                            Tên dịch vụ
-
-                            <input
-                                name="name"
-                                value="${esc(item?.name || "")}"
-                                required>
-
-                        </label>
-
-                        <label>
-
-                            Giá dịch vụ (VNĐ)
-
-                            <input
-                                type="number"
-                                name="price"
-                                min="0"
-                                value="${esc(item?.price || "")}"
-                                required>
-
-                        </label>
-
-                        <label>
-
-                            Thời lượng (phút)
-
-                            <input
-                                type="number"
-                                name="duration"
-                                min="1"
-                                value="${esc(item?.duration || "")}"
-                                required>
-
-                        </label>
-                    `,
-
-                    values => {
-
-                        if (!values.name.trim()) {
-                            notify("Vui lòng nhập tên dịch vụ.");
-                            return false;
-                        }
-
-                        const service = {
-
-                            name: values.name.trim(),
-
-                            price: Number(values.price),
-
-                            duration: Number(values.duration)
-
-                        };
-
-                        if (item) {
-
-                            Object.assign(item, service);
-
-                        } else {
-
-                            data.services.push({
-
-                                serviceId: "SV-" + Date.now(),
-                                salonId: SALON_ID,
-
-                                ...service
-
-                            });
-
-                        }
-
-                        return save();
-
+                openModal(item ? "Chỉnh sửa dịch vụ" : "Thêm dịch vụ mới", `
+                    <label>Tên dịch vụ
+                        <input name="name" value="${esc(item?.name || "")}" required>
+                    </label>
+                    <label>Giá dịch vụ (VNĐ)
+                        <input type="number" name="price" min="0" value="${esc(item?.price || "")}" required>
+                    </label>
+                    <label>Thời lượng (phút)
+                        <input type="number" name="duration" min="1" value="${esc(item?.duration || "")}" required>
+                    </label>
+                `, values => {
+                    if (!values.name.trim()) {
+                        notify("Vui lòng nhập tên dịch vụ.");
+                        return false;
                     }
-
-                );
-
+                    const service = {
+                        name: values.name.trim(),
+                        price: Number(values.price),
+                        duration: Number(values.duration)
+                    };
+                    if (item) Object.assign(item, service);
+                    else data.services.push({ serviceId: "SV-" + Date.now(), salonId: SALON_ID, ...service });
+                    return save();
+                });
             }
-
-            // ===============================
-            // FORM STYLIST
-            // ===============================
 
             function stylistForm(item) {
-
-                openModal(
-
-                    item
-                        ? "Chỉnh sửa Stylist"
-                        : "Thêm Stylist",
-
-                    `
-                        <label>
-
-                            Họ và tên
-
-                            <input
-                                name="name"
-                                value="${esc(item?.name || "")}"
-                                required>
-
-                        </label>
-
-                        <label>
-
-                            Chuyên môn
-
-                            <input
-                                name="specialty"
-                                value="${esc(item?.specialty || "")}"
-                                required>
-
-                        </label>
-                    `,
-
-                    values => {
-
-                        if (
-                            !values.name.trim() ||
-                            !values.specialty.trim()
-                        ) {
-
-                            notify("Vui lòng nhập đầy đủ thông tin.");
-                            return false;
-                        }
-
-                        if (item) {
-
-                            Object.assign(item, values);
-
-                        } else {
-
-                            data.stylists.push({
-
-                                stylistId: "ST-" + Date.now(),
-                                salonId: SALON_ID,
-                                availableHours: [], availabilityByDate: {},
-
-                                ...values,
-
-                                status: "active"
-
-                            });
-
-                        }
-
-                        return save();
-
+                openModal(item ? "Chỉnh sửa Stylist" : "Thêm Stylist", `
+                    <label>Họ và tên
+                        <input name="name" value="${esc(item?.name || "")}" required>
+                    </label>
+                    <label>Chuyên môn
+                        <input name="specialty" value="${esc(item?.specialty || "")}" required>
+                    </label>
+                `, values => {
+                    if (!values.name.trim() || !values.specialty.trim()) {
+                        notify("Vui lòng nhập đầy đủ thông tin.");
+                        return false;
                     }
-
-                );
-
+                    if (item) Object.assign(item, values);
+                    else data.stylists.push({
+                        stylistId: "ST-" + Date.now(),
+                        salonId: SALON_ID,
+                        availableHours: [],
+                        availabilityByDate: {},
+                        ...values,
+                        status: "active"
+                    });
+                    return save();
+                });
             }
 
-            // ===============================
-            // XỬ LÝ THAO TÁC
-            // ===============================
+            $("content").addEventListener("click", event => {
+                const btn = event.target.closest("button");
+                if (!btn) return;
 
-            $("content").addEventListener(
-                "click",
-                event => {
-
-                    const btn = event.target.closest(
-                        "button"
-                    );
-
-                    if (!btn) return;
-
-                    if (btn.dataset.go) {
-
-                        go(btn.dataset.go);
-                        return;
-
-                    }
-
-                    const action = btn.dataset.action;
-                    const id = btn.dataset.id;
-
-                    switch (action) {
-
-                        case "toggleHour":
-                        case "presetHours": {
-                            const stylist = data.stylists.find(item => item.stylistId === id);
-                            if (!stylist) return;
-                            const chosen = new Set(hoursFor(stylist,selectedAvailabilityDate));
-                            const reserved = HOURS.filter(hour =>
-                                slotBooked(id,selectedAvailabilityDate,hour));
-                            if (action === "toggleHour") {
-                                const hour = btn.dataset.hour;
-                                if (!HOURS.includes(hour) || reserved.includes(hour)) return;
-                                chosen.has(hour) ? chosen.delete(hour) : chosen.add(hour);
-                            } else {
-                                const preset = btn.dataset.preset;
-                                const presets = {
-                                    morning: h => h < "12:00",
-                                    afternoon: h => h >= "13:00" && h < "18:00",
-                                    evening: h => h >= "18:00",
-                                    all: () => true, none: () => false
-                                };
-                                if (!Object.hasOwn(presets,preset)) return;
-                                chosen.clear();
-                                HOURS.filter(presets[preset]).forEach(h => chosen.add(h));
-                            }
-                            reserved.forEach(h => chosen.add(h));
-                            stylist.availabilityByDate[selectedAvailabilityDate] =
-                                HOURS.filter(hour => chosen.has(hour));
-                            save();
-                            break;
-                        }
-                        case "addModel": modelForm(); break;
-                        case "editModel": {
-                            const model = data.hair_models.find(item =>
-                                (item.hairModelId || item.id) === id);
-                            if (model) modelForm(model);
-                            break;
-                        }
-                        case "toggleModel": {
-                            const model = data.hair_models.find(item =>
-                                (item.hairModelId || item.id) === id);
-                            if (!model) return;
-                            model.status = model.status === "Đang tuyển" ? "Đã đóng" : "Đang tuyển";
-                            save(); break;
-                        }
-                        case "deleteModel": {
-                            if (data.hair_model_applications.some(item => item.hairModelId === id)) {
-                                notify("Tin đã có hồ sơ ứng tuyển; hãy đóng tin thay vì xóa.");
-                                return;
-                            }
-                            if (confirm("Xóa tin tuyển mẫu này?")) {
-                                data.hair_models = data.hair_models.filter(item =>
-                                    (item.hairModelId || item.id) !== id);
-                                save();
-                            }
-                            break;
-                        }
-                        case "approveApplication":
-                        case "rejectApplication": {
-                            const app = data.hair_model_applications.find(item => item.applicationId === id);
-                            if (!app || app.status !== "pending") return;
-                            app.status = action === "approveApplication" ? "approved" : "rejected";
-                            save(); break;
-                        }
-                        case "deleteStylist": {
-                            if (data.appointments.some(item => item.stylistId === id && item.status === "confirmed")) {
-                                notify("Stylist đang có lịch xác nhận, không thể xóa."); return;
-                            }
-                            if (confirm("Xóa stylist này?")) {
-                                data.stylists = data.stylists.filter(item => item.stylistId !== id);
-                                save();
-                            }
-                            break;
-                        }
-                        case "editBooking": {
-
-                            const item = data.appointments.find(
-                                x => x.bookingId === id
-                            );
-
-                            if (!item) return;
-
-                            const transitions = {
-                                pending: [
-                                    "pending",
-                                    "confirmed",
-                                    "cancelled"
-                                ],
-                                confirmed: [
-                                    "confirmed",
-                                    "completed",
-                                    "cancelled"
-                                ],
-                                completed: ["completed"],
-                                cancelled: ["cancelled"]
-                            };
-
-                            const allowed =
-                                transitions[item.status] || [];
-
-                            openModal(
-
-                                "Cập nhật lịch hẹn",
-
-                                `
-                                    <label>
-
-                                        Trạng thái
-
-                                        <select name="status">
-
-                                            ${allowed.map(value => `
-
-                                                <option
-                                                    value="${value}"
-                                                    ${item.status === value
-                                                        ? "selected"
-                                                        : ""}>
-
-                                                    ${statuses[value]}
-
-                                                </option>
-
-                                            `).join("")}
-
-                                        </select>
-
-                                    </label>
-                                `,
-
-                                values => {
-
-                                    if (
-                                        !allowed.includes(values.status)
-                                    ) return false;
-
-                                    item.status = values.status;
-
-                                    return save();
-
-                                }
-
-                            );
-
-                            break;
-
-                        }
-
-                        case "addService":
-
-                            serviceForm();
-                            break;
-
-                        case "editService":
-
-                            serviceForm(
-                                data.services.find(
-                                    x => x.serviceId === id
-                                )
-                            );
-
-                            break;
-
-                        case "deleteService":
-
-                            if (confirm("Xóa dịch vụ này?")) {
-
-                                data.services =
-                                    data.services.filter(
-                                        x => x.serviceId !== id
-                                    );
-
-                                save();
-
-                            }
-
-                            break;
-
-                        case "addStylist":
-
-                            stylistForm();
-                            break;
-
-                        case "editStylist":
-
-                            stylistForm(
-                                data.stylists.find(
-                                    x => x.stylistId === id
-                                )
-                            );
-
-                            break;
-
-                        case "toggleStylist": {
-
-                            const item = data.stylists.find(
-                                x => x.stylistId === id
-                            );
-
-                            if (!item) return;
-
-                            item.status =
-                                item.status === "active"
-                                    ? "inactive"
-                                    : "active";
-
-                            save();
-
-                            break;
-
-                        }
-
-                    }
-
+                if (btn.dataset.go) {
+                    go(btn.dataset.go);
+                    return;
                 }
 
-            );
+                const action = btn.dataset.action;
+                const id = btn.dataset.id;
 
-            // ===============================
-            // CHUYỂN TAB
-            // ===============================
+                switch (action) {
+                    case "addVoucher": voucherForm(); break;
+                    case "editVoucher": {
+                        const v = data.vouchers.find(x => String(x.id) === String(id));
+                        if (v) voucherForm(v);
+                        break;
+                    }
+                    case "toggleVoucher": {
+                        const v = data.vouchers.find(x => String(x.id) === String(id));
+                        if (!v) return;
+                        v.status = v.status === "active" ? "inactive" : "active";
+                        save();
+                        break;
+                    }
+                    case "deleteVoucher": {
+                        if (confirm("Xóa voucher này?")) {
+                            data.vouchers = data.vouchers.filter(x => String(x.id) !== String(id));
+                            save();
+                        }
+                        break;
+                    }
+
+                    case "toggleHour":
+                    case "presetHours": {
+                        const stylist = data.stylists.find(item => item.stylistId === id);
+                        if (!stylist) return;
+                        const chosen = new Set(hoursFor(stylist, selectedAvailabilityDate));
+                        const reserved = HOURS.filter(hour => slotBooked(id, selectedAvailabilityDate, hour));
+                        if (action === "toggleHour") {
+                            const hour = btn.dataset.hour;
+                            if (!HOURS.includes(hour) || reserved.includes(hour)) return;
+                            chosen.has(hour) ? chosen.delete(hour) : chosen.add(hour);
+                        } else {
+                            const preset = btn.dataset.preset;
+                            const presets = {
+                                morning: h => h < "12:00",
+                                afternoon: h => h >= "13:00" && h < "18:00",
+                                evening: h => h >= "18:00",
+                                all: () => true,
+                                none: () => false
+                            };
+                            if (!Object.hasOwn(presets, preset)) return;
+                            chosen.clear();
+                            HOURS.filter(presets[preset]).forEach(h => chosen.add(h));
+                        }
+                        reserved.forEach(h => chosen.add(h));
+                        stylist.availabilityByDate[selectedAvailabilityDate] = HOURS.filter(hour => chosen.has(hour));
+                        save();
+                        break;
+                    }
+
+                    case "addModel": modelForm(); break;
+                    case "editModel": {
+                        const model = data.hair_models.find(item => (item.hairModelId || item.id) === id);
+                        if (model) modelForm(model);
+                        break;
+                    }
+                    case "toggleModel": {
+                        const model = data.hair_models.find(item => (item.hairModelId || item.id) === id);
+                        if (!model) return;
+                        model.status = model.status === "Đang tuyển" ? "Đã đóng" : "Đang tuyển";
+                        save();
+                        break;
+                    }
+                    case "deleteModel": {
+                        if (data.hair_model_applications.some(item => item.hairModelId === id)) {
+                            notify("Tin đã có hồ sơ ứng tuyển; hãy đóng tin thay vì xóa.");
+                            return;
+                        }
+                        if (confirm("Xóa tin tuyển mẫu này?")) {
+                            data.hair_models = data.hair_models.filter(item => (item.hairModelId || item.id) !== id);
+                            save();
+                        }
+                        break;
+                    }
+                    case "approveApplication":
+                    case "rejectApplication": {
+                        const app = data.hair_model_applications.find(item => item.applicationId === id);
+                        if (!app || app.status !== "pending") return;
+                        app.status = action === "approveApplication" ? "approved" : "rejected";
+                        save();
+                        break;
+                    }
+                    case "deleteStylist": {
+                        if (data.appointments.some(item => item.stylistId === id && item.status === "confirmed")) {
+                            notify("Stylist đang có lịch xác nhận, không thể xóa.");
+                            return;
+                        }
+                        if (confirm("Xóa stylist này?")) {
+                            data.stylists = data.stylists.filter(item => item.stylistId !== id);
+                            save();
+                        }
+                        break;
+                    }
+
+                    case "editBooking": {
+                        const idx = data.appointments.findIndex(x => String(x.bookingId) === String(id));
+                        if (idx === -1) return;
+                        const item = normalizeAppointment(data.appointments[idx]);
+
+                        const transitions = {
+                            pending: ["pending", "confirmed", "completed", "cancelled"],
+                            confirmed: ["confirmed", "completed", "cancelled"],
+                            completed: ["completed"],
+                            cancelled: ["cancelled"]
+                        };
+                        const allowed = transitions[item.status] || ["pending", "confirmed", "completed", "cancelled"];
+
+                        openModal("Cập nhật lịch hẹn & thanh toán", `
+                            <label>Trạng thái lịch hẹn
+                                <select name="status">
+                                    ${allowed.map(value => `
+                                        <option value="${value}" ${item.status === value ? "selected" : ""}>
+                                            ${statuses[value] || value}
+                                        </option>
+                                    `).join("")}
+                                </select>
+                            </label>
+                            <label>Phương thức thanh toán
+                                <select name="payment_method">
+                                    <option value="payos" ${item.payment_method === "payos" ? "selected" : ""}>PayOS (Trực tuyến)</option>
+                                    <option value="cash" ${item.payment_method === "cash" ? "selected" : ""}>Tiền mặt tại salon</option>
+                                </select>
+                            </label>
+                            <label>Trạng thái thanh toán
+                                <select name="payment_status">
+                                    ${["pending", "unpaid", "paid", "cancelled", "expired"].map(st => `
+                                        <option value="${st}" ${item.payment_status === st ? "selected" : ""}>
+                                            ${paymentStatusLabels[st]}
+                                        </option>
+                                    `).join("")}
+                                </select>
+                            </label>
+                        `, values => {
+                            let nextPaymentStatus = values.payment_status;
+                            const nextStatus = values.status;
+                            if (nextStatus === "cancelled" && nextPaymentStatus === "pending") {
+                                nextPaymentStatus = "cancelled";
+                            }
+                            data.appointments[idx] = {
+                                ...item,
+                                status: nextStatus,
+                                payment_method: values.payment_method === "payos" ? "payos" : "cash",
+                                payment_status: nextPaymentStatus
+                            };
+                            return save();
+                        });
+                        break;
+                    }
+
+                    case "addService": serviceForm(); break;
+                    case "editService": serviceForm(data.services.find(x => x.serviceId === id)); break;
+                    case "deleteService":
+                        if (confirm("Xóa dịch vụ này?")) {
+                            data.services = data.services.filter(x => x.serviceId !== id);
+                            save();
+                        }
+                        break;
+
+                    case "addStylist": stylistForm(); break;
+                    case "editStylist": stylistForm(data.stylists.find(x => x.stylistId === id)); break;
+                    case "toggleStylist": {
+                        const item = data.stylists.find(x => x.stylistId === id);
+                        if (!item) return;
+                        item.status = item.status === "active" ? "inactive" : "active";
+                        save();
+                        break;
+                    }
+                }
+            });
 
             const pages = {
-
-                overview: [
-                    "Tổng quan Salon",
-                    "Theo dõi hoạt động của Salon.",
-                    overview
-                ],
-
-                appointments: [
-                    "Quản lý lịch hẹn",
-                    "Tiếp nhận và cập nhật lịch hẹn khách hàng.",
-                    appointments
-                ],
-
-                services: [
-                    "Quản lý dịch vụ",
-                    "Quản lý danh mục dịch vụ và bảng giá.",
-                    services
-                ],
-
-                stylists: [
-                    "Quản lý Stylist",
-                    "Quản lý đội ngũ chuyên viên của Salon.",
-                    stylists
-                ],
-
-                availability: [
-                    "Khung giờ Stylist",
-                    "Bật/tắt khung giờ theo ngày và chọn ca làm việc.",
-                    availability
-                ],
-                models: [
-                    "Tuyển mẫu tóc",
-                    "Quản lý tin tuyển và duyệt hồ sơ ứng tuyển.",
-                    hairModelsPage
-                ],
-                salon: [
-                    "Thông tin Salon",
-                    "Cập nhật thông tin và giờ hoạt động.",
-                    salon
-                ]
-
+                overview: ["Tổng quan Salon", "Theo dõi hoạt động của Salon.", overview],
+                appointments: ["Quản lý lịch hẹn", "Tiếp nhận, cập nhật trạng thái lịch hẹn, thanh toán, giữ slot 30p và voucher.", appointments],
+                revenue: ["Theo dõi doanh thu", "Doanh thu PayOS tính khi thanh toán paid; đơn tiền mặt tính khi hoàn thành completed.", revenuePage],
+                vouchers: ["Quản lý Voucher", "Tạo và quản lý danh sách voucher theo salonId để trang đặt lịch áp dụng.", vouchersPage],
+                services: ["Quản lý dịch vụ", "Quản lý danh mục dịch vụ và bảng giá.", services],
+                stylists: ["Quản lý Stylist", "Quản lý đội ngũ chuyên viên của Salon.", stylists],
+                availability: ["Khung giờ Stylist", "Bật/tắt khung giờ theo ngày và chọn ca làm việc.", availability],
+                models: ["Tuyển mẫu tóc", "Quản lý tin tuyển và duyệt hồ sơ ứng tuyển.", hairModelsPage],
+                salon: ["Thông tin Salon", "Cập nhật thông tin và giờ hoạt động.", salon]
             };
 
             function render() {
-
-                const page = pages[currentTab];
-
+                syncAppointmentsStorage();
+                const page = pages[currentTab] || pages.overview;
                 $("page-title").textContent = page[0];
-
                 $("page-subtitle").textContent = page[1];
-
                 page[2]();
-
             }
 
             function go(tab) {
-
                 if (!Object.hasOwn(pages, tab)) return;
-
                 currentTab = tab;
-
-                document.querySelectorAll("[data-tab]")
-                    .forEach(btn => {
-
-                        btn.classList.toggle(
-                            "active",
-                            btn.dataset.tab === tab
-                        );
-
-                    });
-
+                document.querySelectorAll("[data-tab]").forEach(btn => {
+                    btn.classList.toggle("active", btn.dataset.tab === tab);
+                });
                 $("sidebar").classList.remove("open");
-
                 render();
-
             }
 
-            document.querySelectorAll("[data-tab]")
-                .forEach(btn => {
-
-                    btn.onclick = () => {
-
-                        go(btn.dataset.tab);
-
-                    };
-
-                });
-
-            $("menu-toggle").onclick = () => {
-
-                $("sidebar").classList.toggle("open");
-
-            };
-
-            document.addEventListener("keydown", event => {
-
-                if (event.key === "Escape") {
-
-                    $("sidebar").classList.remove("open");
-
-                }
-
+            document.querySelectorAll("[data-tab]").forEach(btn => {
+                btn.onclick = () => go(btn.dataset.tab);
             });
 
-            // ===============================
-            // ĐĂNG XUẤT
-            // ===============================
+            $("menu-toggle").onclick = () => $("sidebar").classList.toggle("open");
+
+            document.addEventListener("keydown", event => {
+                if (event.key === "Escape") $("sidebar").classList.remove("open");
+            });
 
             $("logout").onclick = () => {
-
-                if (!confirm("Bạn muốn đăng xuất?")) {
-
-                    return;
-
-                }
-
+                if (!confirm("Bạn muốn đăng xuất?")) return;
                 localStorage.removeItem("currentUser");
-
-                sessionStorage.removeItem(
-                    "salonbook_auth_return"
-                );
-
-                window.location.replace("auth.html");
-
+                sessionStorage.removeItem("salonbook_auth_return");
+                window.location.replace("./auth.html");
             };
-
-            // ===============================
-            // KHỞI TẠO
-            // ===============================
 
             render();
             window.SalonBookOwnerDemo = {
                 getSnapshot: () => JSON.parse(JSON.stringify(data)),
                 storageKey: STORAGE_KEY,
+                sharedBookingsKey: SHARED_BOOKINGS_KEY,
+                sharedVouchersKey: SHARED_VOUCHERS_KEY,
                 salonId: SALON_ID
             };
             document.body.hidden = false;
-
         })();
-
     </script>
-
 </body>
 
 </html>
