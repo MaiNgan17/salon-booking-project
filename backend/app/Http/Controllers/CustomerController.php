@@ -94,3 +94,121 @@ class CustomerController extends Controller
             )
                 ->where('user_id', $request->user()->id)
                 ->exists();
+                  if ($exists) {
+                return response()->json([
+                    'message' => 'Bạn đã ứng tuyển tin này.'
+                ], 422);
+            }
+
+            // Kiểm tra số lượng mẫu đã được duyệt
+            if (
+                $hairModel->slots !== null &&
+                $hairModel->applications()
+                    ->where('status', 'approved')
+                    ->count() >= $hairModel->slots
+            ) {
+                return response()->json([
+                    'message' => 'Tin tuyển mẫu đã đủ số lượng.'
+                ], 422);
+            }
+
+            $application = HairModelApplication::create([
+                'hair_model_id' => $hairModel->id,
+                'user_id' => $request->user()->id,
+                'status' => 'pending'
+            ]);
+
+            return response()->json([
+                'message' => 'Ứng tuyển thành công.',
+                'application' => $application
+            ], 201);
+        });
+    }
+
+    // 3. Gửi bài viết
+    public function submitBlog(Request $request)
+    {
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'content' => 'required|string|max:20000'
+        ]);
+
+        $blog = Blog::create([
+            'author_id' => $request->user()->id,
+            'title' => $data['title'],
+            'content' => $data['content']
+        ]);
+
+        return response()->json([
+            'message' => 'Tạo bài viết thành công.',
+            'blog' => $blog
+        ], 201);
+    }
+
+    // 4. Xem thông tin cá nhân
+    public function profile(Request $request)
+    {
+        return response()->json([
+            'user' => $request->user()
+        ]);
+    }
+
+    // 5. Cập nhật thông tin cá nhân
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+
+        $data = $request->validate([
+            'full_name' => 'required|string|max:255',
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id)
+            ],
+            'phone' => 'nullable|string|max:20'
+        ]);
+
+        if ($data['email'] !== $user->email) {
+            $user->email_verified_at = null;
+        }
+
+        $user->fill($data);
+        $user->save();
+
+        return response()->json([
+            'message' => 'Cập nhật thông tin thành công.',
+            'user' => $user
+        ]);
+    }
+
+    // 6. Đổi mật khẩu
+    public function updatePassword(Request $request)
+    {
+        $data = $request->validate([
+            'current_password' => 'required|string',
+            'password' => 'required|string|min:8|max:72|confirmed'
+        ]);
+
+        $user = $request->user();
+
+        if (!Hash::check(
+            $data['current_password'],
+            $user->password_hash
+        )) {
+            return response()->json([
+                'message' => 'Mật khẩu hiện tại không chính xác.'
+            ], 422);
+        }
+
+        $user->update([
+            'password_hash' => Hash::make($data['password'])
+        ]);
+
+        $request->session()->regenerate();
+
+        return response()->json([
+            'message' => 'Đổi mật khẩu thành công.'
+        ]);
+    }
+}
