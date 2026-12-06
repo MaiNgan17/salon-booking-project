@@ -1,10 +1,10 @@
 [
   { "customer": "customer@salonbook.test", "salonId": 1, "stylistId": "st1_1", "daysFromToday": 3, "time": "10:30", "status": "pending", "serviceIds": ["s1_1", "s1_4"],
     "voucher": "SALONBOOK10", "note": "Tóc hơi khô phần ngọn, muốn giữ độ dài ngang vai.",
-    "payment": { "method": "payos", "status": "pending" } },
+    "payment": { "method": "vnpay", "status": "pending" } },
   { "customer": "customer@salonbook.test", "salonId": 2, "stylistId": "st2_1", "daysFromToday": 5, "time": "14:00", "status": "confirmed", "serviceIds": ["s2_2"],
     "voucher": null, "note": null,
-    "payment": { "method": "payos", "status": "paid" } },
+    "payment": { "method": "vnpay", "status": "paid" } },
   { "customer": "customer2@salonbook.test", "salonId": 3, "stylistId": "st3_1", "daysFromToday": 2, "time": "08:30", "status": "confirmed", "serviceIds": ["s3_1", "s3_3"],
     "voucher": "KHANHHAIR30K", "note": "Nhờ stylist tư vấn thêm kiểu side part.",
     "payment": { "method": "cash", "status": "pending" } },
@@ -13,5 +13,5 @@
     "payment": { "method": "cash", "status": "pending" } },
   { "customer": "customer@salonbook.test", "salonId": 10, "stylistId": "st10_2", "daysFromToday": 4, "time": "15:30", "status": "cancelled", "serviceIds": ["s10_4"],
     "voucher": null, "note": "Đổi lịch vì bận đột xuất.",
-    "payment": { "method": "payos", "status": "expired" } }
+    "payment": { "method": "vnpay", "status": "expired" } }
 ]
