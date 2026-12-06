@@ -288,6 +288,7 @@ if (
     };
 
     const names = {
+        revenue: ["Quản lý doanh thu", "Theo dõi giá trị lịch hẹn hoàn thành và hoa hồng dự kiến."],
         overview: [
             "Tổng quan hệ thống",
             "Theo dõi và quản lý hoạt động trên nền tảng SalonBook."
@@ -994,11 +995,79 @@ if (
     // 15. RENDER GIAO DIỆN CHÍNH
     // ==========================================
 
+    // Doanh thu dựa trên dữ liệu booking đã lưu tại trình duyệt.
+    let revenueMonth = "";
+    const currency = value => new Intl.NumberFormat("vi-VN", {
+        style: "currency", currency: "VND"
+    }).format(value);
+
+    function revenueRows() {
+        const records = new Map();
+        for (const key of Object.keys(localStorage)) {
+            const match = /^salonbook\.salon\.(.+)\.bookings\.v1$/.exec(key);
+            if (!match) continue;
+            const bookings = read(key, []);
+            if (!Array.isArray(bookings)) continue;
+            for (const booking of bookings) {
+                if (!booking || typeof booking !== "object") continue;
+                const salonId = String(booking.salonId ?? match[1]);
+                const id = booking.bookingId || booking.id;
+                if (!id) continue;
+                const services = read(`salonbook.salon.${salonId}.services.v1`, []);
+                const profile = read(`salonbook.salon.${salonId}.profile.v1`, {});
+                const serviceIds = Array.isArray(booking.serviceIds) && booking.serviceIds.length
+                    ? booking.serviceIds : [booking.serviceId];
+                const prices = serviceIds.map(id => {
+                    const service = Array.isArray(services) && services.find(item => String(item.serviceId ?? item.id) === String(id));
+                    return service && service.price != null ? Number(service.price) : NaN;
+                });
+                const raw = booking.total != null && booking.total !== "" ? Number(booking.total)
+                    : prices.every(Number.isFinite) ? prices.reduce((a,b) => a+b, 0) : NaN;
+                records.set(`${salonId}:${id}`, {
+                    id, salon: profile?.name || (salonId === "1" ? "The Hair Space" : `Salon ${salonId}`),
+                    date: String(booking.date || ""), status: booking.status,
+                    amount: Number.isFinite(raw) && raw >= 0 ? raw : null
+                });
+            }
+        }
+        return [...records.values()].filter(row => row.status === "completed");
+    }
+
+    function renderRevenue() {
+        const rows = revenueRows().filter(row => !revenueMonth || row.date.startsWith(revenueMonth + "-"));
+        rows.sort((a,b) => b.date.localeCompare(a.date));
+        const known = rows.filter(row => row.amount !== null);
+        const total = known.reduce((sum,row) => sum + row.amount, 0);
+        const commission = Math.round(total * 0.05);
+        const missing = rows.length - known.length;
+        $("content").innerHTML = `
+            <div class="revenue-controls panel">
+                <label for="revenueMonth">Tháng sử dụng dịch vụ</label>
+                <input type="month" id="revenueMonth" value="${esc(revenueMonth)}">
+                <button type="button" id="revenueReset" class="outline">Tất cả tháng</button>
+                <button type="button" id="revenueRefresh" class="primary">Làm mới</button>
+            </div>
+            <div class="stats revenue-stats">
+                ${[["GMV hoàn thành", currency(total)], ["Lịch hẹn hoàn thành", rows.length], ["Giá trị trung bình (đã có giá)", currency(known.length ? total / known.length : 0)], ["Hoa hồng dự kiến (5%)", currency(commission)]].map(([label,value]) => `<div class="card"><small>${label}</small><strong>${value}</strong></div>`).join("")}
+            </div>
+            <div class="panel revenue-detail">
+                <h2>Chi tiết lịch hẹn hoàn thành</h2>
+                <p class="muted">Dữ liệu demo trên trình duyệt này. Hoa hồng 5% chỉ là dự kiến, không phải số tiền đã thu. ${missing ? `${missing} lịch chưa có giá, không tính vào GMV.` : ""}</p>
+                <div class="revenue-table"><table><thead><tr><th>Mã lịch</th><th>Salon</th><th>Ngày hẹn</th><th>GMV</th><th>Hoa hồng dự kiến</th></tr></thead><tbody>
+                ${rows.length ? rows.map(row => `<tr><td>${esc(row.id)}</td><td>${esc(row.salon)}</td><td>${esc(row.date || "—")}</td><td>${row.amount === null ? "Chưa có giá" : currency(row.amount)}</td><td>${row.amount === null ? "—" : currency(Math.round(row.amount * 0.05))}</td></tr>`).join("") : '<tr><td colspan="5" class="empty">Chưa có lịch hẹn hoàn thành trong kỳ.</td></tr>'}
+                </tbody></table></div>
+            </div>`;
+        $("revenueMonth").onchange = event => { revenueMonth = event.target.value; renderRevenue(); };
+        $("revenueReset").onclick = () => { revenueMonth = ""; renderRevenue(); };
+        $("revenueRefresh").onclick = renderRevenue;
+    }
+
     function render() {
 
         $("heading").textContent = names[tab][0];
 
         $("subtitle").textContent = names[tab][1];
+        $("adminBreadcrumb").textContent = "Quản trị hệ thống / " + names[tab][0];
 
         document.querySelectorAll("[data-tab]")
             .forEach(button => {
@@ -1032,6 +1101,8 @@ if (
 
             return;
         }
+
+        if (tab === "revenue") { renderRevenue(); return; }
 
         let extra = "";
 
@@ -1397,6 +1468,16 @@ if (
     // ==========================================
     // 20. SỰ KIỆN SIDEBAR
     // ==========================================
+
+    $("adminLogo").addEventListener("click", event => {
+        event.preventDefault();
+        go("overview");
+        window.scrollTo(0, 0);
+    });
+    $("headerRevenue").onclick = () => go("revenue");
+    window.addEventListener("storage", event => {
+        if (tab === "revenue" && (!event.key || event.key.startsWith("salonbook.salon."))) renderRevenue();
+    });
 
     $("nav").addEventListener(
         "click",
