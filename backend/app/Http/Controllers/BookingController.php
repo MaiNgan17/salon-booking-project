@@ -20,24 +20,25 @@ class BookingController extends Controller
     public function create(Request $request)
     {
         $request->validate([
-            'salon_id' => 'required|integer|exists:salons,id'
+            'salon_id' => 'required|integer|exists:salons,id',
         ]);
 
         $salon = Salon::with([
             'services',
-            'stylists'
-        ])->where('status', 'active')->findOrFail($request->salon_id);
+            'stylists',
+        ])
+            ->where('status', 'active')
+            ->findOrFail($request->salon_id);
 
         return response()->json([
             'salon' => $salon,
-            'csrf_token' => csrf_token()
+            'csrf_token' => csrf_token(),
         ]);
     }
 
     // 2. Xử lý tạo lịch hẹn
     public function store(Request $request)
     {
-        // Kiểm tra dữ liệu đầu vào
         $data = $request->validate([
             'salon_id' => 'required|integer|exists:salons,id',
             'stylist_id' => 'required|integer|exists:stylists,id',
@@ -46,22 +47,22 @@ class BookingController extends Controller
             'booking_date' => 'required|date_format:Y-m-d',
             'start_time' => 'required|date_format:H:i',
             'voucher_code' => 'nullable|string|max:30',
-            'customer_note' => 'nullable|string|max:2000'
+            'customer_note' => 'nullable|string|max:2000',
         ]);
 
-        $booking = DB::transaction(function () use ($request, $data) {
+        $result = DB::transaction(function () use ($request, $data) {
 
-            // Khóa salon trong quá trình tạo lịch
+            // Kiểm tra và khóa salon
             $salon = Salon::lockForUpdate()
                 ->findOrFail($data['salon_id']);
 
             if ($salon->status !== 'active') {
                 throw ValidationException::withMessages([
-                    'salon_id' => 'Salon chưa được duyệt hoặc đang bị khóa.'
+                    'salon_id' => 'Salon chưa được duyệt hoặc đang bị khóa.',
                 ]);
             }
 
-            // Kiểm tra stylist thuộc salon đã chọn
+            // Kiểm tra stylist thuộc salon
             $stylist = Stylist::where('id', $data['stylist_id'])
                 ->where('salon_id', $salon->id)
                 ->lockForUpdate()
@@ -69,31 +70,42 @@ class BookingController extends Controller
 
             if (!$stylist) {
                 throw ValidationException::withMessages([
-                    'stylist_id' => 'Stylist không thuộc salon đã chọn.'
+                    'stylist_id' => 'Stylist không thuộc salon đã chọn.',
                 ]);
             }
 
-            // Lấy dịch vụ từ cơ sở dữ liệu
+            // Lấy dịch vụ từ database
             $services = Service::where('salon_id', $salon->id)
                 ->whereIn('id', $data['service_ids'])
                 ->lockForUpdate()
                 ->get();
 
-            // Kiểm tra toàn bộ dịch vụ thuộc salon
             if ($services->count() !== count($data['service_ids'])) {
                 throw ValidationException::withMessages([
-                    'service_ids' => 'Có dịch vụ không thuộc salon đã chọn.'
+                    'service_ids' => 'Có dịch vụ không thuộc salon đã chọn.',
                 ]);
             }
 
-            // Tính tổng giá và thời lượng từ dữ liệu máy chủ
-            $totalPrice = round(
+            // Kiểm tra giá và thời lượng dịch vụ
+            if ($services->contains(function ($service) {
+                return (float) $service->price < 0
+                    || (int) $service->duration <= 0;
+            })) {
+                throw ValidationException::withMessages([
+                    'service_ids' => 'Giá hoặc thời lượng dịch vụ không hợp lệ.',
+                ]);
+            }
+
+            // Tính tổng tiền và thời lượng
+            $originalPrice = round(
                 $services->sum('price'),
                 2
             );
 
             $totalDuration = (int) $services->sum('duration');
-                        $start = Carbon::createFromFormat(
+
+            // Tính thời gian bắt đầu và kết thúc
+            $start = Carbon::createFromFormat(
                 'Y-m-d H:i',
                 $data['booking_date'] . ' ' . $data['start_time'],
                 self::TIMEZONE
@@ -104,69 +116,155 @@ class BookingController extends Controller
             // Không cho phép đặt lịch trong quá khứ
             if ($start->lessThanOrEqualTo(now(self::TIMEZONE))) {
                 throw ValidationException::withMessages([
-                    'start_time' => 'Thời gian đặt lịch phải nằm trong tương lai.'
+                    'start_time' => 'Thời gian đặt lịch phải nằm trong tương lai.',
                 ]);
             }
 
-            // Không cho phép lịch kéo dài sang ngày tiếp theo
+            // Không cho lịch kéo dài sang ngày hôm sau
             if (!$start->isSameDay($end)) {
                 throw ValidationException::withMessages([
-                    'start_time' => 'Lịch hẹn không được kéo dài sang ngày tiếp theo.'
+                    'start_time' => 'Lịch hẹn không được kéo dài sang ngày tiếp theo.',
                 ]);
             }
 
-            // Kiểm tra giờ hoạt động của salon
-            $this->validateOpeningHours($salon, $start, $end);
+            // Kiểm tra giờ mở cửa salon
+            $this->validateOpeningHours(
+                $salon,
+                $start,
+                $end
+            );
 
-            // Kiểm tra lịch trùng của stylist
-            $conflict = Booking::where('stylist_id', $stylist->id)
-                ->whereDate('booking_date', $data['booking_date'])
-                ->whereIn('status', ['pending', 'confirmed'])
-                ->where('start_time', '<', $end->format('H:i:s'))
-                ->where('end_time', '>', $start->format('H:i:s'))
-                ->exists();
+            // Kiểm tra giờ làm việc của stylist
+            $this->validateStylistHours(
+                $stylist,
+                $start
+            );
+
+            // Kiểm tra trùng lịch
+            $conflict = Booking::where(
+                    'stylist_id',
+                    $stylist->id
+                )
+                ->whereDate(
+                    'booking_date',
+                    $data['booking_date']
+                )
+                ->whereIn('status', [
+                    'pending',
+                    'confirmed',
+                ])
+                ->where(
+                    'start_time',
+                    '<',
+                    $end->format('H:i:s')
+                )
+                ->where(
+                    'end_time',
+                    '>',
+                    $start->format('H:i:s')
+                )
+                ->lockForUpdate()
+                ->first();
 
             if ($conflict) {
                 throw ValidationException::withMessages([
-                    'start_time' => 'Stylist đã có lịch trong khung giờ này.'
+                    'start_time' => 'Stylist đã có lịch trong khung giờ này.',
                 ]);
             }
 
-            // Ghi nhận Booking
+            // Khởi tạo thông tin voucher
+            $voucher = null;
+            $discountAmount = 0;
+            $finalPrice = $originalPrice;
+
+            $voucherCode = mb_strtoupper(
+                trim($data['voucher_code'] ?? '')
+            );
+
+            // Kiểm tra và áp dụng voucher
+            if ($voucherCode !== '') {
+
+                $voucher = Voucher::where(
+                    'code',
+                    $voucherCode
+                )
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$voucher) {
+                    throw ValidationException::withMessages([
+                        'voucher_code' => 'Mã voucher không tồn tại.',
+                    ]);
+                }
+
+                $voucher->validateForBooking(
+                    (int) $salon->id,
+                    $originalPrice
+                );
+
+                $discountAmount = $voucher
+                    ->calculateDiscount($originalPrice);
+
+                $finalPrice = $voucher
+                    ->calculateFinalPrice($originalPrice);
+            }
+
+            // Tạo booking
             $booking = Booking::create([
                 'user_id' => $request->user()->id,
                 'salon_id' => $salon->id,
                 'stylist_id' => $stylist->id,
+                'voucher_id' => $voucher?->id,
                 'booking_date' => $data['booking_date'],
                 'start_time' => $start->format('H:i:s'),
                 'end_time' => $end->format('H:i:s'),
-                'total_price' => $totalPrice,
+                'total_price' => $finalPrice,
                 'customer_note' => $data['customer_note'] ?? null,
-                'status' => 'pending'
+                'status' => 'pending',
+                'expires_at' => null,
             ]);
 
-            // Ghi nhận giá và thời lượng tại thời điểm đặt
+            // Lưu giá và thời lượng dịch vụ tại lúc đặt
             foreach ($services as $service) {
-                $booking->services()->attach($service->id, [
-                    'price_at_booking' => $service->price,
-                    'duration_at_booking' => $service->duration
-                ]);
+                $booking->services()->attach(
+                    $service->id,
+                    [
+                        'price_at_booking' => $service->price,
+                        'duration_at_booking' => $service->duration,
+                    ]
+                );
             }
 
-            return $booking->load([
-                'salon',
-                'stylist',
-                'services'
-            ]);
-        });
+            // Tăng lượt sử dụng voucher
+            if ($voucher) {
+                $voucher->increment('used_count');
+            }
+
+            return [
+                'booking' => $booking->load([
+                    'salon',
+                    'stylist',
+                    'services',
+                    'voucher',
+                ]),
+                'pricing' => [
+                    'original_price' => $originalPrice,
+                    'discount_amount' => $discountAmount,
+                    'final_price' => $finalPrice,
+                    'voucher_code' => $voucher?->code,
+                ],
+            ];
+
+        }, 3);
 
         return response()->json([
             'message' => 'Đặt lịch thành công.',
-            'booking' => $booking
+            'booking' => $result['booking'],
+            'pricing' => $result['pricing'],
         ], 201);
     }
 
-    // Kiểm tra giờ mở cửa theo cấu trúc dữ liệu hiện tại
+    // Kiểm tra giờ mở cửa salon
     private function validateOpeningHours(
         Salon $salon,
         Carbon $start,
@@ -175,12 +273,12 @@ class BookingController extends Controller
         $hours = (string) $salon->opening_hours;
 
         if (!preg_match(
-            '/(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})/',
+            '/(\d{2}:\d{2})\s*[-–—]\s*(\d{2}:\d{2})/u',
             $hours,
             $matches
         )) {
             throw ValidationException::withMessages([
-                'start_time' => 'Chưa xác định được giờ hoạt động của salon.'
+                'start_time' => 'Chưa xác định được giờ hoạt động của salon.',
             ]);
         }
 
@@ -191,20 +289,23 @@ class BookingController extends Controller
             3 => 'Thứ Tư',
             4 => 'Thứ Năm',
             5 => 'Thứ Sáu',
-            6 => 'Thứ Bảy'
+            6 => 'Thứ Bảy',
         ];
 
-        if (preg_match('/\(nghỉ\s+([^)]+)\)/u', $hours, $closed)) {
+        if (preg_match('/\(nghỉ\s+([^)]+)\)/iu', $hours, $closed)) {
+
             $closedDays = array_map(
                 'trim',
                 explode(',', $closed[1])
             );
 
             foreach ($closedDays as $day) {
-                if (mb_strtolower($day) ===
-                    mb_strtolower($weekdays[$start->dayOfWeek])) {
+                if (
+                    mb_strtolower($day) ===
+                    mb_strtolower($weekdays[$start->dayOfWeek])
+                ) {
                     throw ValidationException::withMessages([
-                        'booking_date' => 'Salon không hoạt động trong ngày này.'
+                        'booking_date' => 'Salon không hoạt động trong ngày này.',
                     ]);
                 }
             }
@@ -215,7 +316,64 @@ class BookingController extends Controller
             $end->format('H:i') > $matches[2]
         ) {
             throw ValidationException::withMessages([
-                'start_time' => 'Lịch hẹn nằm ngoài giờ hoạt động của salon.'
+                'start_time' => 'Lịch hẹn nằm ngoài giờ hoạt động của salon.',
+            ]);
+        }
+    }
+
+    // Kiểm tra khung giờ bắt đầu của stylist
+    private function validateStylistHours(
+        Stylist $stylist,
+        Carbon $start
+    ): void {
+
+        $availableHours = $stylist->available_hours;
+
+        // Hỗ trợ cả JSON dạng chuỗi và Model đã cast array
+        if (is_string($availableHours)) {
+            $availableHours = json_decode(
+                $availableHours,
+                true
+            );
+        }
+
+        // Stylist chưa cấu hình giờ làm việc
+        if (
+            !is_array($availableHours) ||
+            empty($availableHours)
+        ) {
+            throw ValidationException::withMessages([
+                'stylist_id' => 'Stylist chưa được cấu hình giờ làm việc.',
+            ]);
+        }
+
+        // Chuẩn hóa các mốc giờ
+        $normalizedHours = [];
+
+        foreach ($availableHours as $hour) {
+
+            if (!is_string($hour)) {
+                continue;
+            }
+
+            $hour = trim($hour);
+
+            if (preg_match(
+                '/^(?:[01]\d|2[0-3]):[0-5]\d$/',
+                $hour
+            )) {
+                $normalizedHours[] = $hour;
+            }
+        }
+
+        // Kiểm tra giờ khách chọn
+        if (!in_array(
+            $start->format('H:i'),
+            $normalizedHours,
+            true
+        )) {
+            throw ValidationException::withMessages([
+                'start_time' => 'Stylist không làm việc tại khung giờ đã chọn.',
             ]);
         }
     }
@@ -226,7 +384,8 @@ class BookingController extends Controller
         $bookings = Booking::with([
             'salon',
             'stylist',
-            'services'
+            'services',
+            'voucher',
         ])
             ->where('user_id', $request->user()->id)
             ->latest()
@@ -242,7 +401,8 @@ class BookingController extends Controller
             'salon',
             'stylist',
             'services',
-            'review'
+            'voucher',
+            'review',
         ])
             ->where('user_id', $request->user()->id)
             ->findOrFail($id);
@@ -255,10 +415,11 @@ class BookingController extends Controller
     {
         return DB::transaction(function () use ($request, $id) {
 
+            // Kiểm tra quyền sở hữu booking
             $booking = Booking::where(
-                'user_id',
-                $request->user()->id
-            )
+                    'user_id',
+                    $request->user()->id
+                )
                 ->lockForUpdate()
                 ->findOrFail($id);
 
@@ -269,33 +430,55 @@ class BookingController extends Controller
                 true
             )) {
                 return response()->json([
-                    'message' => 'Lịch hẹn không thể hủy.'
+                    'message' => 'Lịch hẹn không thể hủy.',
                 ], 422);
             }
 
+            // Kiểm tra thời gian lịch hẹn
             $bookingTime = Carbon::parse(
                 $booking->booking_date->format('Y-m-d')
                     . ' ' . $booking->start_time,
                 self::TIMEZONE
             );
 
-            // Chỉ cho phép hủy trước tối thiểu 2 giờ
+            // Chỉ hủy trước tối thiểu 2 giờ
             if ($bookingTime->lessThan(
                 now(self::TIMEZONE)->addHours(2)
             )) {
                 return response()->json([
-                    'message' => 'Chỉ được hủy lịch trước giờ hẹn tối thiểu 2 giờ.'
+                    'message' => 'Chỉ được hủy lịch trước giờ hẹn tối thiểu 2 giờ.',
                 ], 422);
             }
 
+            // Tạm chặn hủy nếu đã có giao dịch
+            if ($booking->payments()->exists()) {
+                return response()->json([
+                    'message' => 'Lịch hẹn đã phát sinh giao dịch thanh toán. Vui lòng liên hệ hỗ trợ để xử lý.',
+                ], 422);
+            }
+
+            // Hoàn lại lượt sử dụng voucher
+            if ($booking->voucher_id !== null) {
+
+                $voucher = Voucher::lockForUpdate()
+                    ->find($booking->voucher_id);
+
+                if ($voucher && $voucher->used_count > 0) {
+                    $voucher->decrement('used_count');
+                }
+            }
+
+            // Hủy lịch
             $booking->update([
-                'status' => 'cancelled'
+                'status' => 'cancelled',
+                'expires_at' => null,
             ]);
 
             return response()->json([
                 'message' => 'Hủy lịch thành công.',
-                'booking' => $booking
+                'booking' => $booking->fresh(),
             ]);
-        });
+
+        }, 3);
     }
 }

@@ -28,6 +28,14 @@ class StylistSeeder extends Seeder
             }
         }
 
-        DB::table('stylists')->insert($rows);
+     foreach ($rows as $row) {
+    DB::table('stylists')
+        ->where('salon_id', $row['salon_id'])
+        ->where('name', $row['name'])
+        ->update([
+            'available_hours' => $row['available_hours'],
+            'updated_at' => $now,
+        ]);
+}
     }
 }
