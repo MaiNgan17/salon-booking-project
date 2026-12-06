@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Models;
@@ -23,7 +24,6 @@ class Booking extends Model
         'total_price',
         'customer_note',
         'status',
-        'expires_at',
     ];
 
     protected function casts(): array
@@ -31,7 +31,6 @@ class Booking extends Model
         return [
             'booking_date' => 'date:Y-m-d',
             'total_price' => 'decimal:2',
-            'expires_at' => 'datetime',
         ];
     }
 
