@@ -56,3 +56,56 @@
     window.location.assign('products.html?' + params.toString() + '#salon-grid');
   }, true);
 })();
+
+/* Header cho tài khoản Admin.
+ * auth.js chỉ nhận customer/salon_owner nên khi Admin bấm logo/"Trang chủ"
+ * từ trang quản trị, header bị hiển thị như chưa đăng nhập.
+ * Khối này chỉ bổ sung hiển thị cho Admin, không đổi logic đăng nhập của auth.js. */
+(function () {
+  'use strict';
+  const holder = document.getElementById('auth-action-container');
+  if (!holder) return;
+
+  function adminSession() {
+    try {
+      const user = JSON.parse(localStorage.getItem('currentUser'));
+      return user && user.role === 'admin' && user.status !== 'locked' ? user : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function sync() {
+    const admin = adminSession();
+    if (!admin || holder.querySelector('.sb-admin-actions')) return;
+
+    const row = document.createElement('div');
+    row.className = 'auth-header-actions sb-admin-actions';
+
+    const name = document.createElement('span');
+    name.className = 'auth-user-name';
+    name.textContent = admin.name || admin.fullName || 'Administrator';
+
+    const link = document.createElement('a');
+    link.href = 'admin-dashboard.html';
+    link.className = 'auth-owner-link';
+    link.textContent = 'Trang quản trị';
+
+    const logout = document.createElement('button');
+    logout.type = 'button';
+    logout.className = 'auth-logout';
+    logout.textContent = 'Đăng xuất';
+    logout.addEventListener('click', function () {
+      localStorage.removeItem('currentUser');
+      window.dispatchEvent(new Event('salonbook:auth-changed'));
+      window.location.reload();
+    });
+
+    row.append(name, link, logout);
+    holder.replaceChildren(row);
+  }
+
+  new MutationObserver(sync).observe(holder, { childList: true });
+  window.addEventListener('salonbook:auth-changed', sync);
+  sync();
+})();

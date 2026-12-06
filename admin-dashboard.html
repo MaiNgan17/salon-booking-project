@@ -53,172 +53,165 @@
         Đang kiểm tra quyền truy cập SalonBook...
     </div>
 
-    <!-- SIDEBAR -->
+    <!-- HEADER + MENU NGANG (giống trang Chủ Salon) -->
 
-    <aside class="sidebar" id="sidebar">
+    <header class="app-header">
 
-        <a class="brand" id="adminLogo" href="./admin-dashboard.html" aria-label="SalonBook - Tổng quan quản trị">
-            ✂ SALON<span>BOOK</span>
+        <div class="header-main">
 
-            <small>
-                YOUR BEAUTY, YOUR TIME
-            </small>
-        </a>
+            <div class="header-left" id="sidebar">
 
-        <p class="nav-label">
-            QUẢN TRỊ HỆ THỐNG
-        </p>
+                <a class="brand"
+                   id="brandLink"
+                   href="./admin-dashboard.html"
+                   title="Về Tổng quan"
+                   aria-label="SalonBook - Tổng quan quản trị">
 
-        <nav id="nav">
+                    <img src="images/salonbook-mark-white.png"
+                         alt="SalonBook"
+                         width="28"
+                         height="34">
 
-            <button type="button"
-                    data-tab="overview"
-                    class="selected">
+                    <span>SALONBOOK</span>
 
-                ▦ <span>Tổng quan</span>
+                </a>
 
-            </button>
+                <nav class="top-nav"
+                     id="nav"
+                     aria-label="Điều hướng quản trị hệ thống">
 
-            <button type="button"
-                    data-tab="users">
+                    <button type="button"
+                            class="nav-btn"
+                            data-tab="overview">
+                        Tổng quan
+                    </button>
 
-                ♙ <span>Quản lý tài khoản</span>
+                    <button type="button"
+                            class="nav-btn"
+                            data-tab="users">
+                        Tài khoản
+                    </button>
 
-            </button>
+                    <button type="button"
+                            class="nav-btn"
+                            data-tab="salons">
+                        Salon
+                    </button>
 
-            <button type="button"
-                    data-tab="salons">
+                    <button type="button"
+                            class="nav-btn"
+                            data-tab="blogs">
+                        Blog
+                    </button>
 
-                ⌂ <span>Quản lý Salon</span>
+                    <button type="button"
+                            class="nav-btn"
+                            data-tab="reviews">
+                        Kiểm duyệt đánh giá
+                    </button>
 
-            </button>
+                    <button type="button"
+                            class="nav-btn"
+                            data-tab="revenue">
+                        Doanh thu
+                    </button>
 
-            <button type="button"
-                    data-tab="blogs">
+                </nav>
 
-                ▤ <span>Quản lý Blog</span>
+            </div>
 
-            </button>
+            <div class="header-right">
 
-            <button type="button"
-                    data-tab="reviews">
+                <!-- Giữ lại để tương thích với admin-dashboard.js -->
+                <button type="button"
+                        id="menu"
+                        hidden
+                        aria-label="Mở menu"
+                        aria-expanded="false">
+                    ☰
+                </button>
 
-                ☆ <span>Kiểm duyệt đánh giá</span>
+                <div class="owner-chip">
+                    <span class="owner-avatar">A</span>
+                    <span id="adminName">Administrator</span>
+                </div>
 
-            </button>
+                <button type="button"
+                        class="pill-action"
+                        id="logout">
+                    Đăng xuất
+                </button>
 
-            <button type="button" data-tab="revenue">
-                ₫ <span>Quản lý doanh thu</span>
-            </button>
-        </nav>
-
-        <div class="side-bottom">
-
-            <a href="./index.html">
-                ↗ Về trang chủ
-            </a>
-
-            <button type="button" id="logout">
-                ⇥ Đăng xuất
-            </button>
+            </div>
 
         </div>
 
-    </aside>
+        <div class="sub-strip">
 
-    <!-- MAIN CONTENT -->
+            <div class="sub-strip-inner">
 
-    <main>
+                <span id="crumb">
+                    SalonBook / Quản trị hệ thống / Tổng quan
+                </span>
 
-        <!-- HEADER -->
-
-        <header>
-
-            <button type="button"
-                    id="menu"
-                    aria-label="Mở menu"
-                    aria-expanded="false">
-
-                ☰
-
-            </button>
-
-            <div class="admin-header-title">
-                <strong>SALONBOOK ADMIN</strong>
-                <small id="adminBreadcrumb">
-                    Quản trị hệ thống / Tổng quan
-                </small>
-            </div>
-
-            <button type="button"
-                    id="headerRevenue"
-                    class="outline header-revenue">
-                Doanh thu
-            </button>
-
-            <div class="profile">
-
-                <b class="avatar">A</b>
-
-                <div>
-
-                    <strong id="adminName">
-                        Administrator
-                    </strong>
-
-                    <small>
-                        Platform Admin
-                    </small>
-
-                </div>
+                <span>
+                    <strong id="todayLabel"></strong>
+                    ·
+                    <a class="home-link" href="./index.html">Trang chủ</a>
+                </span>
 
             </div>
 
-        </header>
+        </div>
 
-        <!-- WORKSPACE -->
+    </header>
 
-        <div class="workspace">
+    <!-- NỘI DUNG -->
 
-            <p class="eyebrow">
-                SALONBOOK / ADMIN
-            </p>
+    <main class="page-shell">
 
-            <h1 id="heading">
+        <div class="page-head">
+
+            <h1 class="page-title" id="heading">
                 Tổng quan hệ thống
             </h1>
 
-            <p id="subtitle" class="muted">
+            <p class="page-subtitle" id="subtitle">
                 Theo dõi và quản lý hoạt động
                 trên nền tảng SalonBook.
             </p>
 
-            <!-- Nội dung được xử lý bởi JavaScript -->
+        </div>
 
-            <section id="content"
-                     aria-live="polite">
-            </section>
+        <!-- Nội dung được xử lý bởi JavaScript -->
+
+        <section id="content"
+                 aria-live="polite">
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+
+    <footer class="site-footer">
+
+        <div class="footer-inner">
+
+            <div>
+                <strong>SALONBOOK</strong> · Quản trị hệ thống
+            </div>
+
+            <div class="footer-links">
+                <a href="./index.html">Trang chủ</a>
+                <a href="./about.html">Giới thiệu</a>
+                <a href="./blog.html">Blog</a>
+            </div>
+
+            <div>© 2026 SalonBook · Dành cho Admin sàn</div>
 
         </div>
 
-        <!-- FOOTER -->
-
-        <footer class="admin-footer">
-
-            <div>
-                <strong>SALONBOOK</strong>
-                <small>Your beauty, your time</small>
-            </div>
-
-            <span>
-                © 2026 SalonBook · Quản trị hệ thống
-            </span>
-
-            <a href="./index.html">Về website ↗</a>
-
-        </footer>
-
-    </main>
+    </footer>
 
     <!-- MODAL -->
 
@@ -277,8 +270,8 @@
     <script>
 
         // Ẩn nội dung quản trị trước khi xác thực
-        document.querySelector("main").style.visibility = "hidden";
-        document.getElementById("sidebar").style.visibility = "hidden";
+        document.querySelectorAll(".app-header, main, .site-footer")
+            .forEach(el => { el.style.visibility = "hidden"; });
 
         document.addEventListener("DOMContentLoaded", function () {
 
@@ -337,11 +330,8 @@
             document.getElementById("loadingMessage")
                 .hidden = true;
 
-            document.querySelector("main")
-                .style.visibility = "visible";
-
-            document.getElementById("sidebar")
-                .style.visibility = "visible";
+            document.querySelectorAll(".app-header, main, .site-footer")
+                .forEach(el => { el.style.visibility = "visible"; });
 
         });
 

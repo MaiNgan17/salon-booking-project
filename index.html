@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -18,7 +17,7 @@
 <body>
   <a class="skip-link" href="#main-content">Chuyển đến nội dung chính</a>
 
-  <!-- HEADER DÙNG CHUNG (Giữ nguyên giỏ hàng cũ, sắp xếp lại vị trí) -->
+  <!-- HEADER DÙNG CHUNG -->
   <header class="site-header">
     <div class="container nav-shell">
         <a class="brand" href="index.html" aria-label="SalonBook - Trang chủ">
@@ -34,21 +33,19 @@
             <a href="blog.html">Blog</a>
             <a href="tuvan.html">Tư vấn</a>
             <a href="about.html">Giới thiệu</a>
-           
         </nav>
 
         <div class="nav-actions">
             <!-- 1. Ô tìm kiếm nhanh -->
             <div class="header-search-box">
-    <!-- Icon kính lúp nằm chung trong khung -->
-    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="11" cy="11" r="8"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-    </svg>
-    <input type="text" placeholder="Tìm kiếm salon,..." id="header-quick-search">
-</div>
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" placeholder="Tìm kiếm salon,..." id="header-quick-search">
+            </div>
 
-            <!-- 3. Nút Đăng ký / Đăng nhập nằm cuối -->
+            <!-- 2. Cụm tài khoản / Quản lý salon / Đăng xuất (đồng bộ qua header-unified.js) -->
             <div id="auth-action-container">
                 <a class="btn btn-yellow btn-top" href="auth.html">
                     Đăng ký / Đăng nhập
@@ -104,7 +101,7 @@
         </div>
       </div>
 
-  <!-- THANH TÌM KIẾM SALON -->
+      <!-- THANH TÌM KIẾM SALON -->
       <form class="booking-bar" id="booking" aria-label="Tìm salon theo khu vực và dịch vụ">
         <label>
           <span class="field-icon" aria-hidden="true">⌖</span>
@@ -321,7 +318,7 @@
       </div>
     </section>
 
-    <!-- MỤC: ƯU ĐÃI & DỊCH VỤ THỊNH HÀNH (Render động từ products.js) -->
+    <!-- MỤC: ƯU ĐÃI & DỊCH VỤ THỊNH HÀNH -->
     <section class="salon-discovery container" id="trending-services">
       <div class="section-head">
         <div>
@@ -422,15 +419,14 @@
       <p>© 2026 SALONBOOK. Tất cả quyền lợi được bảo lưu.</p>
     </div>
   </footer>
-<!-- BÓNG CHAT HỖ TRỢ NHANH (CHỈ HIỆN Ở TRANG CHỦ) -->
+
+  <!-- BÓNG CHAT HỖ TRỢ NHANH (CHỈ HIỆN Ở TRANG CHỦ) -->
   <div id="sb-faq-bubble" class="sb-faq-wrap" hidden>
-    <!-- Dòng gợi ý hiện ra cùng nhịp rung -->
     <div id="sb-faq-popup" class="sb-faq-popup" role="status">
       <span>Cần hỗ trợ nhanh?</span>
       <button type="button" id="sb-faq-popup-close" class="sb-faq-popup-close" aria-label="Ẩn gợi ý">×</button>
     </div>
 
-    <!-- Hộp thoại chat -->
     <div id="sb-faq-box" class="sb-faq-box" hidden aria-label="Hỗ trợ nhanh SalonBook">
       <div class="sb-faq-head">
         <div>
@@ -461,7 +457,6 @@
       </form>
     </div>
 
-    <!-- Nút icon tin nhắn nổi (bong bóng có đuôi + 3 chấm, có rung) -->
     <button type="button" id="sb-faq-toggle" class="sb-faq-btn" aria-expanded="false" aria-label="Mở hỗ trợ nhanh">
       <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3.5C6.75 3.5 2.5 7.2 2.5 11.75c0 2.08.88 3.98 2.33 5.43L3.6 20.6c-.12.38.24.73.61.6l3.78-1.35c1.24.42 2.6.65 4.01.65 5.25 0 9.5-3.7 9.5-8.25S17.25 3.5 12 3.5z" fill="#ffffff"/>
@@ -471,27 +466,15 @@
       </svg>
     </button>
   </div>
-  <!-- ==========================================
-       SALONBOOK - KẾT NỐI AUTH
-       Đăng ký / Đăng nhập / Đăng xuất
-       ========================================== -->
 
-  <!-- 1. Xử lý tài khoản người dùng -->
   <script src="js/auth.js"></script>
   <script src="js/header-unified.js"></script>
-
-  <!-- 2. Menu, Footer, trạng thái Header -->
   <script src="js/common.js"></script>
-
-<!-- 3. Dữ liệu danh sách salon -->
   <script src="js/products.js"></script>
   <script src="js/homepage-search.js"></script>
-
-  <!-- 4. Chức năng giỏ dịch vụ -->
   <script src="js/cart.js"></script>
-  
-<script src="js/faq-bubble.js"></script>
-  <!-- Script đồng bộ lịch sử tìm kiếm (tối đa 3 salon) & ưu đãi thịnh hành -->
+  <script src="js/faq-bubble.js"></script>
+
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       if (typeof products === "undefined") return;
@@ -537,7 +520,6 @@
         `).join("");
       }
 
-      // 1. Bấm Tìm salon ở form trang chủ -> lưu tối đa 3 salon vào lịch sử chung
       if (bookingForm) {
         bookingForm.addEventListener("submit", function () {
           const areaVal = areaSelect ? areaSelect.value.trim().toLowerCase() : "";
@@ -560,7 +542,6 @@
         });
       }
 
-      // 2. Bấm Xóa lịch sử -> xóa sạch qua SalonBookHistory
       if (clearBtn) {
         clearBtn.addEventListener("click", function () {
           if (window.SalonBookHistory) {
@@ -569,15 +550,10 @@
         });
       }
 
-      // 3. Nghe tín hiệu cập nhật từ thanh header hoặc trang đặt lịch
       window.addEventListener("salonbook:history-updated", renderHistory);
-
-      // Vẽ lần đầu khi mở trang
       renderHistory();
 
-      // 4. RENDER MỤC "ƯU ĐÃI & DỊCH VỤ THỊNH HÀNH"
       const trendingGrid = document.getElementById("trending-grid");
-
       if (trendingGrid) {
         const trendingItems = [
           {

@@ -204,10 +204,11 @@
             display: inline-flex;
             align-items: center;
             gap: 7px;
-            padding: 3px 9px 3px 4px;
+            padding: 3px 10px 3px 4px;
             border-radius: 999px;
             background: rgba(0, 0, 0, 0.16);
             font-size: 12px;
+            font-weight: 600;
         }
 
         .owner-avatar {
@@ -240,20 +241,16 @@
             color: var(--muted);
         }
 
-        .salon-switcher {
+        .salon-badge-active {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-        }
-
-        .salon-switcher select {
-            padding: 4px 10px;
-            font-size: 12.5px;
+            gap: 6px;
             font-weight: 700;
             color: var(--primary);
             background: var(--primary-soft);
-            border-color: #b8dcd2;
-            border-radius: 7px;
+            border: 1px solid #b8dcd2;
+            padding: 3px 10px;
+            border-radius: 999px;
         }
 
         .home-link {
@@ -283,12 +280,6 @@
             font-size: 21px;
             font-weight: 800;
             color: var(--text);
-        }
-
-        .page-subtitle {
-            margin: 2px 0 0;
-            font-size: 13px;
-            color: var(--muted);
         }
 
         /* KPI & TỔNG QUAN */
@@ -436,7 +427,8 @@
 
         .mode-tabs {
             display: inline-flex;
-            gap: 4px;
+            flex-wrap: wrap;
+            gap: 3px;
             background: var(--bg);
             padding: 3px;
             border-radius: 8px;
@@ -447,9 +439,9 @@
             border: none;
             background: transparent;
             color: var(--muted);
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 700;
-            padding: 4px 10px;
+            padding: 4px 8px;
             border-radius: 6px;
         }
 
@@ -461,9 +453,9 @@
         .bar-chart {
             display: flex;
             align-items: flex-end;
-            gap: 8px;
+            gap: 6px;
             height: 145px;
-            padding: 10px 6px 4px;
+            padding: 10px 4px 4px;
             border-bottom: 1px solid var(--border);
         }
 
@@ -487,7 +479,7 @@
 
         .bar-fill {
             width: 100%;
-            max-width: 26px;
+            max-width: 24px;
             min-height: 4px;
             border-radius: 5px 5px 2px 2px;
             background: var(--primary);
@@ -499,14 +491,14 @@
 
         .bar-axis {
             display: flex;
-            gap: 8px;
-            padding: 5px 6px 0;
+            gap: 6px;
+            padding: 5px 4px 0;
         }
 
         .bar-axis span {
             flex: 1;
             text-align: center;
-            font-size: 10.5px;
+            font-size: 10px;
             color: var(--muted);
             overflow: hidden;
             text-overflow: ellipsis;
@@ -672,6 +664,56 @@
 
         .full-width { grid-column: 1 / -1; }
 
+        /* GALLERY UPLOAD ẢNH SALON */
+        .upload-box {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .upload-drop {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 12px;
+            border: 1.5px dashed #b8dcd2;
+            border-radius: 10px;
+            background: #f8fcfa;
+        }
+
+        .salon-gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .salon-photo-item {
+            position: relative;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .salon-photo-item img {
+            width: 100%;
+            height: 92px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .salon-photo-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 6px;
+            font-size: 11px;
+            background: #f8faf9;
+        }
+
         .empty {
             text-align: center;
             color: var(--muted);
@@ -720,7 +762,7 @@
         .site-footer {
             background: #fff;
             border-top: 1px solid var(--border);
-            padding: 12px 20px;
+            padding: 13px 20px;
             font-size: 12.5px;
             color: var(--muted);
         }
@@ -759,7 +801,7 @@
             <p>Vui lòng đăng nhập tài khoản có quyền <strong>salon_owner</strong> để quản lý salon.</p>
             <div class="auth-wall-actions">
                 <a class="btn btn-primary" href="./auth.html">Đến trang đăng nhập</a>
-                <button class="btn btn-yellow" type="button" id="demo-owner-login">Vào nhanh tài khoản Chủ Salon (Demo)</button>
+                <button class="btn btn-yellow" type="button" id="demo-owner-login">Đăng nhập Chủ Salon</button>
                 <a class="btn btn-outline" href="./index.html">Trang chủ</a>
             </div>
         </div>
@@ -787,7 +829,7 @@
 
                 <div class="header-right">
                     <div class="owner-chip">
-                        <span class="owner-avatar" id="owner-avatar-badge">S</span>
+                        <span class="owner-avatar" id="owner-avatar-badge">C</span>
                         <span id="owner-name">Chủ Salon</span>
                     </div>
                     <button class="pill-action" id="logout" type="button">Đăng xuất</button>
@@ -796,9 +838,8 @@
 
             <div class="sub-strip">
                 <div class="sub-strip-inner">
-                    <div class="salon-switcher">
-                        <label for="salon-select"><strong>Salon:</strong></label>
-                        <select id="salon-select" aria-label="Chọn salon quản lý"></select>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span class="salon-badge-active" id="active-salon-label">JUNO HAIR STUDIO</span>
                         <span>· <strong id="strip-today"></strong></span>
                     </div>
                     <a class="home-link" href="./index.html" id="header-logo-link">Trang chủ</a>
@@ -809,7 +850,6 @@
         <main class="page-shell">
             <div class="page-head">
                 <h1 class="page-title" id="page-title">Tổng quan</h1>
-                <p class="page-subtitle" id="page-subtitle">Theo dõi hoạt động, doanh thu, voucher và lịch hẹn của Salon.</p>
             </div>
 
             <section id="content"></section>
@@ -818,7 +858,7 @@
         <footer class="site-footer">
             <div class="footer-inner">
                 <div><strong>SALONBOOK</strong> · Quản lý Salon</div>
-                <div>PayOS (tính khi <code>paid</code>) · Tiền mặt (tính khi <code>completed</code>) · Giữ slot 30 phút</div>
+                <div>© 2026 SalonBook · Bản quyền thuộc về SalonBook</div>
             </div>
         </footer>
     </div>
@@ -860,10 +900,10 @@
 
             $("demo-owner-login").onclick = () => {
                 localStorage.setItem("currentUser", JSON.stringify({
-                    userId: "owner_demo_1",
-                    id: "owner_demo_1",
-                    fullName: "Chủ Salon Demo",
-                    email: "owner1@salonbook.test",
+                    userId: "owner_juno",
+                    id: "owner_juno",
+                    fullName: "Chủ Salon",
+                    email: "juno@salonbook.vn",
                     role: "salon_owner",
                     status: "active"
                 }));
@@ -882,12 +922,11 @@
                 return;
             }
 
-            const ownerId = currentUser.userId || currentUser.id || "owner_demo_1";
+            const ownerId = currentUser.userId || currentUser.id || "owner_juno";
             $("app-shell").hidden = false;
 
-            const displayName = currentUser.fullName || currentUser.name || "Chủ Salon";
-            $("owner-name").textContent = displayName;
-            $("owner-avatar-badge").textContent = displayName.trim().charAt(0).toUpperCase() || "S";
+            $("owner-name").textContent = "Chủ Salon";
+            $("owner-avatar-badge").textContent = "C";
 
             ["sidebar-logo-link", "header-logo-link"].forEach(id => {
                 const el = $(id);
@@ -899,40 +938,21 @@
                 }
             });
 
-            const allSalons = (typeof products !== "undefined" && Array.isArray(products) && products.length)
-                ? products.map(p => ({
-                    salonId: Number(p.id),
-                    name: p.name || `Salon #${p.id}`,
-                    address: p.address || "",
-                    opening: p.openingHours?.open || "09:00",
-                    closing: p.openingHours?.close || "20:00",
-                    description: p.description || "",
-                    servicesList: Array.isArray(p.servicesList) ? p.servicesList : [],
-                    stylists: Array.isArray(p.stylists) ? p.stylists : []
-                }))
+            const rawProducts = (typeof products !== "undefined" && Array.isArray(products) && products.length)
+                ? products
                 : [{
-                    salonId: 1,
-                    name: "The Hair Space",
-                    address: "34 Phó Đức Chính, Quận 1, TP.HCM",
-                    opening: "09:00",
-                    closing: "20:00",
-                    description: "Salon tóc tại Quận 1.",
+                    id: 1,
+                    name: "JUNO HAIR STUDIO",
+                    address: "118 Lê Thị Riêng, Quận 1, TP.HCM",
+                    openingHours: { open: "09:00", close: "20:30" },
+                    description: "Studio tóc chuyên tạo kiểu, nhuộm màu thời trang và phục hồi chuyên sâu.",
                     servicesList: [],
                     stylists: []
                 }];
 
-            const ACTIVE_SALON_KEY = `salonbook.owner.${ownerId}.activeSalonId`;
+            const junoMatch = rawProducts.find(p => /juno/i.test(String(p.name || ""))) || rawProducts[0];
+            const activeSalonId = Number(junoMatch.id) || 1;
             const SHARED_VOUCHERS_KEY = "salonbook.vouchers.v1";
-
-            let activeSalonId = Number(localStorage.getItem(ACTIVE_SALON_KEY)) || allSalons[0].salonId;
-            if (!allSalons.some(s => s.salonId === activeSalonId)) {
-                activeSalonId = allSalons[0].salonId;
-            }
-
-            const salonSelect = $("salon-select");
-            salonSelect.innerHTML = allSalons
-                .map(s => `<option value="${s.salonId}" ${s.salonId === activeSalonId ? "selected" : ""}>${esc(s.name)} (ID: ${s.salonId})</option>`)
-                .join("");
 
             const today = (offset = 0) => {
                 const d = new Date();
@@ -992,29 +1012,29 @@
             function makeDefaultVouchers(sId) {
                 return [
                     {
-                        id: `VC-${sId}-10`,
+                        id: `VC-${sId}-JUNO15`,
                         salon_id: sId,
-                        code: "SALON10",
+                        code: "JUNO15",
                         discount_type: "percent",
-                        discount_value: 10,
-                        min_order_value: 150000,
-                        usage_limit: 50,
-                        used_count: 1,
-                        start_date: today(-5),
+                        discount_value: 15,
+                        min_order_value: 200000,
+                        usage_limit: 60,
+                        used_count: 8,
+                        start_date: today(-10),
                         end_date: today(30),
                         status: "active"
                     },
                     {
                         id: `VC-${sId}-50K`,
                         salon_id: sId,
-                        code: "GIAM50K",
+                        code: "JUNO50K",
                         discount_type: "fixed",
                         discount_value: 50000,
-                        min_order_value: 300000,
-                        usage_limit: 30,
-                        used_count: 0,
-                        start_date: today(-2),
-                        end_date: today(20),
+                        min_order_value: 350000,
+                        usage_limit: 40,
+                        used_count: 5,
+                        start_date: today(-5),
+                        end_date: today(25),
                         status: "active"
                     }
                 ];
@@ -1079,87 +1099,96 @@
                 };
             }
 
-            function loadSalonState(sId) {
-                const baseSalon = allSalons.find(s => s.salonId === Number(sId)) || allSalons[0];
-                const idNum = baseSalon.salonId;
+            function buildRichAppointments(sId, svcList, styList) {
+                const s0 = svcList[0] || { id: "sv_1", name: "Cắt & tạo kiểu", price: 280000 };
+                const s1 = svcList[1] || s0;
+                const s2 = svcList[2] || s0;
+                const st0 = styList[0]?.id || "st_1";
+                const st1 = styList[1]?.id || st0;
+                const yr = new Date().getFullYear();
+
+                const rows = [
+                    { id: "BK-JN-101", customer: "Nguyễn Minh Anh", svc: s0, st: st0, date: today(0), time: "09:30", disc: 42000, code: "JUNO15", method: "payos", paySt: "paid", status: "confirmed" },
+                    { id: "BK-JN-102", customer: "Trần Thị Liễu", svc: s1, st: st1, date: today(0), time: "11:00", disc: 0, code: "", method: "cash", paySt: "unpaid", status: "completed" },
+                    { id: "BK-JN-103", customer: "Phạm Khánh Vy", svc: s2, st: st0, date: today(0), time: "14:30", disc: 50000, code: "JUNO50K", method: "payos", paySt: "paid", status: "completed" },
+                    { id: "BK-JN-104", customer: "Lê Hoàng Nam", svc: s0, st: st1, date: today(0), time: "16:00", disc: 0, code: "", method: "payos", paySt: "pending", status: "pending", holdMin: 24 },
+                    { id: "BK-JN-105", customer: "Đỗ Thùy Trang", svc: s1, st: st0, date: today(-1), time: "10:30", disc: 0, code: "", method: "cash", paySt: "unpaid", status: "completed" },
+                    { id: "BK-JN-106", customer: "Võ Gia Huy", svc: s2, st: st1, date: today(-2), time: "15:00", disc: 0, code: "", method: "payos", paySt: "paid", status: "completed" },
+                    { id: "BK-JN-107", customer: "Bùi Ngọc Mai", svc: s1, st: st0, date: today(-3), time: "17:30", disc: 0, code: "", method: "cash", paySt: "unpaid", status: "completed" },
+                    { id: "BK-JN-108", customer: "Phan Quốc Bảo", svc: s0, st: st1, date: today(1), time: "10:00", disc: 0, code: "", method: "payos", paySt: "pending", status: "confirmed" },
+                    { id: "BK-JN-109", customer: "Hoàng Yến Nhi", svc: s2, st: st0, date: today(2), time: "13:30", disc: 0, code: "", method: "cash", paySt: "unpaid", status: "pending" },
+                    { id: "BK-JN-110", customer: "Đặng Minh Khôi", svc: s0, st: st1, date: `${yr}-01-18`, time: "11:00", disc: 0, code: "", method: "payos", paySt: "paid", status: "completed" },
+                    { id: "BK-JN-111", customer: "Trịnh Lan Anh", svc: s1, st: st0, date: `${yr}-02-14`, time: "14:00", disc: 0, code: "", method: "cash", paySt: "unpaid", status: "completed" },
+                    { id: "BK-JN-112", customer: "Ngô Hải Đăng", svc: s2, st: st1, date: `${yr}-03-22`, time: "16:30", disc: 0, code: "", method: "payos", paySt: "paid", status: "completed" },
+                    { id: "BK-JN-113", customer: "Lý Mỹ Duyên", svc: s1, st: st0, date: `${yr}-04-12`, time: "10:00", disc: 0, code: "", method: "cash", paySt: "unpaid", status: "completed" },
+                    { id: "BK-JN-114", customer: "Tô Nhật Minh", svc: s2, st: st1, date: `${yr}-05-19`, time: "15:00", disc: 0, code: "", method: "payos", paySt: "paid", status: "completed" },
+                    { id: "BK-JN-115", customer: "Vũ Thanh Hằng", svc: s1, st: st0, date: `${yr}-06-25`, time: "17:00", disc: 0, code: "", method: "cash", paySt: "unpaid", status: "completed" },
+                    { id: "BK-JN-116", customer: "Đinh Tuấn Kiệt", svc: s0, st: st1, date: `${yr}-07-08`, time: "09:30", disc: 0, code: "", method: "payos", paySt: "paid", status: "completed" },
+                    { id: "BK-JN-117", customer: "Mai Phương Thảo", svc: s2, st: st0, date: `${yr}-08-16`, time: "14:30", disc: 0, code: "", method: "cash", paySt: "unpaid", status: "completed" },
+                    { id: "BK-JN-118", customer: "Hồ Đức Anh", svc: s1, st: st1, date: `${yr}-09-21`, time: "13:00", disc: 0, code: "", method: "payos", paySt: "paid", status: "completed" },
+                    { id: "BK-JN-119", customer: "Châu Bảo Trâm", svc: s2, st: st0, date: `${yr}-10-11`, time: "18:00", disc: 0, code: "", method: "cash", paySt: "unpaid", status: "completed" },
+                    { id: "BK-JN-120", customer: "Kiều Thiên Ân", svc: s1, st: st1, date: `${yr}-11-27`, time: "11:30", disc: 0, code: "", method: "payos", paySt: "paid", status: "completed" },
+                    { id: "BK-JN-121", customer: "Lưu Gia Bảo", svc: s2, st: st0, date: `${yr - 1}-06-15`, time: "14:00", disc: 0, code: "", method: "payos", paySt: "paid", status: "completed" },
+                    { id: "BK-JN-122", customer: "Hà Thu Thủy", svc: s1, st: st1, date: `${yr - 1}-11-20`, time: "16:00", disc: 0, code: "", method: "cash", paySt: "unpaid", status: "completed" }
+                ];
+
+                return rows.map(r => {
+                    const sub = Number(r.svc.price || 280000);
+                    const total = Math.max(0, sub - Number(r.disc || 0));
+                    return {
+                        bookingId: r.id,
+                        salonId: sId,
+                        stylistId: r.st,
+                        serviceId: r.svc.id,
+                        customer: r.customer,
+                        service: r.svc.name,
+                        date: r.date,
+                        time: r.time,
+                        subtotal: sub,
+                        discount_amount: Number(r.disc || 0),
+                        total,
+                        voucher_code: r.code,
+                        payment_method: r.method,
+                        payment_status: r.paySt,
+                        expires_at: r.holdMin ? new Date(Date.now() + r.holdMin * 60000).toISOString() : null,
+                        status: r.status
+                    };
+                });
+            }
+
+            function loadSalonState() {
+                const idNum = activeSalonId;
+                const svcList = Array.isArray(junoMatch.servicesList) ? junoMatch.servicesList : [];
+                const styList = Array.isArray(junoMatch.stylists) ? junoMatch.stylists : [];
                 const sourceModels = (typeof hairModels !== "undefined" && Array.isArray(hairModels))
                     ? hairModels.filter(item => Number(item.salonId) === idNum) : [];
+
+                const defaultPhotos = [
+                    "images/salon-juno-1.jpg",
+                    "images/salon-juno-2.jpg"
+                ];
 
                 const seed = {
                     salon: {
                         salonId: idNum,
                         ownerId,
-                        name: baseSalon.name,
-                        address: baseSalon.address,
-                        phone: "0900000000",
-                        opening: baseSalon.opening,
-                        closing: baseSalon.closing,
-                        description: baseSalon.description
+                        name: junoMatch.name || "JUNO HAIR STUDIO",
+                        address: junoMatch.address || "118 Lê Thị Riêng, Quận 1, TP.HCM",
+                        phone: "0908112233",
+                        opening: junoMatch.openingHours?.open || "09:00",
+                        closing: junoMatch.openingHours?.close || "20:30",
+                        description: junoMatch.description || "Studio tóc chuyên tạo kiểu, nhuộm màu thời trang và phục hồi chuyên sâu.",
+                        photos: defaultPhotos
                     },
-                    appointments: [
-                        {
-                            bookingId: `BK-${idNum}-001`,
-                            salonId: idNum,
-                            stylistId: baseSalon.stylists[0]?.id || "st_1",
-                            serviceId: baseSalon.servicesList[0]?.id || "sv_1",
-                            customer: "Nguyễn Minh Anh",
-                            service: baseSalon.servicesList[0]?.name || "Cắt & tạo kiểu",
-                            date: today(0),
-                            time: "10:00",
-                            subtotal: baseSalon.servicesList[0]?.price || 250000,
-                            discount_amount: 25000,
-                            total: Math.max(0, (baseSalon.servicesList[0]?.price || 250000) - 25000),
-                            voucher_code: "SALON10",
-                            payment_method: "payos",
-                            payment_status: "paid",
-                            expires_at: null,
-                            status: "confirmed"
-                        },
-                        {
-                            bookingId: `BK-${idNum}-002`,
-                            salonId: idNum,
-                            stylistId: baseSalon.stylists[1]?.id || baseSalon.stylists[0]?.id || "st_1",
-                            serviceId: baseSalon.servicesList[1]?.id || baseSalon.servicesList[0]?.id || "sv_1",
-                            customer: "Trần Thị Liễu",
-                            service: baseSalon.servicesList[1]?.name || baseSalon.servicesList[0]?.name || "Chăm sóc tóc",
-                            date: today(0),
-                            time: "14:00",
-                            subtotal: baseSalon.servicesList[1]?.price || 450000,
-                            discount_amount: 0,
-                            total: baseSalon.servicesList[1]?.price || 450000,
-                            voucher_code: "",
-                            payment_method: "cash",
-                            payment_status: "unpaid",
-                            expires_at: null,
-                            status: "completed"
-                        },
-                        {
-                            bookingId: `BK-${idNum}-003`,
-                            salonId: idNum,
-                            stylistId: baseSalon.stylists[0]?.id || "st_1",
-                            serviceId: baseSalon.servicesList[0]?.id || "sv_1",
-                            customer: "Lê Hoàng Nam",
-                            service: baseSalon.servicesList[0]?.name || "Cắt & tạo kiểu",
-                            date: today(1),
-                            time: "11:00",
-                            subtotal: baseSalon.servicesList[0]?.price || 250000,
-                            discount_amount: 0,
-                            total: baseSalon.servicesList[0]?.price || 250000,
-                            voucher_code: "",
-                            payment_method: "payos",
-                            payment_status: "pending",
-                            expires_at: new Date(Date.now() + 25 * 60 * 1000).toISOString(),
-                            status: "pending"
-                        }
-                    ],
-                    services: baseSalon.servicesList.map(item => ({
+                    appointments: buildRichAppointments(idNum, svcList, styList),
+                    services: svcList.map(item => ({
                         serviceId: item.id,
                         salonId: idNum,
                         name: item.name,
                         price: item.price,
                         duration: item.duration
                     })),
-                    stylists: baseSalon.stylists.map(item => ({
+                    stylists: styList.map(item => ({
                         stylistId: item.id,
                         salonId: idNum,
                         name: item.name,
@@ -1188,18 +1217,12 @@
                 } catch {
                     loaded = null;
                 }
-                if (!loaded && idNum === 1) {
-                    try {
-                        loaded = JSON.parse(localStorage.getItem("salonbook.owner." + ownerId));
-                    } catch {
-                        loaded = null;
-                    }
-                }
 
                 data = (loaded && typeof loaded === "object") ? { ...seed, ...loaded } : seed;
                 data.salon = { ...seed.salon, ...(loaded?.salon || {}), salonId: idNum, ownerId };
+                if (!Array.isArray(data.salon.photos)) data.salon.photos = defaultPhotos;
                 for (const k of ["appointments", "services", "stylists", "vouchers", "hair_models", "hair_model_applications"]) {
-                    if (!Array.isArray(data[k])) data[k] = seed[k];
+                    if (!Array.isArray(data[k]) || !data[k].length) data[k] = seed[k];
                 }
                 data.stylists.forEach(st => {
                     st.salonId = idNum;
@@ -1207,6 +1230,7 @@
                     if (!st.availabilityByDate || typeof st.availabilityByDate !== "object") st.availabilityByDate = {};
                 });
 
+                $("active-salon-label").textContent = data.salon.name;
                 syncVouchersStorage(data.vouchers, idNum);
                 syncAppointmentsStorage(idNum);
             }
@@ -1265,9 +1289,7 @@
                     syncVouchersStorage(data.vouchers, activeSalonId);
                     localStorage.setItem(bookingsKeyForSalon(activeSalonId), JSON.stringify(data.appointments));
                     localStorage.setItem(ownerKeyForSalon(activeSalonId), JSON.stringify(data));
-                    if (activeSalonId === 1) {
-                        localStorage.setItem("salonbook.owner." + ownerId, JSON.stringify(data));
-                    }
+                    $("active-salon-label").textContent = data.salon.name;
                     render();
                     notify("Đã lưu thay đổi.");
                     return true;
@@ -1292,11 +1314,11 @@
             };
 
             const paymentStatusLabels = {
-                pending: "pending (Chờ thanh toán)",
-                unpaid: "unpaid (Chưa thanh toán)",
-                paid: "paid (Đã thanh toán)",
-                cancelled: "cancelled (Đã hủy)",
-                expired: "expired (Hết hạn giữ slot)"
+                pending: "pending",
+                unpaid: "unpaid",
+                paid: "paid",
+                cancelled: "cancelled",
+                expired: "expired"
             };
 
             function statusBadge(status, customMap) {
@@ -1306,19 +1328,19 @@
 
             function formatHoldInfo(item) {
                 if (item.payment_method !== "payos" || !item.expires_at) {
-                    return `<span style="color:var(--muted);font-size:12px;">Không áp dụng</span>`;
+                    return `<span style="color:var(--muted);font-size:12px;">—</span>`;
                 }
                 const expMs = new Date(item.expires_at).getTime();
                 if (Number.isNaN(expMs)) return `<span style="color:var(--muted);font-size:12px;">—</span>`;
                 const diffMin = Math.ceil((expMs - Date.now()) / 60000);
                 const expStr = new Date(expMs).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
                 if (item.payment_status === "paid") {
-                    return `<span style="color:#166534;font-size:12px;font-weight:700;">Đã thanh toán (hạn ${expStr})</span>`;
+                    return `<span style="color:#166534;font-size:12px;font-weight:700;">Đã thanh toán (${expStr})</span>`;
                 }
                 if (diffMin > 0 && item.payment_status === "pending") {
-                    return `<div><strong>Hạn giữ 30p: ${expStr}</strong><span class="hold-note">Còn ~${diffMin} phút</span></div>`;
+                    return `<div><strong>${expStr}</strong><span class="hold-note">Còn ~${diffMin} phút</span></div>`;
                 }
-                return `<span class="badge expired">Hết hạn giữ 30p (${expStr})</span>`;
+                return `<span class="badge expired">Hết hạn (${expStr})</span>`;
             }
 
             function button(action, id, text, type) {
@@ -1375,6 +1397,22 @@
                         return { label: d.label, count: matching.length, revenue: matching.filter(isEligibleRevenue).reduce((s, i) => s + Number(i.total || 0), 0) };
                     });
                 }
+                if (mode === "month") {
+                    const yr = String(new Date().getFullYear());
+                    return Array.from({ length: 12 }, (_, idx) => {
+                        const mStr = String(idx + 1).padStart(2, "0");
+                        const prefix = `${yr}-${mStr}`;
+                        const matching = list.filter(i => String(i.date || "").startsWith(prefix));
+                        return { label: `T${idx + 1}`, count: matching.length, revenue: matching.filter(isEligibleRevenue).reduce((s, i) => s + Number(i.total || 0), 0) };
+                    });
+                }
+                if (mode === "year") {
+                    const nowYr = new Date().getFullYear();
+                    return [nowYr - 2, nowYr - 1, nowYr].map(y => {
+                        const matching = list.filter(i => String(i.date || "").startsWith(String(y)));
+                        return { label: String(y), count: matching.length, revenue: matching.filter(isEligibleRevenue).reduce((s, i) => s + Number(i.total || 0), 0) };
+                    });
+                }
                 return [-3, -2, -1, 0, 1, 2, 3].map(off => {
                     const iso = today(off);
                     const matching = list.filter(i => i.date === iso);
@@ -1391,6 +1429,19 @@
                 }).join("");
                 const axis = series.map(s => `<span title="${esc(s.label)}">${esc(s.label)}</span>`).join("");
                 return `<div class="bar-chart">${cols}</div><div class="bar-axis">${axis}</div>`;
+            }
+
+            function modeTabsHtml() {
+                const modes = [
+                    ["hour", "Theo giờ"],
+                    ["day", "Theo ngày"],
+                    ["weekday", "Theo thứ"],
+                    ["month", "Theo tháng"],
+                    ["year", "Theo năm"]
+                ];
+                return `<div class="mode-tabs" data-overview-mode>${
+                    modes.map(([m, label]) => `<button type="button" class="mode-tab ${overviewMode === m ? "active" : ""}" data-mode="${m}">${label}</button>`).join("")
+                }</div>`;
             }
 
             function overview() {
@@ -1424,7 +1475,6 @@
                             <div>
                                 <div class="kpi-title">Trạng thái lịch hẹn</div>
                                 <div class="kpi-main-num">${list.length} đơn</div>
-                                <div class="kpi-sub">Salon #${esc(activeSalonId)}</div>
                             </div>
                             <div class="kpi-breakdown">
                                 <div class="kpi-line"><span><i class="dot dot-green"></i>Hoàn thành</span><strong>${completedCount}</strong></div>
@@ -1437,11 +1487,10 @@
                             <div>
                                 <div class="kpi-title">Doanh thu ghi nhận</div>
                                 <div class="kpi-main-num">${money(rev.totalRevenue)}</div>
-                                <div class="kpi-sub">PayOS (paid) + Tiền mặt (completed)</div>
                             </div>
                             <div class="kpi-breakdown">
-                                <div class="kpi-line"><span>PayOS paid</span><strong>${shortMoney(rev.payosRevenue)}</strong></div>
-                                <div class="kpi-line"><span>Tiền mặt done</span><strong>${shortMoney(rev.cashRevenue)}</strong></div>
+                                <div class="kpi-line"><span>PayOS (paid)</span><strong>${shortMoney(rev.payosRevenue)}</strong></div>
+                                <div class="kpi-line"><span>Tiền mặt (done)</span><strong>${shortMoney(rev.cashRevenue)}</strong></div>
                                 <div class="kpi-line"><span>Giảm voucher</span><strong>-${shortMoney(rev.totalDiscount)}</strong></div>
                             </div>
                         </div>
@@ -1452,21 +1501,13 @@
                             <div class="charts-pair">
                                 <div class="card">
                                     <div class="card-head"><h2>Lượng lịch hẹn</h2><span class="pill-count">${list.length} lịch</span></div>
-                                    <div class="mode-tabs" data-overview-mode>
-                                        <button type="button" class="mode-tab ${overviewMode === "hour" ? "active" : ""}" data-mode="hour">Theo giờ</button>
-                                        <button type="button" class="mode-tab ${overviewMode === "day" ? "active" : ""}" data-mode="day">Theo ngày</button>
-                                        <button type="button" class="mode-tab ${overviewMode === "weekday" ? "active" : ""}" data-mode="weekday">Theo thứ</button>
-                                    </div>
+                                    ${modeTabsHtml()}
                                     ${renderBarChart(series, "count", v => `${v}`, false)}
                                 </div>
 
                                 <div class="card">
                                     <div class="card-head"><h2>Doanh thu thuần</h2><span class="pill-count">${money(rev.totalRevenue)}</span></div>
-                                    <div class="mode-tabs" data-overview-mode>
-                                        <button type="button" class="mode-tab ${overviewMode === "hour" ? "active" : ""}" data-mode="hour">Theo giờ</button>
-                                        <button type="button" class="mode-tab ${overviewMode === "day" ? "active" : ""}" data-mode="day">Theo ngày</button>
-                                        <button type="button" class="mode-tab ${overviewMode === "weekday" ? "active" : ""}" data-mode="weekday">Theo thứ</button>
-                                    </div>
+                                    ${modeTabsHtml()}
                                     ${renderBarChart(series, "revenue", shortMoney, true)}
                                 </div>
                             </div>
@@ -1513,7 +1554,7 @@
                         const voucherHtml = item.voucher_code
                             ? `<span class="voucher-tag">${esc(item.voucher_code)}</span>` +
                               (item.discount_amount > 0 ? `<div style="font-size:11.5px;color:#166534;margin-top:3px;">-${money(item.discount_amount)}</div>` : "")
-                            : `<span style="color:var(--muted);">Không dùng</span>`;
+                            : `<span style="color:var(--muted);">—</span>`;
 
                         return [
                             esc(item.bookingId),
@@ -1596,9 +1637,9 @@
 
                 $("content").innerHTML = `
                     <div class="kpi-row">
-                        <div class="kpi-card"><div><div class="kpi-title">Tổng doanh thu hợp lệ</div><div class="kpi-main-num">${money(rev.totalRevenue)}</div><div class="kpi-sub">${rev.countedCount} đơn đạt điều kiện</div></div></div>
-                        <div class="kpi-card"><div><div class="kpi-title">Doanh thu PayOS (paid)</div><div class="kpi-main-num">${money(rev.payosRevenue)}</div><div class="kpi-sub">${rev.payosOrders.length} đơn đã thanh toán paid</div></div></div>
-                        <div class="kpi-card"><div><div class="kpi-title">Tiền mặt (completed) &amp; Voucher</div><div class="kpi-main-num">${money(rev.cashRevenue)}</div><div class="kpi-sub">${rev.cashOrders.length} đơn done · Giảm ${money(rev.totalDiscount)}</div></div></div>
+                        <div class="kpi-card"><div><div class="kpi-title">Tổng doanh thu hợp lệ</div><div class="kpi-main-num">${money(rev.totalRevenue)}</div><div class="kpi-sub">${rev.countedCount} đơn</div></div></div>
+                        <div class="kpi-card"><div><div class="kpi-title">Doanh thu PayOS</div><div class="kpi-main-num">${money(rev.payosRevenue)}</div><div class="kpi-sub">${rev.payosOrders.length} đơn paid</div></div></div>
+                        <div class="kpi-card"><div><div class="kpi-title">Tiền mặt &amp; Voucher</div><div class="kpi-main-num">${money(rev.cashRevenue)}</div><div class="kpi-sub">${rev.cashOrders.length} đơn completed · Giảm ${money(rev.totalDiscount)}</div></div></div>
                     </div>
                     <div class="card">
                         <div class="card-head"><h2>Danh sách lịch hẹn đã tính doanh thu</h2></div>
@@ -1623,11 +1664,11 @@
                 $("content").innerHTML = `
                     <div class="card">
                         <div class="toolbar">
-                            <h2 style="margin:0;font-size:17px;">Danh sách Voucher (salon_id: ${esc(activeSalonId)})</h2>
+                            <h2 style="margin:0;font-size:17px;">Danh sách Voucher</h2>
                             ${button("addVoucher", "", "+ Tạo Voucher", "btn-yellow")}
                         </div>
                         ${table(
-                            ["Mã (code)", "Loại & Giá trị", "Đơn tối thiểu", "Lượt dùng", "Hiệu lực", "Trạng thái", "Thao tác"],
+                            ["Mã", "Loại & Giá trị", "Đơn tối thiểu", "Lượt dùng", "Hiệu lực", "Trạng thái", "Thao tác"],
                             data.vouchers.map(v => {
                                 const item = normalizeVoucher(v, activeSalonId);
                                 const valText = item.discount_type === "percent" ? `Giảm ${esc(item.discount_value)}%` : `Giảm ${money(item.discount_value)}`;
@@ -1673,9 +1714,8 @@
                     <div class="card">
                         <div class="toolbar">
                             <h2 style="margin:0;font-size:17px;">Khung giờ làm việc theo Stylist</h2>
-                            <label style="font-size:13px;font-weight:600;">Chọn ngày <input id="hours-date" type="date" value="${esc(selectedAvailabilityDate)}"></label>
+                            <label style="font-size:13px;font-weight:600;">Ngày <input id="hours-date" type="date" value="${esc(selectedAvailabilityDate)}"></label>
                         </div>
-                        <p class="page-subtitle" style="margin-bottom:14px;">Bật/tắt khung giờ theo ngày hoặc chọn nhanh theo ca. Giờ có lịch xác nhận được khóa.</p>
                         <div class="owner-stylist-grid">
                             ${data.stylists.map(item => {
                                 const active = hoursFor(item, selectedAvailabilityDate);
@@ -1688,7 +1728,7 @@
                                         return `<button type="button" class="owner-slot ${on ? "selected" : ""}"
                                           data-action="toggleHour" data-id="${esc(item.stylistId)}"
                                           data-hour="${hour}" aria-pressed="${on}"
-                                          ${booked ? 'disabled title="Giờ có lịch đã xác nhận"' : ''}>${hour}${booked ? " ●" : ""}</button>`;
+                                          ${booked ? 'disabled title="Đã có lịch xác nhận"' : ''}>${hour}${booked ? " ●" : ""}</button>`;
                                     }).join("")}</div>
                                     <div class="owner-presets">
                                        ${[["morning","Ca sáng"],["afternoon","Ca chiều"],["evening","Ca tối"],["all","Chọn tất cả"],["none","Tắt tất cả"]].map(([value, label]) =>
@@ -1709,6 +1749,8 @@
 
             function salonCombinedPage() {
                 const item = data.salon;
+                const photos = Array.isArray(item.photos) ? item.photos : [];
+
                 $("content").innerHTML = `
                     <div class="two-col-grid">
                         <div class="card">
@@ -1724,6 +1766,27 @@
                                 </div>
                                 <div style="margin-top:14px;"><button class="btn btn-yellow" type="submit">Lưu thông tin</button></div>
                             </form>
+
+                            <div class="upload-box">
+                                <div class="card-head" style="margin-bottom:8px;">
+                                    <h3>Hình ảnh salon mới nhất</h3>
+                                    <span class="pill-count">${photos.length} ảnh</span>
+                                </div>
+                                <div class="upload-drop">
+                                    <input type="file" id="salon-photo-input" accept="image/*" multiple style="font-size:12.5px;">
+                                </div>
+                                <div class="salon-gallery-grid" id="salon-gallery">
+                                    ${photos.length ? photos.map((src, idx) => `
+                                        <div class="salon-photo-item">
+                                            <img src="${esc(src)}" alt="Ảnh salon ${idx + 1}">
+                                            <div class="salon-photo-bar">
+                                                <span>#${idx + 1}</span>
+                                                <button type="button" class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" data-action="deleteSalonPhoto" data-index="${idx}">Xóa</button>
+                                            </div>
+                                        </div>
+                                    `).join("") : `<div class="empty">Chưa có ảnh mới.</div>`}
+                                </div>
+                            </div>
                         </div>
 
                         <div class="card">
@@ -1754,6 +1817,26 @@
                     }
                     data.salon = { ...data.salon, ...values };
                     save();
+                };
+
+                $("salon-photo-input").onchange = e => {
+                    const files = Array.from(e.target.files || []).filter(f => f.type.startsWith("image/"));
+                    if (!files.length) return;
+                    const currentPhotos = Array.isArray(data.salon.photos) ? [...data.salon.photos] : [];
+                    let remaining = files.length;
+
+                    files.forEach(file => {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            currentPhotos.unshift(String(reader.result));
+                            remaining -= 1;
+                            if (remaining === 0) {
+                                data.salon.photos = currentPhotos.slice(0, 12);
+                                save();
+                            }
+                        };
+                        reader.readAsDataURL(file);
+                    });
                 };
             }
 
@@ -1803,7 +1886,7 @@
                 };
 
                 openModal(item ? "Chỉnh sửa Voucher" : "Tạo Voucher mới", `
-                    <label>Mã giảm giá (code)<input name="code" required maxlength="30" value="${esc(v.code)}" style="text-transform:uppercase;"></label>
+                    <label>Mã giảm giá<input name="code" required maxlength="30" value="${esc(v.code)}" style="text-transform:uppercase;"></label>
                     <label>Loại giảm giá<select name="discount_type"><option value="percent" ${v.discount_type === "percent" ? "selected" : ""}>percent (Theo %)</option><option value="fixed" ${v.discount_type === "fixed" ? "selected" : ""}>fixed (Số tiền VNĐ)</option></select></label>
                     <label>Giá trị giảm<input name="discount_value" type="number" min="1" step="any" required value="${esc(v.discount_value)}"></label>
                     <label>Đơn tối thiểu (VNĐ)<input name="min_order_value" type="number" min="0" step="1000" required value="${esc(v.min_order_value)}"></label>
@@ -1901,6 +1984,14 @@
                 const id = btn.dataset.id;
 
                 switch (action) {
+                    case "deleteSalonPhoto": {
+                        const idx = Number(btn.dataset.index);
+                        if (Array.isArray(data.salon.photos) && idx >= 0) {
+                            data.salon.photos.splice(idx, 1);
+                            save();
+                        }
+                        break;
+                    }
                     case "addVoucher": voucherForm(); break;
                     case "editVoucher": { const v = data.vouchers.find(x => String(x.id) === String(id)); if (v) voucherForm(v); break; }
                     case "toggleVoucher": { const v = data.vouchers.find(x => String(x.id) === String(id)); if (v) { v.status = v.status === "active" ? "inactive" : "active"; save(); } break; }
@@ -1976,21 +2067,20 @@
             });
 
             const pages = {
-                overview: ["Tổng quan", "Theo dõi hoạt động, doanh thu, voucher và lịch hẹn của Salon.", overview],
-                appointments: ["Lịch hẹn", "Tiếp nhận, cập nhật trạng thái lịch hẹn, thanh toán, giữ slot 30p và voucher.", appointments],
-                revenue: ["Doanh thu", "PayOS tính khi thanh toán paid; đơn tiền mặt tính khi hoàn thành completed.", revenuePage],
-                vouchers: ["Voucher", "Tạo và quản lý voucher theo salonId cho trang đặt lịch áp dụng.", vouchersPage],
-                stylists: ["Stylist & Khung giờ", "Quản lý đội ngũ stylist và bật/tắt khung giờ làm việc ngay trên cùng một trang.", stylistsCombinedPage],
-                salon: ["Salon & Dịch vụ", "Cập nhật thông tin salon, giờ hoạt động và bảng giá dịch vụ.", salonCombinedPage],
-                models: ["Mẫu tóc", "Quản lý tin tuyển và duyệt hồ sơ ứng tuyển.", hairModelsPage]
+                overview: ["Tổng quan", overview],
+                appointments: ["Lịch hẹn", appointments],
+                revenue: ["Doanh thu", revenuePage],
+                vouchers: ["Voucher", vouchersPage],
+                stylists: ["Stylist & Khung giờ", stylistsCombinedPage],
+                salon: ["Salon & Dịch vụ", salonCombinedPage],
+                models: ["Mẫu tóc", hairModelsPage]
             };
 
             function render() {
                 syncAppointmentsStorage(activeSalonId);
                 const page = pages[currentTab] || pages.overview;
                 $("page-title").textContent = `${page[0]} · ${data.salon.name}`;
-                $("page-subtitle").textContent = page[1];
-                page[2]();
+                page[1]();
             }
 
             function go(tab) {
@@ -1999,14 +2089,6 @@
                 document.querySelectorAll("[data-tab]").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tab));
                 render();
             }
-
-            salonSelect.addEventListener("change", () => {
-                activeSalonId = Number(salonSelect.value);
-                localStorage.setItem(ACTIVE_SALON_KEY, String(activeSalonId));
-                loadSalonState(activeSalonId);
-                render();
-                notify(`Đã chuyển sang ${data.salon.name}.`);
-            });
 
             document.querySelectorAll("[data-tab]").forEach(btn => { btn.onclick = () => go(btn.dataset.tab); });
 
@@ -2017,7 +2099,7 @@
                 window.location.replace("./auth.html");
             };
 
-            loadSalonState(activeSalonId);
+            loadSalonState();
             render();
         })();
     </script>
