@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Models;
@@ -13,9 +14,11 @@ class Payment extends Model
         'booking_id',
         'order_code',
         'amount',
-        'payment_method',
+        'method',
         'status',
         'transaction_ref',
+        'checkout_url',
+        'expires_at',
         'paid_at',
     ];
 
@@ -25,6 +28,7 @@ class Payment extends Model
             'order_code' => 'integer',
             'amount' => 'decimal:2',
             'paid_at' => 'datetime',
+            'expires_at' => 'datetime',
         ];
     }
 
