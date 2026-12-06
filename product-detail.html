@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 
@@ -18,6 +17,7 @@
   <link rel="stylesheet" href="css/responsive-ux.css">
   <link rel="stylesheet" href="css/cart.css">
   <link rel="stylesheet" href="css/booking-service-checkbox.css">
+  <link rel="stylesheet" href="css/header-unified.css">
 
   <style>
     .booking-bridge-notice {
@@ -59,66 +59,37 @@
     Chuyển đến nội dung chính
   </a>
 
-  <!-- HEADER -->
+  <!-- HEADER DÙNG CHUNG -->
   <header class="site-header">
     <div class="container nav-shell">
-
-      <a class="brand"
-         href="index.html"
-         aria-label="SalonBook - Trang chủ">
-        <img src="images/salonbook-mark.png"
-             alt=""
-             width="46"
-             height="54">
-        <span>
-          SALON<span class="brand-thin">BOOK</span>
-        </span>
+      <a class="brand" href="index.html" aria-label="SalonBook - Trang chủ">
+        <img src="images/salonbook-mark.png" alt="" width="46" height="54">
+        <span>SALON<span class="brand-thin">BOOK</span></span>
       </a>
 
-      <button
-        class="nav-toggle"
-        type="button"
-        aria-controls="main-nav"
-        aria-expanded="false"
-        aria-label="Mở menu">
-        ☰
-      </button>
+      <button class="nav-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Mở menu">☰</button>
 
-      <nav class="main-nav"
-           id="main-nav"
-           aria-label="Điều hướng chính">
+      <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính">
         <a href="index.html">Trang chủ</a>
-        <a href="products.html"
-           class="active"
-           aria-current="page">Đặt lịch</a>
+        <a href="products.html" class="active" aria-current="page">Đặt lịch</a>
         <a href="blog.html">Blog</a>
         <a href="tuvan.html">Tư vấn</a>
         <a href="about.html">Giới thiệu</a>
       </nav>
 
       <div class="nav-actions">
+        <!-- 1. Ô tìm kiếm nhanh -->
         <div class="header-search-box">
-          <svg class="search-icon"
-               width="16"
-               height="16"
-               viewBox="0 0 24 24"
-               fill="none"
-               stroke="currentColor"
-               stroke-width="2"
-               stroke-linecap="round"
-               stroke-linejoin="round">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21"
-                  x2="16.65" y2="16.65"></line>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text"
-                 id="header-quick-search"
-                 placeholder="Tìm kiếm salon,...">
+          <input type="text" placeholder="Tìm kiếm salon,..." id="header-quick-search" aria-label="Tìm kiếm nhanh salon">
         </div>
 
+        <!-- 2. Nút Đăng ký / Đăng nhập -->
         <div id="auth-action-container">
-          <a class="btn btn-yellow btn-top"
-             href="auth.html">
+          <a class="btn btn-yellow btn-top" href="auth.html">
             Đăng ký / Đăng nhập
           </a>
         </div>
@@ -518,20 +489,19 @@
 
   <!-- JAVASCRIPT -->
   <!-- Thứ tự tải rất quan trọng -->
-
   <script src="js/auth.js"></script>
+  <script src="js/header-unified.js"></script>
   <script src="js/common.js"></script>
   <script src="js/products.js"></script>
   <script src="js/hairmodels.js"></script>
   <script src="js/cart.js"></script>
- 
-<script src="js/product-detail.js"></script>
-<script src="js/booking-service-checkbox.js"></script>
+  <script src="js/product-detail.js"></script>
+  <script src="js/booking-service-checkbox.js"></script>
 
-<!-- Logic khôi phục lựa chọn và Booking -->
-<script src="js/booking-entry.js"></script>
-<script src="js/booking-bridge.js"></script>
-
+  <!-- Logic khôi phục lựa chọn và Booking -->
+  <script src="js/booking-entry.js"></script>
+  <script src="js/booking-bridge.js"></script>
 
 </body>
 </html>
+```[cite: 1]
