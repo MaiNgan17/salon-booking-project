@@ -10,15 +10,8 @@ class Payment extends Model
     protected $table = 'payments';
 
     protected $fillable = [
-        'booking_id',
-        'order_code',
-        'amount',
-        'method',
-        'status',
-        'transaction_ref',
-        'checkout_url',
-        'expires_at',
-        'paid_at',
+        'booking_id', 'order_code', 'amount', 'method', 'payment_method', 'status',
+        'transaction_ref', 'checkout_url', 'expires_at', 'paid_at',
     ];
 
     protected function casts(): array
@@ -31,8 +24,5 @@ class Payment extends Model
         ];
     }
 
-    public function booking(): BelongsTo
-    {
-        return $this->belongsTo(Booking::class, 'booking_id');
-    }
+    public function booking(): BelongsTo { return $this->belongsTo(Booking::class, 'booking_id'); }
 }

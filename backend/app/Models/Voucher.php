@@ -11,18 +11,9 @@ class Voucher extends Model
     protected $table = 'vouchers';
 
     protected $fillable = [
-        'salon_id',
-        'code',
-        'name',
-        'discount_type',
-        'discount_value',
-        'max_discount',
-        'min_order_value',
-        'usage_limit',
-        'used_count',
-        'starts_at',
-        'expires_at',
-        'status',
+        'salon_id', 'code', 'name', 'discount_type', 'discount_value', 'max_discount',
+        'min_order_value', 'usage_limit', 'used_count', 'starts_at', 'expires_at',
+        'start_date', 'end_date', 'status',
     ];
 
     protected function casts(): array
@@ -35,16 +26,11 @@ class Voucher extends Model
             'used_count' => 'integer',
             'starts_at' => 'datetime',
             'expires_at' => 'datetime',
+            'start_date' => 'datetime',
+            'end_date' => 'datetime',
         ];
     }
 
-    public function salon(): BelongsTo
-    {
-        return $this->belongsTo(Salon::class, 'salon_id');
-    }
-
-    public function bookings(): HasMany
-    {
-        return $this->hasMany(Booking::class, 'voucher_id');
-    }
+    public function salon(): BelongsTo { return $this->belongsTo(Salon::class, 'salon_id'); }
+    public function bookings(): HasMany { return $this->hasMany(Booking::class, 'voucher_id'); }
 }
