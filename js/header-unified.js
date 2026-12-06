@@ -6,16 +6,14 @@
   const auth = window.SalonBookAuth;
   const icon = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="9" r="3.1" fill="currentColor"/><path d="M5.5 18.5c.6-3.3 2.9-5 6.5-5s5.9 1.7 6.5 5" fill="currentColor"/></svg>';
   let updating = false;
-
   function sync() {
     if (updating) return;
     const user = auth.currentUser?.();
     if (!user) return;
-    const row = holder.querySelector('.auth-header-actions') || holder;
+    const row = holder.querySelector('.auth-header-actions');
     if (!row) return;
     const role = user.role;
     const label = row.querySelector('.auth-user-name');
-
     if (role === 'customer') {
       updating = true;
       let link = row.querySelector('.sb-profile-link');
@@ -24,56 +22,20 @@
         link.href = 'profile.html';
         link.className = 'sb-profile-link';
         link.setAttribute('aria-label', 'Thông tin tài khoản');
-        link.innerHTML = '<span class="sb-profile-avatar">' + icon + '</span><span class="sb-profile-name" id="header-user-name"></span>';
+        link.innerHTML = '<span class="sb-profile-avatar">'+icon+'</span><span class="sb-profile-name" id="header-user-name"></span>';
         if (label) label.replaceWith(link); else row.prepend(link);
       }
       const name = link.querySelector('.sb-profile-name');
-      if (name && name.textContent !== (user.fullName || 'Khách hàng')) {
-        name.textContent = user.fullName || 'Khách hàng';
-      }
+      if (name && name.textContent !== (user.fullName || 'Khách hàng')) name.textContent = user.fullName || 'Khách hàng';
       row.querySelector('.auth-logout')?.remove();
       updating = false;
     } else if (role === 'salon_owner') {
-      updating = true;
-      const existingLogout = row.querySelector('.auth-logout, .sb-header-logout-btn, button');
-      const logoutHandler = () => {
-        if (typeof auth.logout === 'function') {
-          auth.logout();
-        } else if (existingLogout) {
-          existingLogout.click();
-        } else {
-          localStorage.removeItem('currentUser');
-          sessionStorage.removeItem('salonbook_auth_return');
-          window.location.href = 'auth.html';
-        }
-      };
-
-      let accountBox = row.querySelector('.sb-header-account');
-      if (!accountBox) {
-        accountBox = document.createElement('div');
-        accountBox.className = 'sb-header-account';
-        accountBox.innerHTML =
-          '<span class="sb-header-user-name">Chủ Salon</span>' +
-          '<a class="sb-header-manage-link" href="salon-owner.html">Quản lý Salon</a>' +
-          '<button type="button" class="sb-header-logout-btn auth-logout">Đăng xuất</button>';
-
-        row.innerHTML = '';
-        row.appendChild(accountBox);
-
-        const btn = accountBox.querySelector('.sb-header-logout-btn');
-        if (btn) btn.addEventListener('click', logoutHandler);
-      } else {
-        const nameEl = accountBox.querySelector('.sb-header-user-name');
-        if (nameEl && nameEl.textContent !== 'Chủ Salon') {
-          nameEl.textContent = 'Chủ Salon';
-        }
-      }
-      updating = false;
+      // Chủ Salon giữ nguyên nút Quản lý và Đăng xuất của auth.js.
+      // Không tự điều hướng chủ Salon sang Customer Profile.
     }
   }
-
   const obs = new MutationObserver(sync);
-  obs.observe(holder, { childList: true, subtree: true });
+  obs.observe(holder, {childList:true, subtree:true});
   document.addEventListener('salonbook:auth-changed', sync);
   sync();
 })();
@@ -93,4 +55,57 @@
     const params = new URLSearchParams({ q: term });
     window.location.assign('products.html?' + params.toString() + '#salon-grid');
   }, true);
+})();
+
+/* Header cho tài khoản Admin.
+ * auth.js chỉ nhận customer/salon_owner nên khi Admin bấm logo/"Trang chủ"
+ * từ trang quản trị, header bị hiển thị như chưa đăng nhập.
+ * Khối này chỉ bổ sung hiển thị cho Admin, không đổi logic đăng nhập của auth.js. */
+(function () {
+  'use strict';
+  const holder = document.getElementById('auth-action-container');
+  if (!holder) return;
+
+  function adminSession() {
+    try {
+      const user = JSON.parse(localStorage.getItem('currentUser'));
+      return user && user.role === 'admin' && user.status !== 'locked' ? user : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function sync() {
+    const admin = adminSession();
+    if (!admin || holder.querySelector('.sb-admin-actions')) return;
+
+    const row = document.createElement('div');
+    row.className = 'auth-header-actions sb-admin-actions';
+
+    const name = document.createElement('span');
+    name.className = 'auth-user-name';
+    name.textContent = admin.name || admin.fullName || 'Administrator';
+
+    const link = document.createElement('a');
+    link.href = 'admin-dashboard.html';
+    link.className = 'auth-owner-link';
+    link.textContent = 'Trang quản trị';
+
+    const logout = document.createElement('button');
+    logout.type = 'button';
+    logout.className = 'auth-logout';
+    logout.textContent = 'Đăng xuất';
+    logout.addEventListener('click', function () {
+      localStorage.removeItem('currentUser');
+      window.dispatchEvent(new Event('salonbook:auth-changed'));
+      window.location.reload();
+    });
+
+    row.append(name, link, logout);
+    holder.replaceChildren(row);
+  }
+
+  new MutationObserver(sync).observe(holder, { childList: true });
+  window.addEventListener('salonbook:auth-changed', sync);
+  sync();
 })();
