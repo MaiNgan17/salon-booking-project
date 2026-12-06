@@ -94,3 +94,61 @@ class AdminController extends Controller
     // 3. Cập nhật trạng thái salon
     public function updateSalonStatus(Request $request, $id)
     {
+        $data = $request->validate([
+            'status' => 'required|in:pending,active,locked'
+        ]);
+
+        return DB::transaction(function () use ($id, $data) {
+            $salon = Salon::query()->lockForUpdate()->findOrFail($id);
+            $salon->update(['status' => $data['status']]);
+
+            return response()->json([
+                'message' => 'Cập nhật trạng thái salon thành công.',
+                'salon' => $salon
+            ]);
+        });
+    }
+
+    // 4. Kiểm duyệt tin tuyển mẫu tóc
+    public function moderateHairModel(Request $request, $id)
+    {
+        $data = $request->validate([
+            'status' => 'required|in:active,closed'
+        ]);
+
+        $hairModel = HairModel::findOrFail($id);
+
+        $hairModel->update([
+            'status' => $data['status']
+        ]);
+
+        return response()->json([
+            'message' => 'Cập nhật trạng thái tin tuyển thành công.',
+            'hair_model' => $hairModel
+        ]);
+    }
+
+    // 5. Xóa bài viết
+    public function destroyBlog($id)
+    {
+        $blog = Blog::findOrFail($id);
+
+        $blog->delete();
+
+        return response()->json([
+            'message' => 'Xóa bài viết thành công.'
+        ]);
+    }
+
+    // 6. Xóa đánh giá vi phạm
+    public function destroyReview($id)
+    {
+        $review = Review::findOrFail($id);
+
+        $review->delete();
+
+        return response()->json([
+            'message' => 'Xóa đánh giá thành công.'
+        ]);
+    }
+}
