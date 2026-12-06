@@ -16,7 +16,8 @@
     <!-- CSS -->
     <link rel="stylesheet" href="./css/admin-dashboard.css">
 
-    <!-- JavaScript -->
+    <!-- JavaScript: products.js là nguồn dữ liệu salon thật của website -->
+    <script src="./js/products.js" defer></script>
     <script src="./js/admin-dashboard.js" defer></script>
 
     <style>
@@ -150,15 +151,12 @@
 
             <div class="sub-strip-inner">
 
-                <span id="crumb">
-                    SalonBook / Quản trị hệ thống / Tổng quan
-                </span>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="salon-badge-active">Quản trị hệ thống</span>
+                    <span>· <strong id="todayLabel"></strong></span>
+                </div>
 
-                <span>
-                    <strong id="todayLabel"></strong>
-                    ·
-                    <a class="home-link" href="./index.html">Trang chủ</a>
-                </span>
+                <a class="home-link" href="./index.html">Trang chủ</a>
 
             </div>
 
@@ -197,17 +195,9 @@
 
         <div class="footer-inner">
 
-            <div>
-                <strong>SALONBOOK</strong> · Quản trị hệ thống
-            </div>
+            <div><strong>SALONBOOK</strong> · Quản trị hệ thống</div>
 
-            <div class="footer-links">
-                <a href="./index.html">Trang chủ</a>
-                <a href="./about.html">Giới thiệu</a>
-                <a href="./blog.html">Blog</a>
-            </div>
-
-            <div>© 2026 SalonBook · Dành cho Admin sàn</div>
+            <div>© 2026 SalonBook · Bản quyền thuộc về SalonBook</div>
 
         </div>
 
