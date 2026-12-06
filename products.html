@@ -291,6 +291,9 @@
           Không tìm thấy salon phù hợp.
           Hãy thử thay đổi bộ lọc nhé!
         </div>
+
+        <!-- Phân trang khi dữ liệu lấy từ Laravel (GET /salons) -->
+        <nav class="salon-pagination" id="salon-pagination" aria-label="Phân trang salon" hidden></nav>
       </section>
     </div>
   </div>
@@ -316,6 +319,8 @@
 <script src="js/auth.js"></script>
   <script src="js/header-unified.js"></script>
 <script src="js/products.js"></script>
+<script src="js/api.js"></script>
+<script src="js/salon-store.js"></script>
 <script src="js/cart.js"></script>
 <script src="js/render-products.js"></script>
 
@@ -529,8 +534,89 @@ document.addEventListener('DOMContentLoaded', function () {
     return result;
   }
 
-  function update() {
+  // ----- Chế độ dữ liệu thật: tìm kiếm, lọc, sắp xếp, phân trang do Laravel xử lý (GET /salons) -----
+  const pager = $('salon-pagination');
+  const countEl = $('salon-count');
+  let serverMode = false;
+  let currentPage = Math.max(1, Number(params.get('page')) || 1);
+  let requestSeq = 0;
+  let typingTimer = 0;
+
+  function apiFilters(f) {
+    return {
+      keyword: search.value.trim(),
+      district: f.districts,
+      salon_type: f.types,
+      category: f.services,
+      price_range: f.range,
+      min_price: f.min,
+      max_price: f.max,
+      rating_min: f.rating || '',
+      sort: sort.value === 'default' ? '' : sort.value,
+      page: currentPage,
+      per_page: 12
+    };
+  }
+
+  function renderPager(info) {
+    if (!pager) return;
+    if (!info || info.lastPage <= 1) {
+      pager.hidden = true;
+      pager.innerHTML = '';
+      return;
+    }
+    const pages = [];
+    for (let i = 1; i <= info.lastPage; i++) {
+      if (i === 1 || i === info.lastPage || Math.abs(i - info.page) <= 1) pages.push(i);
+      else if (pages[pages.length - 1] !== '…') pages.push('…');
+    }
+    pager.innerHTML =
+      `<button type="button" data-page="${info.page - 1}" ${info.page <= 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button>` +
+      pages.map(p => p === '…' ? '<span class="salon-pagination-gap">…</span>' :
+        `<button type="button" data-page="${p}" ${p === info.page ? 'aria-current="page" class="is-active"' : ''}>${p}</button>`).join('') +
+      `<button type="button" data-page="${info.page + 1}" ${info.page >= info.lastPage ? 'disabled' : ''} aria-label="Trang sau">›</button>`;
+    pager.hidden = false;
+  }
+
+  if (pager) {
+    pager.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-page]');
+      if (!btn || btn.disabled) return;
+      currentPage = Number(btn.dataset.page);
+      update({ keepPage: true });
+      document.querySelector('.products-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  async function updateFromServer(f) {
+    const seq = ++requestSeq;
+    $('salon-grid').setAttribute('aria-busy', 'true');
+    try {
+      const result = await window.SalonStore.search(apiFilters(f));
+      if (seq !== requestSeq) return;               // bỏ kết quả cũ khi người dùng gõ tiếp
+      result.salons.forEach(s => { s.displayMinPrice = s.minPrice; });
+      showResult(result.salons);
+      if (countEl && result.total) {
+        countEl.textContent = result.lastPage > 1
+          ? `Đang hiển thị ${result.from}–${result.to} trong ${result.total} salon`
+          : `Đang hiển thị ${result.total} salon`;
+      }
+      renderPager(result);
+    } catch (err) {
+      if (seq !== requestSeq) return;
+      // Mất kết nối backend giữa chừng -> lọc trên dữ liệu đã tải
+      serverMode = false;
+      renderPager(null);
+      update();
+      if (countEl) countEl.textContent += ' · ' + (err.message || 'Không tải được dữ liệu mới');
+    } finally {
+      if (seq === requestSeq) $('salon-grid').removeAttribute('aria-busy');
+    }
+  }
+
+  function update(options = {}) {
     const f = readFilters();
+    if (!options.keepPage) currentPage = 1;
 
     const invalid =
       (f.min !== null &&
@@ -545,9 +631,21 @@ document.addEventListener('DOMContentLoaded', function () {
     min.setAttribute('aria-invalid', String(invalid));
     max.setAttribute('aria-invalid', String(invalid));
 
+    // Từ khóa dịch vụ tự do (vd ?service=uon-xoan từ trang chủ) chưa có tham số backend -> lọc trên dữ liệu đã tải
+    if (!invalid && serverMode && !f.pendingService) {
+      updateFromServer(f);
+      return;
+    }
+
+    renderPager(null);
     const result = invalid ? [] :
       sortSalons(filterSalons(products, f), sort.value, f);
+    result.forEach(s => { s.displayMinPrice = lowestPrice(s, f); });
 
+    showResult(result);
+  }
+
+  function showResult(result) {
     renderProducts(result);
 
     result.forEach(s => {
@@ -576,15 +674,20 @@ document.addEventListener('DOMContentLoaded', function () {
     ));
   }
 
+  const typed = () => {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(update, serverMode ? 300 : 0);
+  };
+
   search.addEventListener('input', () => {
     if (header) header.value = search.value;
-    update();
+    typed();
   });
 
   if (header) {
     header.addEventListener('input', () => {
       search.value = header.value;
-      update();
+      typed();
     });
     header.addEventListener('keydown', e => {
       if (e.key === 'Enter') {
@@ -606,7 +709,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }));
 
   [min, max].forEach(el =>
-    el.addEventListener('input', update));
+    el.addEventListener('input', typed));
 
   sort.addEventListener('change', update);
 
@@ -631,7 +734,14 @@ document.addEventListener('DOMContentLoaded', function () {
     update();
   });
 
-  update();
+  // Vẽ ngay bằng dữ liệu đang có, rồi chuyển sang dữ liệu Laravel khi tải xong
+  update({ keepPage: true });
+  if (window.SalonStore) {
+    window.SalonStore.ready.then(() => {
+      serverMode = window.SalonStore.isLive;
+      if (serverMode) update({ keepPage: true });
+    });
+  }
 });
 </script>
 
