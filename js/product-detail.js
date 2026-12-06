@@ -5,7 +5,9 @@
    - Bước 6: Tuyển mẫu tóc của salon (hairmodels.js) & Nhận xét khách hàng
    ============================================================ */
 
-document.addEventListener("DOMContentLoaded", () => {
+// Trang chi tiết nạp file này SAU khi đã lấy salon từ Laravel (xem product-detail.html),
+// nên chạy ngay nếu trang đã tải xong, ngược lại chờ DOMContentLoaded như trước.
+function initSalonDetailPage() {
     const params = new URLSearchParams(window.location.search);
 
     // 1. Lấy đúng salonId và serviceId từ URL (hỗ trợ cả ?salonId=, ?id=, ?salon=)
@@ -470,4 +472,10 @@ document.addEventListener("DOMContentLoaded", () => {
             showToastSuccess("Cảm ơn bạn đã gửi nhận xét!");
         });
     }
-});
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSalonDetailPage);
+} else {
+    initSalonDetailPage();
+}

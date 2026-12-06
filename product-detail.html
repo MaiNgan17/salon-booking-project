@@ -493,15 +493,26 @@
   <script src="js/header-unified.js"></script>
   <script src="js/common.js"></script>
   <script src="js/products.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/salon-store.js"></script>
   <script src="js/hairmodels.js"></script>
   <script src="js/cart.js"></script>
-  <script src="js/product-detail.js"></script>
-  <script src="js/booking-service-checkbox.js"></script>
 
-  <!-- Logic khôi phục lựa chọn và Booking -->
-  <script src="js/booking-entry.js"></script>
-  <script src="js/booking-bridge.js"></script>
+  <!--
+    Lấy salon từ Laravel (GET /salons/{id}) TRƯỚC, rồi mới nạp các module của trang chi tiết,
+    để bảng giá, stylist, giỏ hàng và đặt lịch dùng đúng ID thật trong MySQL ngay từ lần vẽ đầu.
+    Không có backend (GitHub Pages) thì dùng dữ liệu products.js như cũ. Giữ nguyên thứ tự tải.
+  -->
+  <script>
+    SalonStore.prepareDetail().finally(() => SalonStore.loadScripts([
+      "js/product-detail.js",
+      "js/booking-service-checkbox.js",
+      // Logic khôi phục lựa chọn và Booking
+      "js/booking-entry.js",
+      "js/booking-bridge.js"
+    ]));
+  </script>
 
 </body>
 </html>
-```[cite: 1]
+

@@ -8,6 +8,7 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\SalonOwnerController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\FrontendController;
 
 /*
 |--------------------------------------------------------------------------
@@ -24,6 +25,11 @@ Route::post(
 )
     ->middleware('throttle:5,1')
     ->name('consultation.ai');
+
+// CSRF token cho js/api.js: gọi trước request POST/PUT/PATCH/DELETE đầu tiên và sau khi đăng nhập
+Route::get('/csrf-token', function () {
+    return response()->json(['csrf_token' => csrf_token()]);
+})->name('csrf.token');
 
 Route::controller(PublicController::class)->group(function () {
     Route::get('/', 'home')->name('home');
@@ -267,3 +273,13 @@ Route::prefix('admin')
         Route::delete('/reviews/{id}', 'destroyReview')
             ->name('reviews.destroy');
     });
+
+/*
+|--------------------------------------------------------------------------
+| 6. GIAO DIỆN (frontend cùng origin)
+|--------------------------------------------------------------------------
+| Đặt CUỐI file. URL nào không khớp route phía trên (vd /products.html,
+| /css/style.css, /images/salon-01.jpg) sẽ trả file giao diện từ thư mục gốc repo.
+*/
+
+Route::fallback([FrontendController::class, 'show']);

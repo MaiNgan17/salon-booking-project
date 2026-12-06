@@ -6,93 +6,203 @@ use App\Models\Salon;
 use App\Models\Blog;
 use App\Models\HairModel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class PublicController extends Controller
 {
+    /** Khu vực có ô lọc riêng trên products.html; quận khác gom vào "khac" */
+    private const MAIN_DISTRICTS = ['quan-1', 'quan-3', 'quan-5', 'quan-7', 'quan-10', 'binh-thanh'];
+
+    private const PRICE_RANGES = [
+        'under-100' => [null, 99999],
+        '100-300' => [100000, 299999],
+        '300-500' => [300000, 500000],
+        'over-500' => [500001, null],
+    ];
+
     // 1. Trang chủ
-    public function home()
+    // Trình duyệt mở "/" -> trả index.html (frontend cùng origin);
+    // fetch có header Accept: application/json (js/api.js) -> trả JSON salon nổi bật + blog mới.
+    public function home(Request $request)
     {
-        $salons = Salon::where('status', 'active')
-            ->withAvg('reviews', 'rating')
-            ->withCount('reviews')
-            ->latest()
+        if (! $request->expectsJson()) {
+            $index = FrontendController::resolve('index.html');
+            abort_if($index === null, 404);
+
+            return FrontendController::respond($index);
+        }
+
+        $salons = $this->publicSalonQuery()
+            ->with(['services:id,salon_id,name,category,price,duration'])
+            ->withMin('services as min_price', 'price')
+            ->orderByRaw('reviews_avg_rating IS NULL, reviews_avg_rating DESC')
+            ->orderByDesc('reviews_count')
             ->limit(8)
             ->get();
 
-        $blogs = Blog::latest()
+        $blogs = Blog::with('author:id,full_name')
+            ->latest()
             ->limit(3)
             ->get();
 
         return response()->json([
             'salons' => $salons,
-            'blogs' => $blogs
+            'blogs' => $blogs,
         ]);
     }
 
     // 2. Danh sách và tìm kiếm salon
+    // Tham số (đều không bắt buộc, nhiều giá trị ngăn cách bằng dấu phẩy hoặc dạng mảng):
+    //   keyword, district (quan-1,...,khac hoặc tên quận), salon_type (nam,nu,unisex),
+    //   category (salon phải có TẤT CẢ nhóm dịch vụ đã chọn), price_range, min_price, max_price,
+    //   rating_min, sort (newest|name|name-desc|rating-desc|price-asc|price-desc), page, per_page.
     public function salons(Request $request)
     {
         $data = $request->validate([
             'keyword' => 'nullable|string|max:255',
-            'district' => 'nullable|string|max:50',
-            'salon_type' => 'nullable|in:nam,nu,unisex',
-            'category' => 'nullable|string|max:50'
+            'district' => 'nullable',
+            'salon_type' => 'nullable',
+            'category' => 'nullable',
+            'price_range' => 'nullable|in:'.implode(',', array_keys(self::PRICE_RANGES)),
+            'min_price' => 'nullable|numeric|min:0',
+            'max_price' => 'nullable|numeric|min:0|gte:min_price',
+            'rating_min' => 'nullable|numeric|min:0|max:5',
+            'sort' => 'nullable|in:newest,name,name-desc,rating-desc,price-asc,price-desc',
+            'per_page' => 'nullable|integer|min:1|max:50',
         ]);
 
-        $query = Salon::query()
-            ->where('status', 'active')
-            ->withAvg('reviews', 'rating')
-            ->withCount('reviews');
+        $districts = $this->listParam($data['district'] ?? null);
+        $types = array_values(array_intersect($this->listParam($data['salon_type'] ?? null), ['nam', 'nu', 'unisex']));
+        $categories = $this->listParam($data['category'] ?? null);
 
-        // Tìm kiếm theo tên hoặc địa chỉ salon
-        if (!empty($data['keyword'])) {
+        // Khoảng giá: kết hợp mức giá có sẵn và ô nhập tự do
+        [$min, $max] = self::PRICE_RANGES[$data['price_range'] ?? ''] ?? [null, null];
+        if (isset($data['min_price'])) {
+            $min = max((float) $data['min_price'], (float) $min);
+        }
+        if (isset($data['max_price'])) {
+            $max = $max === null ? (float) $data['max_price'] : min((float) $data['max_price'], (float) $max);
+        }
+        $hasPrice = $min !== null || $max !== null;
+
+        // Dịch vụ "phù hợp" = đúng nhóm đã chọn và nằm trong khoảng giá
+        $matchingService = function ($q) use ($categories, $min, $max) {
+            if ($categories) {
+                $q->whereIn('category', $categories);
+            }
+            if ($min !== null) {
+                $q->where('price', '>=', $min);
+            }
+            if ($max !== null) {
+                $q->where('price', '<=', $max);
+            }
+        };
+
+        $query = $this->publicSalonQuery()
+            ->with([
+                'services:id,salon_id,name,category,price,duration',
+                'stylists:id,salon_id,name,experience_years,avatar,available_hours',
+            ])
+            // Giá thấp nhất trong các dịch vụ phù hợp bộ lọc -> hiển thị "Giá chỉ từ" và sắp xếp theo giá
+            ->withMin(['services as min_price' => $matchingService], 'price');
+
+        // Tìm theo tên hoặc địa chỉ salon
+        if (! empty($data['keyword'])) {
             $keyword = $data['keyword'];
-
             $query->where(function ($q) use ($keyword) {
                 $q->where('name', 'like', "%{$keyword}%")
                     ->orWhere('address', 'like', "%{$keyword}%");
             });
         }
 
-        // Lọc theo khu vực
-        if (!empty($data['district'])) {
-            $query->where('district', $data['district']);
+        // Khu vực: nhận mã (quan-1, khac) hoặc tên quận (Quận 1)
+        if ($districts) {
+            $names = Salon::query()->distinct()->pluck('district')
+                ->filter(function ($name) use ($districts) {
+                    $code = Str::slug($name);
+                    $group = in_array($code, self::MAIN_DISTRICTS, true) ? $code : 'khac';
+
+                    return in_array($name, $districts, true) || in_array($code, $districts, true) || in_array($group, $districts, true);
+                })
+                ->values()
+                ->all();
+            $query->whereIn('district', $names ?: ['__none__']);
         }
 
-        // Lọc theo loại salon
-        if (!empty($data['salon_type'])) {
-            $query->where('salon_type', $data['salon_type']);
+        // Đối tượng phục vụ
+        if ($types) {
+            $query->whereIn('salon_type', $types);
         }
 
-        // Lọc theo danh mục dịch vụ
-        if (!empty($data['category'])) {
-            $query->whereHas(
-                'services',
-                function ($q) use ($data) {
-                    $q->where('category', $data['category']);
-                }
+        // Nhóm dịch vụ: salon phải cung cấp đủ mọi nhóm đã chọn
+        foreach ($categories as $category) {
+            $query->whereHas('services', fn ($q) => $q->where('category', $category));
+        }
+
+        // Có ít nhất một dịch vụ phù hợp nằm trong khoảng giá
+        if ($hasPrice) {
+            $query->whereHas('services', $matchingService);
+        }
+
+        // Điểm đánh giá trung bình tối thiểu (tính từ bảng reviews)
+        if (! empty($data['rating_min'])) {
+            $query->whereRaw(
+                '(select avg(r.rating) from reviews r where r.salon_id = salons.id) >= ?',
+                [(float) $data['rating_min']]
             );
         }
 
+        match ($data['sort'] ?? 'newest') {
+            'name' => $query->orderBy('name'),
+            'name-desc' => $query->orderByDesc('name'),
+            'rating-desc' => $query->orderByRaw('reviews_avg_rating IS NULL, reviews_avg_rating DESC')->orderByDesc('reviews_count'),
+            'price-asc' => $query->orderByRaw('min_price IS NULL, min_price ASC'),
+            'price-desc' => $query->orderByRaw('min_price IS NULL, min_price DESC'),
+            default => $query->latest()->orderBy('id'),
+        };
+
         return response()->json(
-            $query->latest()->paginate(12)
+            $query->paginate($data['per_page'] ?? 12)->withQueryString()
         );
     }
 
     // 3. Chi tiết salon
     public function salonDetail($id)
     {
-        $salon = Salon::where('status', 'active')
+        $salon = $this->publicSalonQuery()
             ->with([
-                'services',
+                'services' => fn ($q) => $q->orderBy('price'),
                 'stylists',
-                'reviews.user:id,full_name'
+                'reviews' => fn ($q) => $q->latest(),
+                'reviews.user:id,full_name',
             ])
-            ->withAvg('reviews', 'rating')
-            ->withCount('reviews')
-            ->findOrFail($id);
+            ->withMin('services as min_price', 'price')
+            ->find($id);
+
+        if (! $salon) {
+            return response()->json([
+                'message' => 'Không tìm thấy salon hoặc salon chưa được duyệt hiển thị.',
+            ], 404);
+        }
 
         return response()->json($salon);
+    }
+
+    /** Salon công khai: chỉ salon đã được Admin duyệt (status = active), kèm điểm và số lượt đánh giá */
+    private function publicSalonQuery()
+    {
+        return Salon::query()
+            ->where('status', 'active')
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews');
+    }
+
+    /** "a,b" | ["a","b"] -> ["a","b"] */
+    private function listParam($value): array
+    {
+        $items = is_array($value) ? $value : explode(',', (string) $value);
+
+        return array_values(array_filter(array_map(fn ($v) => trim((string) $v), $items), fn ($v) => $v !== ''));
     }
 
     // 4. Thông tin chức năng tư vấn AI

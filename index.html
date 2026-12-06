@@ -267,7 +267,8 @@
         </div>
       </div>
 
-      <div class="salon-grid">
+      <!-- 3 thẻ dưới là dữ liệu dự phòng; khi có Laravel sẽ thay bằng salon nổi bật lấy từ MySQL (GET /) -->
+      <div class="salon-grid" id="featured-salon-grid">
         <article class="salon-card">
           <div class="salon-art">
             <img src="images/salon-01.jpg" alt="The Hair Space" loading="lazy" onerror="this.src='images/salonbook-mark.png';">
@@ -316,6 +317,18 @@
           </div>
         </article>
       </div>
+    </section>
+
+    <!-- MỤC: BÀI VIẾT MỚI (blog lấy từ MySQL qua GET /, ẩn khi chưa có backend) -->
+    <section class="salon-discovery container" id="latest-blogs" aria-labelledby="latest-blogs-title" hidden>
+      <div class="section-head">
+        <div>
+          <p class="overline">GÓC CHIA SẺ · MẸO CHĂM SÓC TÓC</p>
+          <h2 id="latest-blogs-title">Bài viết mới <span class="heading-star">✳</span></h2>
+        </div>
+        <a href="blog.html" class="salon-card-link">Xem tất cả bài viết ↗</a>
+      </div>
+      <div class="salon-grid" id="latest-blogs-grid"></div>
     </section>
 
     <!-- MỤC: ƯU ĐÃI & DỊCH VỤ THỊNH HÀNH -->
@@ -471,6 +484,8 @@
   <script src="js/header-unified.js"></script>
   <script src="js/common.js"></script>
   <script src="js/products.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/salon-store.js"></script>
   <script src="js/homepage-search.js"></script>
   <script src="js/cart.js"></script>
   <script src="js/faq-bubble.js"></script>
@@ -480,6 +495,12 @@
       if (typeof products === "undefined") return;
 
       const MAX_ITEMS = 3;
+      // Dữ liệu salon/blog có thể do chủ salon nhập -> luôn escape trước khi chèn HTML
+      const esc = value => String(value ?? "").replace(/[&<>"']/g, ch =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+      const ratingText = salon => (typeof salon.rating === "number" && salon.reviewCount)
+        ? `⭐ ${salon.rating.toLocaleString("vi-VN")} (${salon.reviewCount} đánh giá)`
+        : "Chưa có đánh giá";
       const historyGrid = document.getElementById("recently-viewed-grid");
       const emptyMsg = document.getElementById("recently-viewed-empty");
       const clearBtn = document.getElementById("clear-history-btn");
@@ -507,13 +528,13 @@
         historyGrid.innerHTML = salons.map(salon => `
           <article class="salon-card">
             <div class="salon-art">
-              <img src="${salon.image}" alt="${salon.name}" loading="lazy" onerror="this.src='images/salonbook-mark.png';">
+              <img src="${esc(salon.image)}" alt="${esc(salon.name)}" loading="lazy" onerror="this.src='images/salonbook-mark.png';">
             </div>
             <div class="salon-card-body">
-              <span class="salon-type">${salon.category || "SALON TÓC"} · ${salon.districtName || ""}</span>
-              <h3>${salon.name}</h3>
-              <p class="card-rating">⭐ ${salon.rating} (${salon.reviewCount} đánh giá)</p>
-              <p>📍 ${salon.address}</p>
+              <span class="salon-type">${esc(salon.category || "SALON TÓC")} · ${esc(salon.districtName || "")}</span>
+              <h3>${esc(salon.name)}</h3>
+              <p class="card-rating">${ratingText(salon)}</p>
+              <p>📍 ${esc(salon.address)}</p>
               <a href="product-detail.html?salonId=${salon.id}" class="salon-card-link">Xem chi tiết ↗</a>
             </div>
           </article>
@@ -554,7 +575,8 @@
       renderHistory();
 
       const trendingGrid = document.getElementById("trending-grid");
-      if (trendingGrid) {
+      function renderTrending() {
+      if (trendingGrid && products.length >= 3) {
         const trendingItems = [
           {
             salon: products[0],
@@ -578,12 +600,12 @@
             <article class="salon-card trending-card">
               <span class="discount-badge">-20%</span>
               <div class="salon-art">
-                <img src="${item.salon.image}" alt="${item.service.name}" loading="lazy" onerror="this.src='images/salonbook-mark.png';">
+                <img src="${esc(item.salon.image)}" alt="${esc(item.service.name)}" loading="lazy" onerror="this.src='images/salonbook-mark.png';">
               </div>
               <div class="salon-card-body">
-                <h3 class="trending-title">${item.service.name}</h3>
-                <p class="trending-salon">${item.salon.name}</p>
-                <p class="card-rating">⭐ ${item.salon.rating} (${item.salon.reviewCount} đánh giá)</p>
+                <h3 class="trending-title">${esc(item.service.name)}</h3>
+                <p class="trending-salon">${esc(item.salon.name)}</p>
+                <p class="card-rating">${ratingText(item.salon)}</p>
                 <div class="trending-price-box">
                   <span class="new-price">${new Intl.NumberFormat("vi-VN").format(discountPrice)}đ</span>
                   <span class="old-price">${new Intl.NumberFormat("vi-VN").format(originalPrice)}đ</span>
@@ -593,6 +615,70 @@
             </article>
           `;
         }).join("");
+      }
+      }
+      renderTrending();
+
+      // ----- PH05: salon nổi bật + bài viết mới lấy từ MySQL (GET /) -----
+      const featuredGrid = document.getElementById("featured-salon-grid");
+      const blogSection = document.getElementById("latest-blogs");
+      const blogGrid = document.getElementById("latest-blogs-grid");
+
+      function salonCard(salon) {
+        return `
+          <article class="salon-card">
+            <div class="salon-art">
+              <img src="${esc(salon.image)}" alt="${esc(salon.name)}" loading="lazy" onerror="this.src='images/salonbook-mark.png';">
+            </div>
+            <div class="salon-card-body">
+              <span class="salon-type">${esc(getTypeLabel(salon.salonType))} · ${esc((salon.districtName || "").toUpperCase())}</span>
+              <h3>${esc(salon.name)}</h3>
+              <p class="card-rating">${ratingText(salon)}</p>
+              <p>📍 ${esc(salon.address)}</p>
+              <div class="salon-card-footer-links">
+                <a href="product-detail.html?salonId=${encodeURIComponent(salon.id)}" class="salon-card-link">Xem chi tiết Salon ↗</a>
+                <a href="${esc(salon.map)}" target="_blank" rel="noopener noreferrer" class="salon-card-link map-link">Xem bản đồ ↗</a>
+              </div>
+            </div>
+          </article>`;
+      }
+
+      function getTypeLabel(type) {
+        return ({ nam: "SALON NAM", nu: "SALON NỮ", unisex: "SALON UNISEX" })[type] || "SALON TÓC";
+      }
+
+      function blogCard(blog) {
+        const text = String(blog.content || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+        const date = blog.created_at ? new Date(blog.created_at).toLocaleDateString("vi-VN") : "";
+        return `
+          <article class="salon-card">
+            <div class="salon-art">
+              <img src="${esc(blog.image || "images/salonbook-mark.png")}" alt="${esc(blog.title)}" loading="lazy" onerror="this.src='images/salonbook-mark.png';">
+            </div>
+            <div class="salon-card-body">
+              <span class="salon-type">${esc(blog.author && blog.author.full_name ? blog.author.full_name : "SalonBook")}${date ? " · " + esc(date) : ""}</span>
+              <h3>${esc(blog.title)}</h3>
+              <p>${esc(text.length > 120 ? text.slice(0, 120) + "…" : text)}</p>
+              <a href="blog-detail.html?id=${encodeURIComponent(blog.id)}" class="salon-card-link">Đọc bài viết ↗</a>
+            </div>
+          </article>`;
+      }
+
+      if (window.SalonStore) {
+        // Lịch sử xem & ưu đãi vẽ lại khi dữ liệu salon thật về
+        window.addEventListener("salonbook:salons-loaded", () => { renderHistory(); renderTrending(); });
+
+        if (window.SalonStore.source !== "static" || /^https?:$/.test(location.protocol)) {
+          window.SalonStore.fetchHome().then(home => {
+            if (featuredGrid && home.salons.length) {
+              featuredGrid.innerHTML = home.salons.slice(0, 3).map(salonCard).join("");
+            }
+            if (blogSection && blogGrid && home.blogs.length) {
+              blogGrid.innerHTML = home.blogs.slice(0, 3).map(blogCard).join("");
+              blogSection.hidden = false;
+            }
+          }).catch(() => { /* không có backend: giữ thẻ salon dự phòng, ẩn mục blog */ });
+        }
       }
     });
   </script>

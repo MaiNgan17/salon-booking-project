@@ -16,22 +16,33 @@ class PaymentSeeder extends Seeder
         foreach ($cartBookings as $i => $booking) {
             $p = $carts[$i]['payment'];
             $created = Carbon::parse($booking->created_at);
-            $isPayos = $p['method'] === 'payos';
+            // Dữ liệu mẫu cũ ghi "payos" -> quy về VNPAY (CSDL chỉ cho phép cash | vnpay)
+            $method = $p['method'] === 'payos' ? 'vnpay' : $p['method'];
+            $isVnpay = $method === 'vnpay';
 
-            DB::table('payments')->insert([
+            $paymentId = DB::table('payments')->insertGetId([
                 'booking_id' => $booking->id,
-                'method' => $p['method'],
-                'payment_method' => $p['method'],
+                'method' => $method,
+                'payment_method' => $method,
                 'amount' => $booking->total_price,
                 'status' => $p['status'],
-                'order_code' => $isPayos ? (int) ($created->format('ymd').str_pad($booking->id, 4, '0', STR_PAD_LEFT)) : null,
-                'transaction_ref' => $p['status'] === 'paid' ? 'FT'.$created->format('ymdHis').$booking->id : null,
-                'checkout_url' => $isPayos ? 'https://pay.payos.vn/web/demo-'.$booking->id : null,
-                'expires_at' => $isPayos ? $created->copy()->addMinutes(30) : null,
+                'order_code' => null,
+                // Mã giao dịch phía VNPAY (vnp_TransactionNo) chỉ có khi đã thanh toán
+                'transaction_ref' => $isVnpay && $p['status'] === 'paid' ? '14'.$created->format('ymdHi').$booking->id : null,
+                'checkout_url' => null,
+                'expires_at' => $isVnpay ? $created->copy()->addMinutes(30) : null,
                 'paid_at' => $p['status'] === 'paid' ? $created->copy()->addMinutes(5) : null,
                 'created_at' => $created,
                 'updated_at' => $created,
             ]);
+
+            // Giống PaymentController: id của payment dùng làm vnp_TxnRef (order_code)
+            if ($isVnpay) {
+                DB::table('payments')->where('id', $paymentId)->update([
+                    'order_code' => $paymentId,
+                    'checkout_url' => 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_TxnRef='.$paymentId,
+                ]);
+            }
         }
 
         $completed = DB::table('bookings')->where('status', 'completed')->get();

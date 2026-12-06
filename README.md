@@ -1,6 +1,9 @@
 
 # SalonBook – Website Đặt Lịch Salon Tóc Trực Tuyến
 
+> **Chạy dự án trên máy:** xem [docs/HUONG_DAN_CHAY_DU_AN.md](docs/HUONG_DAN_CHAY_DU_AN.md).
+> Tóm tắt: `cd backend` → `composer install` → `cp .env.example .env` → `php artisan key:generate` → tạo database `salonbook` → `php artisan migrate --seed` → `php artisan serve` → mở **http://127.0.0.1:8000**.
+
 ---
 
 ## 1. Giới thiệu
