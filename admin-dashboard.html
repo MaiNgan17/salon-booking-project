@@ -57,7 +57,7 @@
 
     <aside class="sidebar" id="sidebar">
 
-        <a class="brand" href="./index.html">
+        <a class="brand" id="adminLogo" href="./admin-dashboard.html" aria-label="SalonBook - Tổng quan quản trị">
             ✂ SALON<span>BOOK</span>
 
             <small>
@@ -107,6 +107,9 @@
 
             </button>
 
+            <button type="button" data-tab="revenue">
+                ₫ <span>Quản lý doanh thu</span>
+            </button>
         </nav>
 
         <div class="side-bottom">
@@ -140,9 +143,18 @@
 
             </button>
 
-            <span>
-                SalonBook / Quản trị hệ thống
-            </span>
+            <div class="admin-header-title">
+                <strong>SALONBOOK ADMIN</strong>
+                <small id="adminBreadcrumb">
+                    Quản trị hệ thống / Tổng quan
+                </small>
+            </div>
+
+            <button type="button"
+                    id="headerRevenue"
+                    class="outline header-revenue">
+                Doanh thu
+            </button>
 
             <div class="profile">
 
@@ -187,11 +199,24 @@
                      aria-live="polite">
             </section>
 
-            <footer>
-                © 2026 SALONBOOK · Your beauty, your time
-            </footer>
-
         </div>
+
+        <!-- FOOTER -->
+
+        <footer class="admin-footer">
+
+            <div>
+                <strong>SALONBOOK</strong>
+                <small>Your beauty, your time</small>
+            </div>
+
+            <span>
+                © 2026 SalonBook · Quản trị hệ thống
+            </span>
+
+            <a href="./index.html">Về website ↗</a>
+
+        </footer>
 
     </main>
 
