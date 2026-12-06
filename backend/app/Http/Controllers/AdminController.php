@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Http\Controllers;
@@ -9,6 +10,7 @@ use App\Models\Blog;
 use App\Models\Review;
 use App\Models\HairModel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
@@ -53,6 +55,7 @@ class AdminController extends Controller
                 'full_name',
                 'email',
                 'role',
+                'status',
                 'created_at'
             )->latest()->paginate(20)
         ]);
@@ -61,19 +64,32 @@ class AdminController extends Controller
     // 2. Khóa hoặc mở khóa tài khoản
     public function toggleUser(Request $request, $id)
     {
-        $user = User::findOrFail($id);
+        return DB::transaction(function () use ($request, $id) {
+            $user = User::query()->lockForUpdate()->findOrFail($id);
 
-        // Không cho phép tự khóa tài khoản quản trị
-        if ((int) $user->id === (int) $request->user()->id) {
+            // Không cho phép tự khóa tài khoản quản trị.
+            if ((int) $user->id === (int) $request->user()->id) {
+                return response()->json([
+                    'message' => 'Không thể tự khóa tài khoản.'
+                ], 422);
+            }
+
+            if (!in_array($user->status, ['active', 'locked'], true)) {
+                return response()->json([
+                    'message' => 'Trạng thái tài khoản không hợp lệ.'
+                ], 422);
+            }
+
+            $user->status = $user->status === 'active' ? 'locked' : 'active';
+            $user->save();
+
             return response()->json([
-                'message' => 'Không thể tự khóa tài khoản.'
-            ], 422);
-        }
-
-        // Database hiện chưa có trường khóa tài khoản
-        return response()->json([
-            'message' => 'Chức năng cần bổ sung trường trạng thái tài khoản.'
-        ], 501);
+                'message' => $user->status === 'locked'
+                    ? 'Đã khóa tài khoản.'
+                    : 'Đã mở khóa tài khoản.',
+                'user' => $user
+            ]);
+        });
     }
 
     // 3. Cập nhật trạng thái salon
