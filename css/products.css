@@ -355,3 +355,51 @@ flex-direction: column;
 .header-search-box input::placeholder {
   color: #9ca3af;
 }
+
+/* ===== Phân trang danh sách salon (dữ liệu từ Laravel) ===== */
+.salon-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 28px 0 8px;
+}
+
+.salon-pagination button {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cfd8d3;
+  border-radius: 10px;
+  background: #fff;
+  color: #0c513f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.salon-pagination button:hover:not(:disabled) {
+  border-color: #0c513f;
+}
+
+.salon-pagination button.is-active {
+  background: #0c513f;
+  border-color: #0c513f;
+  color: #fff;
+}
+
+.salon-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.salon-pagination-gap {
+  color: #6b7a73;
+  padding: 0 4px;
+}
+
+#salon-grid[aria-busy="true"] {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
