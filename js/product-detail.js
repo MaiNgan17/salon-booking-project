@@ -392,7 +392,17 @@ document.addEventListener("DOMContentLoaded", () => {
             const raw = localStorage.getItem(storageReviewKey);
             if (raw) extraReviews = JSON.parse(raw);
         } catch (_) {}
-        return [...extraReviews, ...baseReviews];
+        // Đánh giá bị Admin ẩn (tab Kiểm duyệt đánh giá) không hiển thị công khai
+        let hiddenIds = new Set();
+        try {
+            const admin = JSON.parse(localStorage.getItem("salonbook.admin.v1") || "{}");
+            const code = "S" + String(product.id).padStart(3, "0");
+            hiddenIds = new Set((admin.reviews || [])
+                .filter(r => r.status === "hidden" && r.salonId === code)
+                .map(r => String(r.rawId)));
+        } catch (_) {}
+
+        return [...extraReviews, ...baseReviews].filter(r => !hiddenIds.has(String(r.id)));
     }
 
     function renderReviews() {
