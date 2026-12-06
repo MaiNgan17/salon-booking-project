@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Http\Controllers;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Auth\Events\PasswordReset;
+use RuntimeException;
 
 class AuthController extends Controller
 {
@@ -40,7 +42,19 @@ class AuthController extends Controller
             ], 429);
         }
 
-        if (!Auth::attempt($data)) {
+        $user = User::where('email', $data['email'])->first();
+        $passwordMatches = false;
+
+        if ($user) {
+            try {
+                $passwordMatches = Hash::check($request->password, $user->password_hash);
+            } catch (RuntimeException) {
+                // Hash không tương thích hoặc không hợp lệ: từ chối đăng nhập.
+                $passwordMatches = false;
+            }
+        }
+
+        if (!$passwordMatches) {
             RateLimiter::hit($key, 60);
 
             return response()->json([
@@ -48,17 +62,41 @@ class AuthController extends Controller
             ], 422);
         }
 
-        RateLimiter::clear($key);
+        if ($user->status !== 'active') {
+            RateLimiter::hit($key, 60);
 
-        $request->session()->regenerate();
-
-        $user = Auth::user();
+            return response()->json([
+                'message' => 'Tài khoản đã bị khóa hoặc không còn hoạt động.'
+            ], 403);
+        }
 
         $redirect = match ($user->role) {
             'admin' => route('admin.dashboard'),
             'salon_owner' => route('owner.dashboard'),
-            default => route('home')
+            'customer' => route('profile.index'),
+            default => null
         };
+
+        if ($redirect === null) {
+            RateLimiter::hit($key, 60);
+
+            return response()->json([
+                'message' => 'Tài khoản không có vai trò hợp lệ.'
+            ], 403);
+        }
+
+        // Giữ khả năng cập nhật hash khi cấu hình thuật toán/chi phí thay đổi.
+        if (Hash::needsRehash($user->password_hash)) {
+            $user->forceFill([
+                'password_hash' => Hash::make($data['password'])
+            ])->save();
+        }
+
+        Auth::login($user);
+
+        $request->session()->regenerate();
+
+        RateLimiter::clear($key);
 
         return response()->json([
             'message' => 'Đăng nhập thành công.',
@@ -99,7 +137,8 @@ class AuthController extends Controller
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
             'password_hash' => Hash::make($data['password']),
-            'role' => 'customer'
+            'role' => 'customer',
+            'status' => 'active'
         ]);
 
         Auth::login($user);
