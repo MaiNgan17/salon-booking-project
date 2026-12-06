@@ -35,10 +35,16 @@ function renderProducts(list) {
   // 5. Tạo các thẻ salon động bằng map() và template literals
   const htmlCards = list.map((salon) => {
     // Tìm giá thấp nhất từ danh sách dịch vụ để hiển thị "Giá chỉ từ"
+    // Ưu tiên giá thấp nhất khớp bộ lọc (backend tính sẵn min_price), nếu không có thì lấy từ bảng giá
     let minPrice = 0;
-    if (salon.servicesList && salon.servicesList.length > 0) {
+    if (typeof salon.displayMinPrice === "number" && Number.isFinite(salon.displayMinPrice)) {
+      minPrice = salon.displayMinPrice;
+    } else if (salon.servicesList && salon.servicesList.length > 0) {
       minPrice = Math.min(...salon.servicesList.map(s => s.price));
     }
+    const ratingText = typeof salon.rating === "number" && salon.reviewCount !== 0
+      ? `⭐ ${salon.rating.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+      : "Chưa có đánh giá";
 
  return `
       <article class="product-salon-card"
@@ -59,7 +65,7 @@ function renderProducts(list) {
   ${getSalonTypeLabel(salon.salonType)} · ${salon.districtName}
 </span>
             <span class="salon-rating" style="font-size: 0.9rem; font-weight: 600; color: #d97706;">
-              ⭐ ${salon.rating || 5.0}
+              ${ratingText}
             </span>
           </div>
 

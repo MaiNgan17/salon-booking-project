@@ -45,13 +45,13 @@
       items: [
         {
           q: "SalonBook có những hình thức thanh toán nào?",
-          a: "Bạn có thể chọn thanh toán online qua mã QR hoặc thanh toán offline (tiền mặt) trực tiếp tại salon.",
-          keywords: ["thanh toán","tiền mặt", "offline", "online", "qr"]
+          a: "Bạn có thể thanh toán online qua cổng VNPAY (thẻ ATM nội địa, thẻ quốc tế hoặc quét mã QR ngân hàng) hoặc trả tiền mặt trực tiếp tại salon.",
+          keywords: ["thanh toán","tiền mặt", "offline", "online", "qr", "vnpay", "thẻ", "atm"]
         },
         {
-          q: "Chọn thanh toán online PayOS giữ slot bao lâu?",
-          a: "Slot lịch hẹn được giữ trong vòng 30 phút kể từ lúc tạo đơn thanh toán online. Nếu quá 30 phút chưa thanh toán thì đơn sẽ hết hạn và mở lại slot.",
-          keywords: ["30", "phút", "slot", "giữ", "hết hạn"]
+          q: "Chọn thanh toán online VNPAY giữ slot bao lâu?",
+          a: "Slot lịch hẹn được giữ tối đa 30 phút kể từ lúc tạo giao dịch VNPAY. Lịch chỉ được xác nhận khi VNPAY báo thanh toán thành công; nếu quá hạn mà chưa thanh toán, giao dịch hết hạn sau khi hệ thống đối soát với VNPAY và slot được mở lại.",
+          keywords: ["30", "phút", "slot", "giữ", "hết hạn", "vnpay"]
         },
         {
           q: "Hủy ngang khi thanh toán online có thanh toán lại được không?",
@@ -75,7 +75,7 @@
         },
         {
           q: "Thanh toán tiền mặt tại salon tính doanh thu khi nào?",
-          a: "Với đơn thanh toán trực tiếp tại salon, doanh thu được ghi nhận khi lịch hẹn chuyển sang trạng thái hoàn thành.",
+          a: "Với đơn trả tiền mặt tại salon, doanh thu chỉ được ghi nhận khi salon xác nhận đã thu tiền (trạng thái thanh toán chuyển sang đã thanh toán).",
           keywords: ["doanh thu", "hoàn thành", "tính tiền", "quầy"]
         },
         {
