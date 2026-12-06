@@ -66,7 +66,6 @@ Hệ thống định hướng phát triển 13 chức năng chính trong phiên 
 - Khách hàng chỉ được quản lý lịch hẹn thuộc tài khoản của mình; chủ salon chỉ được quản lý dữ liệu thuộc salon mình.
 - Hình ảnh sử dụng cho chức năng phân tích AI cần được xóa trong vòng 24 giờ sau khi hoàn tất phân tích.
 - Cần xác định rõ thời điểm tính thời hạn lưu trữ đối với ảnh ứng tuyển làm mẫu.
-- Trong phạm vi MVP, hệ thống không triển khai thanh toán trực tuyến; khách hàng và salon tự thỏa thuận việc thanh toán.
 
 ---
 
