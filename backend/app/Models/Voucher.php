@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Models;
@@ -13,13 +14,15 @@ class Voucher extends Model
     protected $fillable = [
         'salon_id',
         'code',
+        'name',
         'discount_type',
         'discount_value',
+        'max_discount',
         'min_order_value',
         'usage_limit',
         'used_count',
-        'start_date',
-        'end_date',
+        'starts_at',
+        'expires_at',
         'status',
     ];
 
@@ -27,11 +30,12 @@ class Voucher extends Model
     {
         return [
             'discount_value' => 'decimal:2',
+            'max_discount' => 'decimal:2',
             'min_order_value' => 'decimal:2',
             'usage_limit' => 'integer',
             'used_count' => 'integer',
-            'start_date' => 'datetime',
-            'end_date' => 'datetime',
+            'starts_at' => 'datetime',
+            'expires_at' => 'datetime',
         ];
     }
 
