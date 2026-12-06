@@ -2,135 +2,94 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Booking;
 use App\Models\Salon;
-use App\Models\Blog;
-use App\Models\HairModel;
+use App\Models\Service;
+use App\Models\Stylist;
+use App\Models\Voucher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Carbon\Carbon;
 
-class PublicController extends Controller
+class BookingController extends Controller
 {
-    // 1. Trang chủ
-    public function home()
+    private const TIMEZONE = 'Asia/Ho_Chi_Minh';
+
+    // 1. Lấy dữ liệu phục vụ đặt lịch
+    public function create(Request $request)
     {
-        $salons = Salon::withAvg('reviews', 'rating')
-            ->withCount('reviews')
-            ->latest()
-            ->limit(8)
-            ->get();
-
-        $blogs = Blog::latest()
-            ->limit(3)
-            ->get();
-
-        return response()->json([
-            'salons' => $salons,
-            'blogs' => $blogs
-        ]);
-    }
-
-    // 2. Danh sách và tìm kiếm salon
-    public function salons(Request $request)
-    {
-        $data = $request->validate([
-            'keyword' => 'nullable|string|max:255',
-            'district' => 'nullable|string|max:50',
-            'salon_type' => 'nullable|in:nam,nu,unisex',
-            'category' => 'nullable|string|max:50'
+        $request->validate([
+            'salon_id' => 'required|integer|exists:salons,id'
         ]);
 
-        $query = Salon::query()
-            ->withAvg('reviews', 'rating')
-            ->withCount('reviews');
-
-        if (!empty($data['keyword'])) {
-            $keyword = $data['keyword'];
-
-            $query->where(function ($q) use ($keyword) {
-                $q->where('name', 'like', "%{$keyword}%")
-                    ->orWhere('address', 'like', "%{$keyword}%");
-            });
-        }
-
-        if (!empty($data['district'])) {
-            $query->where('district', $data['district']);
-        }
-
-        if (!empty($data['salon_type'])) {
-            $query->where('salon_type', $data['salon_type']);
-        }
-
-        if (!empty($data['category'])) {
-            $query->whereHas(
-                'services',
-                function ($q) use ($data) {
-                    $q->where('category', $data['category']);
-                }
-            );
-        }
-
-        return response()->json(
-            $query->latest()->paginate(12)
-        );
-    }
-
-    // 3. Chi tiết salon
-    public function salonDetail($id)
-    {
         $salon = Salon::with([
             'services',
-            'stylists',
-            'reviews.user:id,full_name'
-        ])
-            ->withAvg('reviews', 'rating')
-            ->withCount('reviews')
-            ->findOrFail($id);
+            'stylists'
+        ])->where('status', 'active')->findOrFail($request->salon_id);
 
-        return response()->json($salon);
-    }
-
-    // 4. Thông tin chức năng tư vấn
-    public function consultation()
-    {
         return response()->json([
-            'message' => 'Tư vấn kiểu tóc SalonBook',
-            'csrf_token' => csrf_token(),
-            'ai_available' => false
+            'salon' => $salon,
+            'csrf_token' => csrf_token()
         ]);
     }
 
-    // 6. Danh sách bài viết
-    public function blogs()
+    // 2. Xử lý tạo lịch hẹn
+    public function store(Request $request)
     {
-        $blogs = Blog::with('author:id,full_name')
-            ->latest()
-            ->paginate(12);
+        // Kiểm tra dữ liệu đầu vào
+        $data = $request->validate([
+            'salon_id' => 'required|integer|exists:salons,id',
+            'stylist_id' => 'required|integer|exists:stylists,id',
+            'service_ids' => 'required|array|min:1|max:20',
+            'service_ids.*' => 'required|integer|distinct|exists:services,id',
+            'booking_date' => 'required|date_format:Y-m-d',
+            'start_time' => 'required|date_format:H:i',
+            'voucher_code' => 'nullable|string|max:30',
+            'customer_note' => 'nullable|string|max:2000'
+        ]);
 
-        return response()->json($blogs);
-    }
+        $booking = DB::transaction(function () use ($request, $data) {
 
-    // 7. Chi tiết bài viết
-    public function blogDetail($id)
-    {
-        $blog = Blog::with('author:id,full_name')
-            ->findOrFail($id);
+            // Khóa salon trong quá trình tạo lịch
+            $salon = Salon::lockForUpdate()
+                ->findOrFail($data['salon_id']);
 
-        return response()->json($blog);
-    }
+            if ($salon->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'salon_id' => 'Salon chưa được duyệt hoặc đang bị khóa.'
+                ]);
+            }
 
-    // 8. Danh sách tin tuyển mẫu tóc
-    public function hairModels()
-    {
-        $today = now('Asia/Ho_Chi_Minh')->toDateString();
+            // Kiểm tra stylist thuộc salon đã chọn
+            $stylist = Stylist::where('id', $data['stylist_id'])
+                ->where('salon_id', $salon->id)
+                ->lockForUpdate()
+                ->first();
 
-        $hairModels = HairModel::with('salon:id,name,address')
-            ->where('status', 'active')
-            ->where(function ($query) use ($today) {
-                $query->whereNull('deadline')
-                    ->orWhereDate('deadline', '>=', $today);
-            })
-            ->latest()
-            ->paginate(12);
+            if (!$stylist) {
+                throw ValidationException::withMessages([
+                    'stylist_id' => 'Stylist không thuộc salon đã chọn.'
+                ]);
+            }
 
-        return response()->json($hairModels);
-    }
-}
+            // Lấy dịch vụ từ cơ sở dữ liệu
+            $services = Service::where('salon_id', $salon->id)
+                ->whereIn('id', $data['service_ids'])
+                ->lockForUpdate()
+                ->get();
+
+            // Kiểm tra toàn bộ dịch vụ thuộc salon
+            if ($services->count() !== count($data['service_ids'])) {
+                throw ValidationException::withMessages([
+                    'service_ids' => 'Có dịch vụ không thuộc salon đã chọn.'
+                ]);
+            }
+
+            // Tính tổng giá và thời lượng từ dữ liệu máy chủ
+            $totalPrice = round(
+                $services->sum('price'),
+                2
+            );
+
+            $totalDuration = (int) $services->sum('duration');
