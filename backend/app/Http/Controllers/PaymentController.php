@@ -428,51 +428,25 @@ class PaymentController extends Controller
                 $success = $responseCode === '00'
                     && $transactionStatus === '00';
 
-                // Giao dịch thành công
+                // NG13 - Share successful payment processing
+                // with QueryDR while holding the same DB locks.
                 if ($success) {
+                    $result = app(
+                        \App\Services\PaymentReconciliationService::class
+                    )->handleSuccess(
+                        $booking,
+                        $payment,
+                        $data
+                    );
 
-                    $transactionRef =
-                        $data['vnp_TransactionNo'] ?? null;
-
-                    if (
-                        !is_string($transactionRef) ||
-                        $transactionRef === '' ||
-                        strlen($transactionRef) > 100
-                    ) {
+                    if (!in_array(
+                        $result,
+                        ['paid_confirmed', 'paid_manual_review'],
+                        true
+                    )) {
                         return $this->ipnResponse(
                             '99',
-                            'Missing transaction reference'
-                        );
-                    }
-
-                    // Ghi nhận tiền đã thanh toán
-                    $payment->update([
-                        'status' => 'paid',
-                        'transaction_ref' => $transactionRef,
-                        'paid_at' => now(),
-                    ]);
-
-                    // Không tự khôi phục booking đã hủy
-                    if (
-                        $booking->status === 'pending' &&
-                        (
-                            $booking->expires_at === null ||
-                            $booking->expires_at->gt(now())
-                        )
-                    ) {
-                        $booking->update([
-                            'status' => 'confirmed',
-                            'expires_at' => null,
-                        ]);
-                    } else {
-                        // Cần đối soát thủ công khi thanh toán muộn
-                        Log::warning(
-                            'VNPAY payment requires reconciliation',
-                            [
-                                'booking_id' => $booking->id,
-                                'payment_id' => $payment->id,
-                                'booking_status' => $booking->status,
-                            ]
+                            'Transaction requires verification'
                         );
                     }
 
@@ -482,13 +456,14 @@ class PaymentController extends Controller
                     );
                 }
 
+
                 // Không kết luận thất bại khi giao dịch
                 // vẫn đang xử lý hoặc chưa rõ kết quả
-                if (in_array(
-                    $transactionStatus,
-                    ['', '01', '04', '05'],
-                    true
-                )) {
+                if (
+                    $transactionStatus !== '02'
+                    || $responseCode === ''
+                    || $responseCode === '00'
+                ) {
                     Log::warning(
                         'VNPAY transaction requires status verification',
                         [
@@ -509,6 +484,51 @@ class PaymentController extends Controller
                         'Order already processed'
                     );
                 }
+
+                // NG13 - Do not cancel an inconsistent booking.
+                if (!in_array(
+                    $booking->status,
+                    ['pending', 'cancelled'],
+                    true
+                )) {
+                    Log::warning(
+                        'VNPAY IPN unexpected booking status',
+                        [
+                            'booking_id' => $booking->id,
+                            'payment_id' => $payment->id,
+                            'booking_status' => $booking->status,
+                        ]
+                    );
+
+                    return $this->ipnResponse(
+                        '99',
+                        'Booking requires verification'
+                    );
+                }
+
+                $otherActivePayment = Payment::where(
+                        'booking_id',
+                        $booking->id
+                    )
+                    ->where('id', '!=', $payment->id)
+                    ->whereIn('status', ['pending', 'paid'])
+                    ->exists();
+
+                if ($otherActivePayment) {
+                    Log::warning(
+                        'VNPAY IPN found another active payment',
+                        [
+                            'booking_id' => $booking->id,
+                            'payment_id' => $payment->id,
+                        ]
+                    );
+
+                    return $this->ipnResponse(
+                        '99',
+                        'Booking requires verification'
+                    );
+                }
+
 
                 // Giao dịch thất bại hoặc khách hủy
                 $payment->update([
