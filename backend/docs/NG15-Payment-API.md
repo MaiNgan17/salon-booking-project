@@ -1,10 +1,10 @@
-﻿# NG15 - Payment API và quy tắc tích hợp SalonBook
+# NG15 - Payment API và quy tắc tích hợp SalonBook
 
 ## 1. Phạm vi
 
 - Phụ trách: Ngân.
 - Bàn giao: Hân Văn, Duyên, Hân Nguyễn, Thông.
-- Source đối chiếu: main tại commit ab0254f.
+- Source đối chiếu: main tại commit e10bc78. Cập nhật ngày 08/12/2026.
 - NG13 đã merge qua PR #22.
 - NG14 đã merge qua PR #21.
 
@@ -411,19 +411,30 @@ Không coi quy ước đề xuất này là API đã triển khai.
 GET /my-bookings trả danh sách Booking có phân trang.
 GET /my-bookings/{id} trả chi tiết Booking.
 
-Hai API trên hiện không eager-load payments.
+Cả hai API đã eager-load payments với các trường:
+- id
+- booking_id
+- status
 
-Để lấy trạng thái Payment của một Booking, sử dụng:
-
-GET /my-bookings/{id}/payment
+Frontend profile.js đã đọc booking.payments và hiển thị:
+- pending: Chờ thanh toán.
+- paid: Đã thanh toán.
+- failed: Thất bại.
+- cancelled: Đã hủy giao dịch.
+- expired: Hết hạn.
 
 Không suy ra trạng thái Payment từ Booking.status.
 
-Nếu cần hiển thị Payment cho toàn bộ danh sách lịch sử,
-Thông phối hợp Ngân bổ sung dữ liệu vào API danh sách
-để tránh gọi quá nhiều request.
+Nếu cần thông tin thanh toán đầy đủ, sử dụng:
+GET /my-bookings/{id}/payment
+
+Customer không được tự hủy Booking đã phát sinh Payment.
+Backend trả HTTP 422 và yêu cầu liên hệ hỗ trợ.
 
 Review phải tuân thủ điều kiện nghiệp vụ Booking completed.
+
+Trạng thái: đã xác nhận tích hợp ở mức source code.
+Cần nghiệm thu giao diện và luồng nghiệp vụ thực tế trong NG16.
 
 ## 17. Xử lý lỗi frontend
 
@@ -486,6 +497,15 @@ Xem thêm docs/NG13-VNPAY-Reconciliation.md.
 
 Không sử dụng dữ liệu test làm bằng chứng thanh toán thật.
 
+- Kiểm thử hồi quy ngày 08/12/2026:
+  - 76 tests PASS, 393 assertions, 0 failed.
+  - 32 MySQL tests được skip có chủ đích.
+  - 22/22 migrations đã chạy.
+  - 52 routes được load thành công.
+  - PHP Syntax PASS sau khi sửa PublicController.
+  - Booking 22 và Payment 5 vẫn pending sau kiểm thử.
+  - Chưa thay thế nghiệm thu frontend và hosting.
+
 ## 20. Checklist bàn giao NG15
 
 | Người nhận | Nội dung | Trạng thái |
@@ -493,7 +513,7 @@ Không sử dụng dữ liệu test làm bằng chứng thanh toán thật.
 | Hân Văn | Checkout, cash, VNPAY, Return, expires_at | Chờ xác nhận |
 | Duyên | Cash pending, thu tiền, hủy lịch, Voucher | Chờ xác nhận |
 | Hân Nguyễn | Payment status, paid_at, doanh thu | Chờ xác nhận |
-| Thông | Lịch sử, trạng thái Payment, hủy Booking | Chờ xác nhận |
+| Thông | Lịch sử, trạng thái Payment, hủy Booking | Đã tích hợp source; chờ xác nhận bàn giao và NG16 |
 
 Tiêu chí nghiệm thu NG15:
 
