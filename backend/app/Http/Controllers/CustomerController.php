@@ -129,15 +129,26 @@ class CustomerController extends Controller
     public function submitBlog(Request $request)
     {
         $data = $request->validate([
-            'title' => 'required|string|max:255',
-            'content' => 'required|string|max:20000'
+            'title' => 'required|string|min:5|max:255',
+            'content' => 'required|string|min:20|max:20000',
+            'image' => 'nullable|string|max:500',
+        ], [
+            'title.required' => 'Vui lòng nhập tiêu đề bài viết.',
+            'title.min' => 'Tiêu đề bài viết tối thiểu 5 ký tự.',
+            'title.max' => 'Tiêu đề tối đa 255 ký tự.',
+            'content.required' => 'Vui lòng nhập nội dung bài viết.',
+            'content.min' => 'Nội dung bài viết tối thiểu 20 ký tự.',
+            'content.max' => 'Nội dung bài viết tối đa 20.000 ký tự.',
         ]);
 
         $blog = Blog::create([
             'author_id' => $request->user()->id,
-            'title' => $data['title'],
-            'content' => $data['content']
+            'title' => trim($data['title']),
+            'content' => trim($data['content']),
+            'image' => $data['image'] ?? null,
         ]);
+
+        $blog->load('author:id,full_name');
 
         return response()->json([
             'message' => 'Tạo bài viết thành công.',
