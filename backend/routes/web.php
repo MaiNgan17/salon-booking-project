@@ -242,12 +242,19 @@ Route::prefix('owner')
     ->controller(SalonOwnerController::class)
     ->group(function () {
 
+        // MY01 - MY02: Dashboard
         Route::get('/dashboard', 'dashboard')
             ->name('dashboard');
 
+        // MY10: Danh sách lịch hẹn
+        Route::get('/bookings', 'bookings')
+            ->name('bookings.index');
+
+        // MY03: Salon
         Route::put('/salon', 'updateSalon')
             ->name('salon.update');
 
+        // MY04 - MY06: Dịch vụ
         Route::post('/services', 'storeService')
             ->name('services.store');
 
@@ -257,14 +264,38 @@ Route::prefix('owner')
         Route::delete('/services/{id}', 'destroyService')
             ->name('services.destroy');
 
+        // MY07 - MY09: Stylist
         Route::post('/stylists', 'storeStylist')
             ->name('stylists.store');
 
+        Route::put('/stylists/{id}', 'updateStylist')
+            ->name('stylists.update');
+
+        Route::patch('/stylists/{id}/schedule', 'updateStylistSchedule')
+            ->name('stylists.schedule');
+
+        Route::delete('/stylists/{id}', 'destroyStylist')
+            ->name('stylists.destroy');
+
+        // MY11 - MY13: Lịch hẹn và tiền mặt
         Route::patch('/bookings/{id}/status', 'updateBookingStatus')
             ->name('bookings.status');
 
+        Route::patch('/bookings/{id}/cash-paid', 'markCashPaid')
+            ->name('bookings.cash-paid');
+
+        // MY14 - MY15: Tuyển mẫu
+        Route::get('/hair-models', 'hairModels')
+            ->name('hair-models.index');
+
         Route::post('/hair-models', 'storeHairModel')
             ->name('hair-models.store');
+
+        Route::get('/hair-models/{id}/applications', 'hairModelApplications')
+            ->name('hair-models.applications');
+
+        Route::patch('/applications/{id}/status', 'updateApplicationStatus')
+            ->name('applications.status');
     });
 
 /*
