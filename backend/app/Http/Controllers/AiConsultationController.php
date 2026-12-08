@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use RuntimeException;
+use Illuminate\Http\Client\ConnectionException;
 
 /**
  * POST /api/consultation/ai — nút "Bắt đầu tư vấn với AI" ở trang tuvan.html.
@@ -31,7 +32,13 @@ class AiConsultationController extends Controller
             'consent' => ['accepted'],   // khách phải đồng ý cho phép gửi ảnh tới dịch vụ AI
         ], [
             'image.required' => 'Vui lòng tải hoặc chụp ảnh chân dung.',
+            'image.file' => 'Tệp tải lên không hợp lệ.',
+            'image.image' => 'Tệp tải lên phải là hình ảnh.',
+            'image.mimes' => 'Chỉ chấp nhận ảnh định dạng JPG hoặc PNG.',
             'image.max' => 'Ảnh tối đa 5MB.',
+            'prompt.max' => 'Mô tả mong muốn tối đa 300 ký tự.',
+            'gender.in' => 'Nhóm kiểu tóc chỉ nhận giá trị nam hoặc nữ.',
+            'selected_style.in' => 'Kiểu tóc bạn chọn không nằm trong danh mục.',
             'consent.accepted' => 'Bạn cần đồng ý cho phép xử lý ảnh để dùng tư vấn AI.',
         ]);
 
@@ -49,6 +56,13 @@ class AiConsultationController extends Controller
         try {
             $analysis = $this->ai->analyze($bytes, $mime, $data['gender'] ?? null,
                 $data['selected_style'] ?? null, $data['prompt'] ?? null);
+        } catch (ConnectionException $e) {
+            report($e);
+
+            return response()->json([
+                'code' => 'ai_unreachable',
+                'message' => 'Không kết nối được tới dịch vụ AI hoặc phản hồi quá thời gian chờ. Vui lòng thử lại.',
+            ], 502);
         } catch (RuntimeException $e) {
             report($e);
 
@@ -67,20 +81,28 @@ class AiConsultationController extends Controller
         // Lưu ảnh vào ổ "local" (storage/app/private) — không công khai ra Internet
         $uploadedPath = $file->store('consultations', 'local');
         $resultPath = null;
+        $resultImages = [];
         foreach ($illustrations as $tier => $b64) {
             if ($b64) {
                 $path = 'consultations/'.pathinfo($uploadedPath, PATHINFO_FILENAME)."-{$tier}.png";
                 Storage::disk('local')->put($path, base64_decode($b64));
+                $resultImages[$tier] = $path;
                 $resultPath ??= $path;
             }
         }
 
+        // Hỗ trợ cả phiên đăng nhập session (web.php) lẫn sanctum; guest thì null
+        $userId = $request->user()?->id ?? $request->user('sanctum')?->id;
+
         $consultation = AiConsultation::create([
-            'user_id' => $request->user('sanctum')?->id,   // Guest được dùng thử nên có thể null
+            'user_id' => $userId,
             'uploaded_image' => $uploadedPath,
             'recommended_style' => $analysis['best'][0]['name'] ?? null,
             'result_image' => $resultPath,
-            'analysis_result' => $analysis + ['prompt' => $data['prompt'] ?? null],
+            'analysis_result' => $analysis + [
+                'prompt' => $data['prompt'] ?? null,
+                'result_images' => $resultImages,
+            ],
         ]);
 
         return response()->json([
