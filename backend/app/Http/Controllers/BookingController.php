@@ -51,6 +51,11 @@ class BookingController extends Controller
         ]);
 
         $result = DB::transaction(function () use ($request, $data) {
+                    // Khóa khách hàng để tuần tự hóa các yêu cầu đặt lịch của cùng một người
+            DB::table('users')
+                ->where('id', $request->user()->id)
+                ->lockForUpdate()
+                ->first();
 
             // Kiểm tra và khóa salon
             $salon = Salon::lockForUpdate()
@@ -140,19 +145,29 @@ class BookingController extends Controller
                 $start
             );
 
-            // Kiểm tra trùng lịch
-            $conflict = Booking::where(
-                    'stylist_id',
-                    $stylist->id
-                )
-                ->whereDate(
-                    'booking_date',
-                    $data['booking_date']
-                )
+            // Kiểm tra trùng lịch của stylist hoặc của chính khách hàng
+            // Hỗ trợ cả trường hợp khách đặt nhiều salon.
+            $conflict = Booking::query()
+                ->whereDate('booking_date', $data['booking_date'])
                 ->whereIn('status', [
                     'pending',
                     'confirmed',
                 ])
+                ->where(function ($query) use ($stylist, $request) {
+                    $query->where('stylist_id', $stylist->id)
+                        ->orWhere('user_id', $request->user()->id);
+                })
+                ->where(function ($query) {
+                    $query->where('status', 'confirmed')
+                        ->orWhereNull('expires_at')
+                        ->orWhere('expires_at', '>', now(self::TIMEZONE))
+                        ->orWhereHas('payments', function ($paymentQuery) {
+                            $paymentQuery->whereIn('status', [
+                                'pending',
+                                'paid',
+                            ]);
+                        });
+                })
                 ->where(
                     'start_time',
                     '<',
@@ -168,7 +183,7 @@ class BookingController extends Controller
 
             if ($conflict) {
                 throw ValidationException::withMessages([
-                    'start_time' => 'Stylist đã có lịch trong khung giờ này.',
+                    'start_time' => 'Stylist đã có lịch hoặc bạn đã có lịch hẹn trùng thời gian.',
                 ]);
             }
 
@@ -221,7 +236,9 @@ class BookingController extends Controller
                 'total_price' => $finalPrice,
                 'customer_note' => $data['customer_note'] ?? null,
                 'status' => 'pending',
-                'expires_at' => null,
+                'expires_at' => now(self::TIMEZONE)->addMinutes(
+                    (int) config('vnpay.hold_minutes', 30)
+                ),
             ]);
 
             // Lưu giá và thời lượng dịch vụ tại lúc đặt
@@ -338,7 +355,7 @@ class BookingController extends Controller
             );
         }
 
-        // Stylist chưa cấu hình giờ làm việc
+        // Stylist chưa được cấu hình giờ làm việc
         if (
             !is_array($availableHours) ||
             empty($availableHours)
@@ -410,8 +427,8 @@ class BookingController extends Controller
         );
     }
 
-    // TH10 - Chi tiet lich hen
-public function show(Request $request, $id)
+    // TH10 - Chi tiết lịch hẹn
+    public function show(Request $request, $id)
     {
         $booking = Booking::with([
             'salon',
