@@ -166,7 +166,7 @@
 
     <!-- NỘI DUNG -->
 
-    <main class="page-shell">
+    <main class="page-shell"><p style="padding:12px;background:#fff3cd;color:#664d03;border-radius:8px;">Dashboard demo: Authentication uses Laravel. Management data and actions are not yet connected to MySQL.</p>
 
         <div class="page-head">
 
@@ -257,75 +257,7 @@
 
     <!-- KIỂM TRA KHỞI TẠO -->
 
-    <script>
 
-        // Ẩn nội dung quản trị trước khi xác thực
-        document.querySelectorAll(".app-header, main, .site-footer")
-            .forEach(el => { el.style.visibility = "hidden"; });
-
-        document.addEventListener("DOMContentLoaded", function () {
-
-            let currentUser = null;
-
-            try {
-
-                currentUser = JSON.parse(
-                    localStorage.getItem("currentUser")
-                );
-
-            } catch (error) {
-
-                console.error(
-                    "Lỗi đọc thông tin đăng nhập:",
-                    error
-                );
-
-            }
-
-            // Chưa đăng nhập
-            if (!currentUser) {
-
-                window.location.replace("./auth.html");
-                return;
-
-            }
-
-            // Sai quyền hoặc tài khoản bị khóa
-            if (
-                currentUser.role !== "admin" ||
-                currentUser.status === "locked"
-            ) {
-
-                window.location.replace("./index.html");
-                return;
-
-            }
-
-            // Kiểm tra JavaScript đã render nội dung chưa
-            if (
-                document.getElementById("content")
-                    .innerHTML.trim() === ""
-            ) {
-
-                document.getElementById("loadingMessage")
-                    .textContent =
-                    "Không thể tải Admin Dashboard. " +
-                    "Vui lòng kiểm tra file js/admin-dashboard.js.";
-
-                return;
-
-            }
-
-            // Hiển thị giao diện quản trị
-            document.getElementById("loadingMessage")
-                .hidden = true;
-
-            document.querySelectorAll(".app-header, main, .site-footer")
-                .forEach(el => { el.style.visibility = "visible"; });
-
-        });
-
-    </script>
 
 </body>
 

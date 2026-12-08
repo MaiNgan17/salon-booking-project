@@ -9,41 +9,76 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
 {
-    public function handle(Request $request, Closure $next, string ...$roles): Response
-    {
+    // TH05, TH13 - Kiểm tra xác thực và phân quyền
+    public function handle(
+        Request $request,
+        Closure $next,
+        string ...$roles
+    ): Response {
         $user = $request->user();
 
-        if (! $user) {
-            if ($request->expectsJson() || $request->is('api/*')) {
+        $expectsJson = $request->expectsJson()
+            || $request->is('api/*');
+
+        // 1. Kiểm tra người dùng đã đăng nhập chưa
+        if (!$user) {
+            if ($expectsJson) {
                 return response()->json([
-                    'message' => 'Vui lòng đăng nhập.'
+                    'message' => 'Vui lòng đăng nhập.',
+                    'authenticated' => false
                 ], 401);
             }
 
-            return redirect()->route('login');
+            return redirect('/auth.html');
         }
 
-        $validRole = in_array($user->role, ['customer', 'salon_owner', 'admin'], true);
+        // 2. Kiểm tra vai trò hợp lệ
+        $validRole = in_array(
+            $user->role,
+            ['customer', 'salon_owner', 'admin'],
+            true
+        );
 
-        // Kiểm tra lại tài khoản ở mỗi request vào khu vực được bảo vệ.
+        // 3. Kiểm tra tài khoản bị khóa
+        // hoặc không còn vai trò hợp lệ
         if ($user->status !== 'active' || !$validRole) {
             if ($request->hasSession()) {
                 Auth::guard('web')->logout();
+
                 $request->session()->invalidate();
+
                 $request->session()->regenerateToken();
             }
 
-            return response()->json([
-                'message' => $user->status !== 'active'
-                    ? 'Tài khoản đã bị khóa hoặc không còn hoạt động.'
-                    : 'Tài khoản không có vai trò hợp lệ.'
-            ], 403);
+            $message = $user->status !== 'active'
+                ? 'Tài khoản đã bị khóa hoặc không còn hoạt động.'
+                : 'Tài khoản không có vai trò hợp lệ.';
+
+            if ($expectsJson) {
+                return response()->json([
+                    'message' => $message,
+                    'authenticated' => false
+                ], 403);
+            }
+
+            return redirect('/auth.html?error=account_unavailable');
         }
 
-        if (! in_array($user->role, $roles, true)) {
-            abort(403, 'Bạn không có quyền truy cập trang này.');
+        // 4. Kiểm tra quyền truy cập
+        if (!in_array($user->role, $roles, true)) {
+            if ($expectsJson) {
+                return response()->json([
+                    'message' => 'Bạn không có quyền truy cập chức năng này.'
+                ], 403);
+            }
+
+            abort(
+                403,
+                'Bạn không có quyền truy cập trang này.'
+            );
         }
 
+        // 5. Cho phép truy cập nếu đúng quyền
         return $next($request);
     }
 }

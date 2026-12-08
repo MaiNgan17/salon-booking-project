@@ -121,3 +121,38 @@
   background: #f3f4f6;
   border-color: #9ca3af;
 }
+
+/* THONG - AUTH HEADER UI */
+.site-header .auth-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.site-header button.auth-logout {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 34px;
+    padding: 8px 13px;
+    border: 1px solid #0c513f;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0c513f;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+}
+
+.site-header button.auth-logout:hover {
+    background: #0c513f;
+    color: #ffffff;
+}
+
+.site-header button.auth-logout:focus-visible {
+    outline: 2px solid #ffc501;
+    outline-offset: 2px;
+}

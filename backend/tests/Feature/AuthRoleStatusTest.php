@@ -160,7 +160,11 @@ class AuthRoleStatusTest extends TestCase
             ->assertOk()
             ->assertJsonPath('user.id', $user->id)
             ->assertJsonPath('user.role', $role)
-            ->assertJsonPath('redirect', route($routeName))
+            ->assertJsonPath('redirect', match ($role) {
+    'customer' => '/profile.html',
+    'salon_owner' => '/salon-owner.html',
+    'admin' => '/admin-dashboard.html',
+})
             ->assertJsonMissingPath('user.password_hash')
             ->assertJsonMissingPath('user.remember_token');
 

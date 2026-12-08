@@ -906,3 +906,74 @@
   .profile-header-name { display: none; }
   .profile-user-icon { width: 30px; height: 30px; flex-basis: 30px; }
 }
+
+/* THONG - REVIEW FORM UI */
+#booking-dialog-body form.profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 22px;
+    padding: 20px;
+    background: #f5f9f6;
+    border: 1px solid #dce7df;
+    border-radius: 14px;
+}
+
+#booking-dialog-body form.profile-form h3 {
+    margin: 0;
+    color: #0c513f;
+    font-size: 19px;
+    font-weight: 750;
+}
+
+#booking-dialog-body form.profile-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: #21473b;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#booking-dialog-body form.profile-form select,
+#booking-dialog-body form.profile-form textarea {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    margin: 0;
+    border: 1px solid #ccd8d1;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #0c513f;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+#booking-dialog-body form.profile-form textarea {
+    min-height: 110px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+#booking-dialog-body form.profile-form select:focus,
+#booking-dialog-body form.profile-form textarea:focus {
+    outline: 2px solid #ffc501;
+    border-color: #0c513f;
+}
+
+#booking-dialog-body form.profile-form button {
+    width: 100%;
+    padding: 13px;
+    border: 0;
+    border-radius: 9px;
+    background: #ffc501;
+    color: #0c513f;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+#booking-dialog-body form.profile-form button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}

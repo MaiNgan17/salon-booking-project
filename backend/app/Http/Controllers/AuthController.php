@@ -14,7 +14,7 @@ use RuntimeException;
 
 class AuthController extends Controller
 {
-    // 1. Thông tin đăng nhập
+    // TH02 - Thông tin đăng nhập
     public function showLogin()
     {
         return response()->json([
@@ -24,12 +24,12 @@ class AuthController extends Controller
         ]);
     }
 
-    // 2. Xử lý đăng nhập
+    // TH02, TH03, TH05 - Đăng nhập và tạo Session
     public function login(Request $request)
     {
         $data = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string'
+            'email' => 'required|email|max:255',
+            'password' => 'required|string|max:72'
         ]);
 
         $key = 'login:' . Str::lower($data['email'])
@@ -37,18 +37,21 @@ class AuthController extends Controller
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             return response()->json([
-                'message' => 'Vui lòng thử lại sau.'
+                'message' => 'Bạn đăng nhập quá nhiều lần. Vui lòng thử lại sau.'
             ], 429);
         }
 
         $user = User::where('email', $data['email'])->first();
+
         $passwordMatches = false;
 
         if ($user) {
             try {
-                $passwordMatches = Hash::check($request->password, $user->password_hash);
+                $passwordMatches = Hash::check(
+                    $data['password'],
+                    $user->password_hash
+                );
             } catch (RuntimeException) {
-                // Hash không tương thích hoặc không hợp lệ: từ chối đăng nhập.
                 $passwordMatches = false;
             }
         }
@@ -69,10 +72,11 @@ class AuthController extends Controller
             ], 403);
         }
 
+        // TH05 - Điều hướng theo vai trò trong database
         $redirect = match ($user->role) {
-            'admin' => route('admin.dashboard'),
-            'salon_owner' => route('owner.dashboard'),
-            'customer' => route('profile.index'),
+            'customer' => '/profile.html',
+            'salon_owner' => '/salon-owner.html',
+            'admin' => '/admin-dashboard.html',
             default => null
         };
 
@@ -84,14 +88,14 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // Giữ khả năng cập nhật hash khi cấu hình thuật toán/chi phí thay đổi.
         if (Hash::needsRehash($user->password_hash)) {
             $user->forceFill([
                 'password_hash' => Hash::make($data['password'])
             ])->save();
         }
 
-        Auth::login($user);
+        // TH03 - Tạo Session Laravel
+        Auth::guard('web')->login($user);
 
         $request->session()->regenerate();
 
@@ -99,13 +103,13 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Đăng nhập thành công.',
-            'user' => $user,
+            'user' => $this->userData($user),
             'csrf_token' => csrf_token(),
             'redirect' => $redirect
-        ]);
+        ])->header('Cache-Control', 'no-store');
     }
 
-    // 3. Thông tin đăng ký
+    // TH01 - Thông tin đăng ký
     public function showRegister()
     {
         return response()->json([
@@ -121,16 +125,25 @@ class AuthController extends Controller
         ]);
     }
 
-    // 4. Xử lý đăng ký
+    // TH01 - Đăng ký tài khoản Customer
     public function register(Request $request)
     {
         $data = $request->validate([
             'full_name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
             'phone' => 'nullable|string|max:20',
-            'password' => 'required|string|min:8|confirmed|max:72'
+            'password' => 'required|string|min:8|max:72|confirmed'
+        ], [
+            'full_name.required' => 'Vui lòng nhập họ và tên.',
+            'email.required' => 'Vui lòng nhập email.',
+            'email.email' => 'Email không hợp lệ.',
+            'email.unique' => 'Email này đã được đăng ký.',
+            'password.required' => 'Vui lòng nhập mật khẩu.',
+            'password.min' => 'Mật khẩu phải có ít nhất 8 ký tự.',
+            'password.confirmed' => 'Mật khẩu xác nhận không khớp.'
         ]);
 
+        // Không cho phép tự đăng ký Owner hoặc Admin
         $user = User::create([
             'full_name' => $data['full_name'],
             'email' => $data['email'],
@@ -140,31 +153,77 @@ class AuthController extends Controller
             'status' => 'active'
         ]);
 
-        Auth::login($user);
+        Auth::guard('web')->login($user);
 
         $request->session()->regenerate();
 
         return response()->json([
             'message' => 'Đăng ký thành công.',
-            'user' => $user,
-            'csrf_token' => csrf_token()
-        ], 201);
+            'user' => $this->userData($user),
+            'csrf_token' => csrf_token(),
+            'redirect' => '/profile.html'
+        ], 201)->header('Cache-Control', 'no-store');
     }
 
-    // 5. Đăng xuất
+    // TH04 - Kiểm tra người dùng hiện tại
+    public function me(Request $request)
+    {
+        $user = $request->user();
+
+        if (!$user) {
+            return response()->json([
+                'authenticated' => false,
+                'user' => null,
+                'csrf_token' => csrf_token()
+            ])->header('Cache-Control', 'no-store');
+        }
+
+        // TH13 - Kiểm tra trạng thái và vai trò tài khoản
+        if (
+            $user->status !== 'active' ||
+            !in_array(
+                $user->role,
+                ['customer', 'salon_owner', 'admin'],
+                true
+            )
+        ) {
+            Auth::guard('web')->logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return response()->json([
+                'authenticated' => false,
+                'user' => null,
+                'message' => 'Tài khoản đã bị khóa hoặc không hợp lệ.',
+                'csrf_token' => csrf_token()
+            ], 403)->header('Cache-Control', 'no-store');
+        }
+
+        return response()->json([
+            'authenticated' => true,
+            'user' => $this->userData($user),
+            'csrf_token' => csrf_token()
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    // TH06 - Đăng xuất và hủy Session
     public function logout(Request $request)
     {
-        Auth::logout();
+        Auth::guard('web')->logout();
 
         $request->session()->invalidate();
+
         $request->session()->regenerateToken();
 
         return response()->json([
-            'message' => 'Đăng xuất thành công.'
-        ]);
+            'message' => 'Đăng xuất thành công.',
+            'csrf_token' => csrf_token(),
+            'redirect' => '/auth.html'
+        ])->header('Cache-Control', 'no-store');
     }
 
-    // 6. Thông tin quên mật khẩu
+    // TH07 - Thông tin quên mật khẩu
     public function showForgotForm()
     {
         return response()->json([
@@ -174,33 +233,41 @@ class AuthController extends Controller
         ]);
     }
 
-    // 7. Gửi liên kết đặt lại mật khẩu
+    // TH07 - Gửi liên kết đặt lại mật khẩu
     public function sendResetLink(Request $request)
     {
         $request->validate([
-            'email' => 'required|email'
+            'email' => 'required|email|max:255'
         ]);
 
         $key = 'reset-password:' . $request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             return response()->json([
-                'message' => 'Vui lòng thử lại sau.'
+                'message' => 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.'
             ], 429);
         }
 
         RateLimiter::hit($key, 60);
 
-        Password::sendResetLink(
-            $request->only('email')
-        );
+        try {
+            Password::sendResetLink(
+                $request->only('email')
+            );
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'message' => 'Dịch vụ email hiện không khả dụng.'
+            ], 503);
+        }
 
         return response()->json([
-            'message' => 'Nếu email tồn tại, liên kết đặt lại mật khẩu sẽ được gửi.'
+            'message' => 'Nếu email tồn tại, hệ thống sẽ xử lý yêu cầu đặt lại mật khẩu.'
         ]);
     }
 
-    // 8. Thông tin đặt lại mật khẩu
+    // TH07 - Thông tin đặt lại mật khẩu
     public function showResetForm(Request $request, $token)
     {
         return response()->json([
@@ -215,13 +282,13 @@ class AuthController extends Controller
         ]);
     }
 
-    // 9. Xử lý đặt lại mật khẩu
+    // TH07 - Xử lý đặt lại mật khẩu
     public function resetPassword(Request $request)
     {
         $request->validate([
             'token' => 'required|string',
-            'email' => 'required|email',
-            'password' => 'required|min:8|max:72|confirmed'
+            'email' => 'required|email|max:255',
+            'password' => 'required|string|min:8|max:72|confirmed'
         ]);
 
         $status = Password::reset(
@@ -237,6 +304,7 @@ class AuthController extends Controller
                 ]);
 
                 $user->setRememberToken(Str::random(60));
+
                 $user->save();
 
                 event(new PasswordReset($user));
@@ -245,12 +313,26 @@ class AuthController extends Controller
 
         if ($status === Password::PASSWORD_RESET) {
             return response()->json([
-                'message' => 'Đặt lại mật khẩu thành công.'
+                'message' => 'Đặt lại mật khẩu thành công.',
+                'redirect' => '/auth.html'
             ]);
         }
 
         return response()->json([
             'message' => __($status)
         ], 422);
+    }
+
+    // Chỉ trả về dữ liệu tài khoản cần thiết cho Frontend
+    private function userData(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'full_name' => $user->full_name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'role' => $user->role,
+            'status' => $user->status
+        ];
     }
 }
