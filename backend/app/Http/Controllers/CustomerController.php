@@ -160,11 +160,10 @@ class CustomerController extends Controller
     public function profile(Request $request)
     {
         return response()->json([
-            'user' => $request->user()
-        ]);
+            'user' => $this->profileData($request->user())
+        ])->header('Cache-Control', 'no-store');
     }
 
-    // 5. Cập nhật thông tin cá nhân
     public function updateProfile(Request $request)
     {
         $user = $request->user();
@@ -177,28 +176,80 @@ class CustomerController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id)
             ],
-            'phone' => 'nullable|string|max:20'
+            'phone' => 'nullable|string|max:20',
+            'birth_date' => 'sometimes|nullable|date_format:Y-m-d|before_or_equal:today',
+            'gender' => 'sometimes|nullable|in:female,male,other,undisclosed',
+            'avatar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048'
         ]);
 
         if ($data['email'] !== $user->email) {
             $user->email_verified_at = null;
         }
 
-        $user->fill($data);
-        $user->save();
+        $oldAvatar = $user->avatar_path;
+        $newAvatar = null;
+
+        if ($request->hasFile('avatar')) {
+            $newAvatar = $request->file('avatar')
+                ->store('avatars', 'public');
+
+            if (!$newAvatar) {
+                return response()->json([
+                    'message' => 'Không thể lưu ảnh đại diện.'
+                ], 500);
+            }
+
+            $data['avatar_path'] = $newAvatar;
+        }
+
+        unset($data['avatar']);
+
+        try {
+            $user->fill($data);
+            $user->save();
+        } catch (\Throwable $e) {
+            if ($newAvatar) {
+                \Illuminate\Support\Facades\Storage::disk('public')
+                    ->delete($newAvatar);
+            }
+
+            throw $e;
+        }
+
+        if ($newAvatar && $oldAvatar) {
+            \Illuminate\Support\Facades\Storage::disk('public')
+                ->delete($oldAvatar);
+        }
 
         return response()->json([
             'message' => 'Cập nhật thông tin thành công.',
-            'user' => $user
-        ]);
+            'user' => $this->profileData($user->fresh())
+        ])->header('Cache-Control', 'no-store');
     }
 
-    // 6. Đổi mật khẩu
-    public function updatePassword(Request $request)
+    private function profileData($user): array
+    {
+        return [
+            'id' => $user->id,
+            'full_name' => $user->full_name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'role' => $user->role,
+            'status' => $user->status,
+            'birth_date' => $user->birth_date?->format('Y-m-d'),
+            'gender' => $user->gender,
+            'avatar_url' => $user->avatar_path
+                ? asset('storage/' . $user->avatar_path)
+                : null
+        ];
+    }
+
+    // TH09 - Doi mat khau
+public function updatePassword(Request $request)
     {
         $data = $request->validate([
             'current_password' => 'required|string',
-            'password' => 'required|string|min:8|max:72|confirmed'
+            'password' => 'required|string|min:8|max:72|confirmed|different:current_password'
         ]);
 
         $user = $request->user();

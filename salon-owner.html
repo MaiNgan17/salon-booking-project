@@ -879,56 +879,203 @@
     <script src="js/products.js"></script>
     <script src="js/hairmodels.js"></script>
     <script>
-        (() => {
-            "use strict";
+        (async () => {
+    "use strict";
 
-            const $ = id => document.getElementById(id);
+    const $ = id => document.getElementById(id);
 
-            function escapeHtml(value) {
-                return String(value ?? "").replace(
-                    /[&<>"']/g,
-                    char => ({
-                        "&": "&amp;",
-                        "<": "&lt;",
-                        ">": "&gt;",
-                        '"': "&quot;",
-                        "'": "&#39;"
-                    })[char]
-                );
+    function escapeHtml(value) {
+        return String(value ?? "").replace(
+            /[&<>"']/g,
+            char => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[char]
+        );
+    }
+
+    const esc = escapeHtml;
+
+    $("demo-owner-login").onclick = () => {
+        location.replace("/auth.html");
+    };
+
+    let currentUser = null;
+    let dashboard = null;
+
+    try {
+        const response = await fetch("/auth/me", {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: {
+                "Accept": "application/json"
             }
-            const esc = escapeHtml;
+        });
 
-            $("demo-owner-login").onclick = () => {
-                localStorage.setItem("currentUser", JSON.stringify({
-                    userId: "owner_juno",
-                    id: "owner_juno",
-                    fullName: "Chủ Salon",
-                    email: "juno@salonbook.vn",
-                    role: "salon_owner",
-                    status: "active"
-                }));
-                location.reload();
-            };
+        if (!response.ok) {
+            throw new Error("Session error");
+        }
 
-            let currentUser = null;
-            try {
-                currentUser = JSON.parse(localStorage.getItem("currentUser"));
-            } catch {
-                currentUser = null;
+        const result = await response.json();
+
+        if (!result.authenticated || !result.user) {
+            location.replace("/auth.html");
+            return;
+        }
+
+        currentUser = result.user;
+
+        if (
+            currentUser.role !== "salon_owner" ||
+            currentUser.status !== "active"
+        ) {
+            location.replace("/index.html");
+            return;
+        }
+
+        const dashboardResponse = await fetch(
+            "/owner/dashboard",
+            {
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {
+                    "Accept": "application/json"
+                }
+            }
+        );
+
+        if (!dashboardResponse.ok) {
+            throw new Error("Dashboard error");
+        }
+
+        dashboard = await dashboardResponse.json();
+
+    } catch (error) {
+        document.body.textContent =
+            "Không thể tải phiên đăng nhập hoặc dữ liệu salon. Vui lòng tải lại trang.";
+        return;
+    }
+
+    localStorage.removeItem("currentUser");
+
+    const ownerId = currentUser.id;
+
+    $("auth-wall").hidden = true;
+
+    const panel = document.createElement("main");
+
+    panel.style.cssText =
+        "max-width:760px;margin:60px auto;padding:30px;background:white;border-radius:18px;color:#0c513f;font-family:Arial,sans-serif;box-shadow:0 8px 30px #00000012";
+
+    function addLine(label, value) {
+        const p = document.createElement("p");
+        p.textContent = label + ": " + value;
+        panel.appendChild(p);
+    }
+
+    const title = document.createElement("h1");
+    title.textContent = "Quản lý Salon";
+    panel.appendChild(title);
+
+    addLine("Tài khoản", currentUser.full_name);
+    addLine("Email", currentUser.email);
+    addLine("Vai trò", "Chủ Salon");
+
+    const salons = Array.isArray(dashboard.salons)
+        ? dashboard.salons
+        : [];
+
+    addLine(
+        "Salon quản lý",
+        salons.map(s => s.name).join(", ") || "Chưa có salon"
+    );
+
+    addLine("Tổng lịch hẹn", dashboard.total_bookings ?? 0);
+    addLine("Chờ xử lý", dashboard.pending_bookings ?? 0);
+    addLine("Đã xác nhận", dashboard.confirmed_bookings ?? 0);
+    addLine("Hoàn thành", dashboard.completed_bookings ?? 0);
+    addLine("Đã hủy", dashboard.cancelled_bookings ?? 0);
+
+    const note = document.createElement("p");
+    note.style.cssText =
+        "padding:15px;background:#fff4ce;border-radius:8px";
+
+    note.textContent =
+        "Dữ liệu thật từ Laravel. Giao diện quản lý chi tiết đang chờ tích hợp API với thành viên phụ trách Owner.";
+
+    panel.appendChild(note);
+
+    const home = document.createElement("a");
+    home.href = "/index.html";
+    home.textContent = "Trang chủ";
+    home.style.cssText = "margin-right:20px;color:#0c513f";
+    panel.appendChild(home);
+
+    const logoutButton = document.createElement("button");
+
+    logoutButton.textContent = "Đăng xuất";
+
+    logoutButton.style.cssText =
+        "padding:12px 20px;border:0;border-radius:8px;background:#0c513f;color:white;cursor:pointer";
+
+    logoutButton.onclick = async () => {
+        if (!confirm("Bạn muốn đăng xuất?")) return;
+
+        logoutButton.disabled = true;
+
+        try {
+            const tokenResponse = await fetch(
+                "/csrf-token",
+                {
+                    credentials: "same-origin",
+                    cache: "no-store"
+                }
+            );
+
+            if (!tokenResponse.ok) {
+                throw new Error("CSRF error");
             }
 
-            if (!currentUser || currentUser.role !== "salon_owner" || currentUser.status === "locked") {
-                $("auth-wall").hidden = false;
-                return;
+            const token = await tokenResponse.json();
+
+            const response = await fetch("/logout", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Accept": "application/json",
+                    "X-CSRF-TOKEN": token.csrf_token
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error("Logout error");
             }
 
-            const ownerId = currentUser.userId || currentUser.id || "owner_juno";
-            $("app-shell").hidden = false;
+            localStorage.removeItem("currentUser");
 
-            $("owner-name").textContent = "Chủ Salon";
-            $("owner-avatar-badge").textContent = "C";
+            sessionStorage.removeItem(
+                "salonbook_auth_return"
+            );
 
-            ["sidebar-logo-link", "header-logo-link"].forEach(id => {
+            location.replace("/auth.html");
+
+        } catch (error) {
+            alert("Không thể đăng xuất. Vui lòng thử lại.");
+        } finally {
+            logoutButton.disabled = false;
+        }
+    };
+
+    panel.appendChild(logoutButton);
+
+    document.body.replaceChildren(panel);
+
+    return;
+
+["sidebar-logo-link", "header-logo-link"].forEach(id => {
                 const el = $(id);
                 if (el) {
                     el.addEventListener("click", e => {

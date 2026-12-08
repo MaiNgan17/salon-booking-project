@@ -246,6 +246,7 @@ class BookingController extends Controller
                     'stylist',
                     'services',
                     'voucher',
+                    'payments:id,booking_id,status',
                 ]),
                 'pricing' => [
                     'original_price' => $originalPrice,
@@ -381,27 +382,43 @@ class BookingController extends Controller
     // 3. Danh sách lịch hẹn của khách hàng
     public function index(Request $request)
     {
-        $bookings = Booking::with([
+        $data = $request->validate([
+            'status' => 'nullable|in:all,pending,confirmed,completed,cancelled',
+            'page' => 'nullable|integer|min:1'
+        ]);
+
+        $query = Booking::with([
             'salon',
             'stylist',
             'services',
             'voucher',
-        ])
-            ->where('user_id', $request->user()->id)
-            ->latest()
-            ->paginate(10);
+            'payments:id,booking_id,status',
+            'review'
+        ])->where('user_id', $request->user()->id);
 
-        return response()->json($bookings);
+        if (
+            !empty($data['status']) &&
+            $data['status'] !== 'all'
+        ) {
+            $query->where('status', $data['status']);
+        }
+
+        return response()->json(
+            $query->latest()
+                ->paginate(10)
+                ->withQueryString()
+        );
     }
 
-    // 4. Chi tiết lịch hẹn
-    public function show(Request $request, $id)
+    // TH10 - Chi tiet lich hen
+public function show(Request $request, $id)
     {
         $booking = Booking::with([
             'salon',
             'stylist',
             'services',
             'voucher',
+            'payments:id,booking_id,status',
             'review',
         ])
             ->where('user_id', $request->user()->id)

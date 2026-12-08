@@ -26,9 +26,11 @@ Route::post(
     ->middleware('throttle:5,1')
     ->name('consultation.ai');
 
-// CSRF token cho js/api.js: gọi trước request POST/PUT/PATCH/DELETE đầu tiên và sau khi đăng nhập
+// TH03 - CSRF Token cho Frontend API Client
 Route::get('/csrf-token', function () {
-    return response()->json(['csrf_token' => csrf_token()]);
+    return response()->json([
+        'csrf_token' => csrf_token()
+    ])->header('Cache-Control', 'no-store');
 })->name('csrf.token');
 
 Route::controller(PublicController::class)->group(function () {
@@ -55,32 +57,44 @@ Route::controller(PublicController::class)->group(function () {
 
 /*
 |--------------------------------------------------------------------------
-| 2. AUTH
+| 2. AUTH - THÔNG
 |--------------------------------------------------------------------------
 */
 
+// TH04 - Kiểm tra Session và người dùng hiện tại
+// Cho phép cả Guest và người đã đăng nhập kiểm tra
+Route::get(
+    '/auth/me',
+    [AuthController::class, 'me']
+)->name('auth.me');
+
+// TH01, TH02, TH07
 Route::middleware('guest')
     ->controller(AuthController::class)
     ->group(function () {
 
+        // TH02 - Đăng nhập
         Route::get('/login', 'showLogin')
             ->name('login');
 
         Route::post('/login', 'login')
             ->name('login.post');
 
+        // TH01 - Đăng ký
         Route::get('/register', 'showRegister')
             ->name('register');
 
         Route::post('/register', 'register')
             ->name('register.post');
 
+        // TH07 - Quên mật khẩu
         Route::get('/forgot-password', 'showForgotForm')
             ->name('password.request');
 
         Route::post('/forgot-password', 'sendResetLink')
             ->name('password.email');
 
+        // TH07 - Đặt lại mật khẩu
         Route::get('/reset-password/{token}', 'showResetForm')
             ->name('password.reset');
 
@@ -88,6 +102,7 @@ Route::middleware('guest')
             ->name('password.update');
     });
 
+// TH06 - Đăng xuất và hủy Session
 Route::post(
     '/logout',
     [AuthController::class, 'logout']
@@ -99,12 +114,13 @@ Route::post(
 |--------------------------------------------------------------------------
 | 3. CUSTOMER
 |--------------------------------------------------------------------------
+| TH05, TH13 - Chỉ Customer được truy cập
 */
 
 Route::middleware(['auth', 'role:customer'])
     ->group(function () {
 
-        // Đặt lịch
+        // Đặt lịch - Hân Văn
         Route::get(
             '/booking',
             [BookingController::class, 'create']
@@ -115,6 +131,7 @@ Route::middleware(['auth', 'role:customer'])
             [BookingController::class, 'store']
         )->name('booking.store');
 
+        // TH10 - Lịch sử đặt lịch
         Route::get(
             '/my-bookings',
             [BookingController::class, 'index']
@@ -125,12 +142,13 @@ Route::middleware(['auth', 'role:customer'])
             [BookingController::class, 'show']
         )->name('bookings.show');
 
+        // TH11 - Hủy lịch
         Route::post(
             '/my-bookings/{id}/cancel',
             [BookingController::class, 'cancel']
         )->name('bookings.cancel');
 
-        // Thanh toán tiền mặt và VNPAY
+        // Thanh toán tiền mặt và VNPAY - Ngân
         Route::controller(PaymentController::class)
             ->group(function () {
 
@@ -154,6 +172,7 @@ Route::middleware(['auth', 'role:customer'])
         Route::controller(CustomerController::class)
             ->group(function () {
 
+                // TH12 - Đánh giá Salon
                 Route::post(
                     '/bookings/{id}/review',
                     'storeReview'
@@ -169,16 +188,19 @@ Route::middleware(['auth', 'role:customer'])
                     'submitBlog'
                 )->name('blogs.submit');
 
+                // TH08 - Xem thông tin cá nhân
                 Route::get(
                     '/profile',
                     'profile'
                 )->name('profile.index');
 
+                // TH08 - Cập nhật thông tin cá nhân
                 Route::put(
                     '/profile',
                     'updateProfile'
                 )->name('profile.update');
 
+                // TH09 - Đổi mật khẩu
                 Route::put(
                     '/profile/password',
                     'updatePassword'
@@ -190,6 +212,7 @@ Route::middleware(['auth', 'role:customer'])
 |--------------------------------------------------------------------------
 | CALLBACK / IPN VNPAY
 |--------------------------------------------------------------------------
+| Giữ nguyên nghiệp vụ thanh toán của Ngân
 */
 
 Route::controller(PaymentController::class)
@@ -210,6 +233,7 @@ Route::controller(PaymentController::class)
 |--------------------------------------------------------------------------
 | 4. SALON OWNER
 |--------------------------------------------------------------------------
+| TH05, TH13 - Chỉ Salon Owner được truy cập
 */
 
 Route::prefix('owner')
@@ -247,6 +271,7 @@ Route::prefix('owner')
 |--------------------------------------------------------------------------
 | 5. ADMIN
 |--------------------------------------------------------------------------
+| TH05, TH13 - Chỉ Admin được truy cập
 */
 
 Route::prefix('admin')
@@ -276,10 +301,10 @@ Route::prefix('admin')
 
 /*
 |--------------------------------------------------------------------------
-| 6. GIAO DIỆN (frontend cùng origin)
+| 6. GIAO DIỆN (Frontend cùng origin)
 |--------------------------------------------------------------------------
-| Đặt CUỐI file. URL nào không khớp route phía trên (vd /products.html,
-| /css/style.css, /images/salon-01.jpg) sẽ trả file giao diện từ thư mục gốc repo.
+| Luôn đặt CUỐI file.
+| Giữ nguyên cơ chế phục vụ Frontend của Phi.
 */
 
 Route::fallback([FrontendController::class, 'show']);

@@ -1,1053 +1,1021 @@
-
 /*
  * SALONBOOK - CUSTOMER PROFILE
- * Tương thích Auth demo của nhóm.
- *
- * Không sử dụng Cart làm lịch sử Booking.
- * Booking, thông báo và tư vấn cần nguồn dữ liệu chính thức.
- * Backend phải xác minh quyền sở hữu trước khi trả dữ liệu.
+ * TH08 - Quan ly ho so
+ * TH09 - Doi mat khau
+ * TH10 - Lich su dat lich
+ * TH11 - Huy lich
+ * TH12 - Danh gia salon
  */
 
-(() => {
-  "use strict";
+(async function () {
+    "use strict";
 
-  const AUTH_KEY = "currentUser";
-  const USERS_KEY = "salonbook_users";
-  const auth = window.SalonBookAuth;
+    const auth = window.SalonBookAuth;
+    const api = window.API;
 
-  if (!auth || !auth.requireLogin()) return;
-
-  const signedIn = auth.currentUser();
-  if (!signedIn) return;
-
-  const $ = id => document.getElementById(id);
-  const root = $("profile-main");
-  const tabs = [...document.querySelectorAll("[data-panel]")];
-
-  const statuses = {
-    pending: "Chờ xác nhận",
-    confirmed: "Đã xác nhận",
-    completed: "Hoàn tất",
-    cancelled: "Đã hủy"
-  };
-
-  const genders = [
-    "female", "male", "other", "undisclosed"
-  ];
-
-  let bookings = [];
-  let bookingLoaded = false;
-  let consultationLoaded = false;
-  let selectedBooking = null;
-  let pendingAvatar = null;
-
-  const dataSource = () => window.SalonBookProfileData;
-
-  /* CÁC HÀM CHUNG */
-
-  function create(tag, content = "", className = "") {
-    const element = document.createElement(tag);
-
-    if (className) element.className = className;
-
-    element.textContent =
-      content == null ? "—" : String(content);
-
-    return element;
-  }
-
-  function readUsers() {
-    try {
-      const data = JSON.parse(
-        localStorage.getItem(USERS_KEY) || "[]"
-      );
-      return Array.isArray(data) ? data : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function currentAccount() {
-    return readUsers().find(user =>
-      String(user.userId) === String(signedIn.userId)
-    ) || null;
-  }
-
-  function showMessage(message, success = false) {
-    const element = $("profile-alert");
-    if (!element) return;
-
-    element.textContent = message;
-    element.classList.toggle("is-success", success);
-    element.hidden = false;
-
-    element.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest"
-    });
-  }
-
-  function clearMessage() {
-    $("profile-alert").hidden = true;
-  }
-
-  function formatMoney(value) {
-    if (
-      value === null ||
-      value === undefined ||
-      value === "" ||
-      !Number.isFinite(Number(value))
-    ) {
-      return "Chưa có";
-    }
-
-    return new Intl.NumberFormat("vi-VN")
-      .format(Number(value)) + " ₫";
-  }
-
-  function getUserId(item) {
-    return item.userId ?? item.user_id;
-  }
-
-  function belongsToCurrentUser(item) {
-    return item &&
-      getUserId(item) != null &&
-      String(getUserId(item)) === String(signedIn.userId);
-  }
-
-  function userStillValid() {
-    const user = auth.currentUser();
-
-    return Boolean(
-      user &&
-      String(user.userId) === String(signedIn.userId)
-    );
-  }
-
-  /* ẢNH ĐẠI DIỆN */
-
-  function paintAvatar(element, image, name) {
-    if (!element) return;
-
-    element.replaceChildren();
-
-    const validImage =
-      typeof image === "string" &&
-      /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i
-        .test(image);
-
-    if (validImage) {
-      const img = document.createElement("img");
-      img.src = image;
-      img.alt = "";
-      element.append(img);
-    } else {
-      // Biểu tượng tài khoản giống Figma khi chưa có ảnh đại diện.
-      element.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9" r="3.2" fill="currentColor"/><path d="M5.6 18.4c.6-3.4 3-5.2 6.4-5.2s5.8 1.8 6.4 5.2" fill="currentColor"/></svg>`;
-    }
-  }
-
-  /* HIỂN THỊ THÔNG TIN TÀI KHOẢN */
-
-  function displayProfile() {
-    if (!userStillValid()) {
-      window.location.replace(
-        "auth.html?returnTo=profile.html"
-      );
-      return;
-    }
-
-    const session = auth.currentUser();
-    const record = currentAccount() || session;
-
-    $("profile-display-name").textContent =
-      session.fullName || "Khách hàng";
-
-    $("profile-display-role").textContent = "Khách hàng";
-
-    const headerUserName = $("header-user-name");
-    if (headerUserName) headerUserName.textContent =
-      session.fullName || "Khách hàng";
-
-    $("profile-fullname").value = session.fullName || "";
-    $("profile-phone").value = session.phone || "";
-    $("profile-email").value = session.email || "";
-
-    $("profile-birthdate").value =
-      record.birthDate || "";
-
-    $("profile-gender").value =
-      genders.includes(record.gender) ? record.gender : "";
-
-    paintAvatar(
-      $("profile-avatar"),
-      record.avatarData,
-      session.fullName
-    );
-
-    paintAvatar(
-      $("profile-avatar-preview"),
-      record.avatarData,
-      session.fullName
-    );
-  }
-
-  /* CHUYỂN TAB */
-
-  function openPanel(name) {
-    const panel = $(`panel-${name}`);
-    if (!panel) return;
-
-    tabs.forEach(button => {
-      const active = button.dataset.panel === name;
-
-      button.classList.toggle("is-active", active);
-
-      if (active) {
-        button.setAttribute("aria-current", "page");
-      } else {
-        button.removeAttribute("aria-current");
-      }
-    });
-
-    document.querySelectorAll(".profile-panel")
-      .forEach(section => {
-        section.hidden = section !== panel;
-      });
-
-    clearMessage();
-
-    if (name === "bookings" && !bookingLoaded) {
-      loadBookings();
-    }
-
-    if (name === "notifications") {
-      loadNotifications();
-    }
-
-    if (name === "consultations" && !consultationLoaded) {
-      loadConsultations();
-    }
-  }
-
-  tabs.forEach(button => {
-    button.addEventListener("click", () => {
-      openPanel(button.dataset.panel);
-    });
-  });
-
-  /* ĐĂNG XUẤT */
-
-  $("profile-logout").addEventListener("click", () => {
-    auth.logout();
-  });
-
-  /* NGÀY SINH */
-
-  function getToday() {
-    const now = new Date();
-
-    return [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, "0"),
-      String(now.getDate()).padStart(2, "0")
-    ].join("-");
-  }
-
-  $("profile-birthdate").max = getToday();
-
-  /* CHỌN ẢNH ĐẠI DIỆN */
-
-  $("profile-avatar-upload").addEventListener(
-    "change",
-    event => {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      const types = [
-        "image/jpeg",
-        "image/png",
-        "image/webp"
-      ];
-
-      if (
-        !types.includes(file.type) ||
-        file.size > 2 * 1024 * 1024
-      ) {
-        showMessage(
-          "Ảnh phải có định dạng JPG, PNG hoặc WebP " +
-          "và không vượt quá 2 MB."
-        );
-        event.target.value = "";
+    if (!auth || !api) {
+        alert("Không tải được hệ thống.");
         return;
-      }
-
-      const reader = new FileReader();
-
-      reader.onload = () => {
-        if (typeof reader.result !== "string") return;
-
-        pendingAvatar = reader.result;
-
-        paintAvatar(
-          $("profile-avatar-preview"),
-          pendingAvatar,
-          $("profile-fullname").value
-        );
-      };
-
-      reader.onerror = () => {
-        showMessage("Không thể đọc ảnh được chọn.");
-      };
-
-      reader.readAsDataURL(file);
-    }
-  );
-
-  /* VALIDATION THÔNG TIN */
-
-  function validName(value) {
-    return (
-      value.length >= 2 &&
-      value.length <= 80 &&
-      /^[\p{L}\s'-]+$/u.test(value)
-    );
-  }
-
-  function validPhone(value) {
-    return /^0\d{9}$/.test(value);
-  }
-
-  function validEmail(value) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-  }
-
-  function validBirthDate(value) {
-    if (!value) return true;
-
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      return false;
     }
 
-    const date = new Date(`${value}T00:00:00`);
+    // Cho Laravel tra ve Session truoc khi kiem tra quyen.
+    const signedIn = await auth.refreshSession();
 
-    if (Number.isNaN(date.getTime())) {
-      return false;
-    }
-
-    const normalized = [
-      date.getFullYear(),
-      String(date.getMonth() + 1).padStart(2, "0"),
-      String(date.getDate()).padStart(2, "0")
-    ].join("-");
-
-    return normalized === value && value <= getToday();
-  }
-
-  /* LƯU HỒ SƠ */
-
-  $("profile-form").addEventListener("submit", event => {
-    event.preventDefault();
-
-    if (!userStillValid()) {
-      showMessage("Phiên đăng nhập đã thay đổi.");
-      return;
-    }
-
-    const fullName = $("profile-fullname").value
-      .trim().replace(/\s+/g, " ");
-
-    const phone = $("profile-phone").value.trim();
-
-    const email = $("profile-email").value
-      .trim().toLowerCase();
-
-    const birthDate = $("profile-birthdate").value;
-    const gender = $("profile-gender").value;
-
-    if (!validName(fullName)) {
-      showMessage(
-        "Họ tên phải gồm 2–80 ký tự và không chứa số " +
-        "hoặc ký tự đặc biệt không hợp lệ."
-      );
-      return;
-    }
-
-    if (!validPhone(phone)) {
-      showMessage(
-        "Số điện thoại phải có 10 chữ số, bắt đầu bằng số 0."
-      );
-      return;
-    }
-
-    if (!validEmail(email)) {
-      showMessage("Email không hợp lệ.");
-      return;
-    }
-
-    if (!validBirthDate(birthDate)) {
-      showMessage(
-        "Ngày sinh không hợp lệ hoặc nằm trong tương lai."
-      );
-      return;
-    }
-
-    if (gender && !genders.includes(gender)) {
-      showMessage("Giới tính không hợp lệ.");
-      return;
-    }
-
-    const users = readUsers();
-
-    const index = users.findIndex(user =>
-      String(user.userId) === String(signedIn.userId)
-    );
-
-    if (index < 0) {
-      showMessage(
-        "Không tìm thấy tài khoản trong dữ liệu demo. " +
-        "Vui lòng đăng nhập lại."
-      );
-      return;
-    }
-
-    const emailUsed = users.some((user, i) =>
-      i !== index &&
-      String(user.email || "").toLowerCase() === email
-    );
-
-    if (emailUsed) {
-      showMessage(
-        "Email này đã được một tài khoản khác sử dụng."
-      );
-      return;
-    }
-
-    const phoneUsed = users.some((user, i) =>
-      i !== index && user.phone === phone
-    );
-
-    if (phoneUsed) {
-      showMessage(
-        "Số điện thoại này đã được một tài khoản khác sử dụng."
-      );
-      return;
-    }
-
-    const updated = {
-      ...users[index],
-      fullName,
-      phone,
-      email,
-      birthDate,
-      gender
-    };
-
-    if (pendingAvatar) {
-      updated.avatarData = pendingAvatar;
-    }
-
-    const session = {
-      userId: updated.userId,
-      fullName: updated.fullName,
-      phone: updated.phone,
-      email: updated.email,
-      role: updated.role
-    };
-
-    try {
-      // Lưu dữ liệu account demo và phiên đăng nhập.
-      localStorage.setItem(
-        USERS_KEY,
-        JSON.stringify([
-          ...users.slice(0, index),
-          updated,
-          ...users.slice(index + 1)
-        ])
-      );
-
-      localStorage.setItem(
-        AUTH_KEY,
-        JSON.stringify(session)
-      );
-
-      pendingAvatar = null;
-
-      // Báo cho Header cập nhật tên tài khoản.
-      document.dispatchEvent(
-        new Event("salonbook:auth-changed")
-      );
-
-      displayProfile();
-
-      showMessage(
-        "Đã cập nhật hồ sơ trong bản demo trên trình duyệt này.",
-        true
-      );
-    } catch (error) {
-      console.warn(error);
-      showMessage(
-        "Không thể lưu hồ sơ. Hãy thử dùng ảnh nhỏ hơn " +
-        "hoặc kiểm tra dung lượng lưu trữ của trình duyệt."
-      );
-    }
-  });
-
-  /* MẬT KHẨU DEMO */
-
-  async function hashPassword(password, salt) {
-    const input = new TextEncoder()
-      .encode(`${salt}:${password}`);
-
-    const result = await crypto.subtle.digest(
-      "SHA-256",
-      input
-    );
-
-    return Array.from(
-      new Uint8Array(result),
-      byte => byte.toString(16).padStart(2, "0")
-    ).join("");
-  }
-
-  $("password-form").addEventListener(
-    "submit",
-    async event => {
-      event.preventDefault();
-
-      if (!userStillValid()) {
-        showMessage("Phiên đăng nhập đã thay đổi.");
+    if (!signedIn) {
+        location.replace("/auth.html?next=profile.html");
         return;
-      }
-
-      const form = event.currentTarget;
-      const values = Object.fromEntries(new FormData(form));
-
-      const oldPassword = values.currentPassword;
-      const newPassword = values.newPassword;
-      const confirmPassword = values.confirmPassword;
-
-      if (
-        !oldPassword ||
-        !newPassword ||
-        !confirmPassword
-      ) {
-        showMessage("Vui lòng nhập đủ ba trường mật khẩu.");
-        return;
-      }
-
-      if (newPassword.length < 8) {
-        showMessage(
-          "Mật khẩu mới phải có ít nhất 8 ký tự."
-        );
-        return;
-      }
-
-      if (newPassword !== confirmPassword) {
-        showMessage(
-          "Mật khẩu xác nhận không khớp."
-        );
-        return;
-      }
-
-      if (newPassword === oldPassword) {
-        showMessage(
-          "Mật khẩu mới phải khác mật khẩu hiện tại."
-        );
-        return;
-      }
-
-      const users = readUsers();
-
-      const index = users.findIndex(user =>
-        String(user.userId) === String(signedIn.userId)
-      );
-
-      if (index < 0) {
-        showMessage("Không tìm thấy tài khoản.");
-        return;
-      }
-
-      const user = users[index];
-
-      if (!user.salt || !user.passwordHash) {
-        showMessage(
-          "Không có thông tin mật khẩu demo của tài khoản."
-        );
-        return;
-      }
-
-      try {
-        const oldHash = await hashPassword(
-          oldPassword, user.salt
-        );
-
-        if (oldHash !== user.passwordHash) {
-          showMessage("Mật khẩu hiện tại không chính xác.");
-          return;
-        }
-
-        const newHash = await hashPassword(
-          newPassword, user.salt
-        );
-
-        users[index] = {
-          ...user,
-          passwordHash: newHash
-        };
-
-        localStorage.setItem(
-          USERS_KEY,
-          JSON.stringify(users)
-        );
-
-        form.reset();
-
-        showMessage(
-          "Đã thay đổi mật khẩu demo thành công.",
-          true
-        );
-      } catch (error) {
-        console.warn(error);
-        showMessage(
-          "Không thể đổi mật khẩu. Hãy chạy website " +
-          "bằng localhost hoặc HTTPS."
-        );
-      }
-    }
-  );
-
-  /* HIỂN THỊ DỊCH VỤ */
-
-  function serviceText(booking) {
-    const services =
-      booking.services ?? booking.bookingServices;
-
-    if (!Array.isArray(services)) {
-      return booking.serviceName || "Chưa có";
     }
 
-    const names = services.map(service => {
-      if (typeof service === "string") return service;
-
-      return (
-        service.name ??
-        service.serviceName ??
-        service.service?.name ??
-        "Dịch vụ"
-      );
-    });
-
-    return names.join(", ") || "Chưa có";
-  }
-
-  /* LOAD BOOKING */
-
-  async function loadBookings() {
-    const box = $("bookings-message");
-    const provider = dataSource();
-
-    if (typeof provider?.getBookings !== "function") {
-      box.hidden = false;
-      box.textContent =
-        "Chưa kết nối nguồn Booking chính thức. " +
-        "Các dịch vụ đang nằm trong Cart không được tính là lịch hẹn.";
-      return;
+    if (signedIn.role !== "customer") {
+        auth.navigateAfterLogin(signedIn);
+        return;
     }
 
-    box.hidden = false;
-    box.textContent = "Đang tải lịch hẹn…";
+    const $ = id => document.getElementById(id);
 
-    try {
-      const data = await provider.getBookings();
+    const root = $("profile-main");
 
-      if (!Array.isArray(data)) {
-        throw new Error("Booking data không hợp lệ.");
-      }
-
-      bookings = data.filter(belongsToCurrentUser);
-      bookingLoaded = true;
-
-      renderBookings();
-    } catch (error) {
-      console.warn(error);
-      box.textContent =
-        "Không thể tải lịch hẹn từ hệ thống Booking.";
-    }
-  }
-
-  /* HIỂN THỊ BOOKING */
-
-  function renderBookings() {
-    const list = $("booking-list");
-    const box = $("bookings-message");
-
-    list.replaceChildren();
-
-    const status = $("booking-status").value;
-
-    const filtered = bookings.filter(booking =>
-      status === "all" || booking.status === status
-    );
-
-    box.hidden = filtered.length > 0;
-
-    if (!filtered.length) {
-      box.textContent = bookings.length
-        ? "Không có lịch hẹn thuộc trạng thái này."
-        : "Bạn chưa có lịch hẹn trong hệ thống Booking.";
-    }
-
-    filtered.forEach(booking => {
-      const card = create("article", "", "booking-card");
-      const top = create("div", "", "booking-top");
-
-      const salonName =
-        booking.salonName ??
-        booking.salon?.name ??
-        "Salon chưa cập nhật";
-
-      top.append(
-        create("h3", salonName),
-        create(
-          "span",
-          statuses[booking.status] || "Không rõ trạng thái",
-          `booking-status ${booking.status || ""}`
-        )
-      );
-
-      const meta = create("div", "", "booking-meta");
-
-      const rows = [
-        `Dịch vụ: ${serviceText(booking)}`,
-        `Chuyên viên: ${
-          booking.stylistName ??
-          booking.stylist?.name ??
-          "Chưa chọn"
-        }`,
-        `Ngày: ${
-          booking.date ??
-          booking.bookingDate ??
-          booking.booking_date ??
-          "—"
-        }`,
-        `Giờ: ${
-          booking.time ??
-          booking.startTime ??
-          booking.start_time ??
-          "—"
-        }`,
-        `Giá dự kiến: ${
-          formatMoney(
-            booking.totalPrice ?? booking.total_price
-          )
-        }`
-      ];
-
-      rows.forEach(row => {
-        meta.append(create("span", row));
-      });
-
-      const detailButton = create(
-        "button",
-        "Xem chi tiết",
-        "profile-secondary"
-      );
-
-      detailButton.type = "button";
-      detailButton.addEventListener("click", () => {
-        openBooking(booking);
-      });
-
-      card.append(top, meta, detailButton);
-      list.append(card);
-    });
-  }
-
-  $("booking-status").addEventListener(
-    "change",
-    renderBookings
-  );
-
-  /* CHI TIẾT BOOKING */
-
-  function openBooking(booking) {
-    selectedBooking = booking;
-
-    const content = $("booking-dialog-body");
-    content.replaceChildren();
-
-    const rows = [
-      ["Mã lịch", booking.id],
-      [
-        "Salon",
-        booking.salonName ?? booking.salon?.name
-      ],
-      ["Dịch vụ", serviceText(booking)],
-      [
-        "Chuyên viên",
-        booking.stylistName ??
-        booking.stylist?.name ??
-        "Chưa chọn"
-      ],
-      [
-        "Ngày",
-        booking.date ??
-        booking.bookingDate ??
-        booking.booking_date
-      ],
-      [
-        "Giờ",
-        booking.time ??
-        booking.startTime ??
-        booking.start_time
-      ],
-      [
-        "Tổng giá dự kiến",
-        formatMoney(
-          booking.totalPrice ?? booking.total_price
-        )
-      ],
-      [
-        "Trạng thái",
-        statuses[booking.status] ?? "Không rõ"
-      ]
+    const tabs = [
+        ...document.querySelectorAll("[data-panel]")
     ];
 
-    const dl = document.createElement("dl");
+    const statuses = {
+        pending: "Đang chờ xử lý",
+        confirmed: "Đã xác nhận",
+        completed: "Hoàn thành",
+        cancelled: "Đã hủy"
+    };
 
-    rows.forEach(([title, value]) => {
-      const row = document.createElement("div");
+    const paymentStatuses = {
+        pending: "Chờ thanh toán",
+        paid: "Đã thanh toán",
+        failed: "Thất bại",
+        cancelled: "Đã hủy giao dịch",
+        expired: "Hết hạn"
+    };
 
-      row.append(
-        create("dt", title),
-        create("dd", value)
-      );
+    let bookings = [];
+    let bookingLoaded = false;
+    let selectedBooking = null;
 
-      dl.append(row);
+    // =========================
+    // CAC HAM DUNG CHUNG
+    // =========================
+
+    function create(tag, content = "", className = "") {
+        const element = document.createElement(tag);
+
+        element.textContent =
+            content == null ? "—" : String(content);
+
+        if (className) {
+            element.className = className;
+        }
+
+        return element;
+    }
+
+    function showMessage(message, success = false) {
+        const element = $("profile-alert");
+
+        if (!element) return;
+
+        element.textContent = message;
+
+        element.classList.toggle(
+            "is-success",
+            success
+        );
+
+        element.hidden = false;
+
+        element.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest"
+        });
+    }
+
+    function clearMessage() {
+        if ($("profile-alert")) {
+            $("profile-alert").hidden = true;
+        }
+    }
+
+    function errorMessage(error) {
+        return error?.message ||
+            "Không thể thực hiện thao tác.";
+    }
+
+    function formatMoney(value) {
+        if (
+            value == null ||
+            !Number.isFinite(Number(value))
+        ) {
+            return "Chưa có";
+        }
+
+        return new Intl.NumberFormat("vi-VN")
+            .format(Number(value)) + " ₫";
+    }
+
+    function setBusy(form, busy) {
+        form.querySelectorAll(
+            'button[type="submit"]'
+        ).forEach(button => {
+            button.disabled = busy;
+        });
+    }
+
+    function belongsToCurrentUser(booking) {
+        return String(booking?.user_id) ===
+            String(signedIn.id);
+    }
+
+    function paintAvatar(element) {
+        if (!element) return;
+
+        element.innerHTML = `
+            <svg viewBox="0 0 24 24"
+                 aria-hidden="true"
+                 fill="none">
+
+                <circle cx="12" cy="12" r="10"
+                        stroke="currentColor"
+                        stroke-width="1.6"/>
+
+                <circle cx="12" cy="9" r="3.2"
+                        fill="currentColor"/>
+
+                <path
+                    d="M5.6 18.4c.6-3.4 3-5.2 6.4-5.2s5.8 1.8 6.4 5.2"
+                    fill="currentColor"/>
+
+            </svg>
+        `;
+    }
+
+    // =========================
+    // TH08 - XEM PROFILE
+    // =========================
+
+    async function loadProfile() {
+        try {
+            const result = await api.get("/profile");
+
+            const user = result.user;
+
+            if (!user) {
+                throw new Error(
+                    "Không tìm thấy thông tin tài khoản."
+                );
+            }
+
+            $("profile-display-name").textContent =
+                user.full_name || "Khách hàng";
+
+            $("profile-display-role").textContent =
+                "Khách hàng";
+
+            $("profile-fullname").value =
+                user.full_name || "";
+
+            $("profile-phone").value =
+                user.phone || "";
+
+            $("profile-email").value =
+                user.email || "";
+
+            const headerName = $("header-user-name");
+
+            if (headerName) {
+                headerName.textContent =
+                    user.full_name || "Khách hàng";
+            }
+
+            paintAvatar($("profile-avatar"));
+
+            paintAvatar($("profile-avatar-preview"));
+
+        } catch (error) {
+            showMessage(errorMessage(error));
+        }
+    }
+
+    // Cac truong chua co ho tro tu backend.
+    // Khong luu gia lap vao LocalStorage.
+
+    [
+        "profile-birthdate",
+        "profile-gender",
+        "profile-avatar-upload"
+    ].forEach(id => {
+        const element = $(id);
+
+        if (!element) return;
+
+        element.disabled = true;
+
+        element.title =
+            "Chức năng này chưa được backend hỗ trợ.";
     });
 
-    content.append(dl);
+    // =========================
+    // TH08 - CAP NHAT PROFILE
+    // =========================
 
-    // Booking đã hoàn tất/đã hủy không được hủy.
-    // Chỉ bật nút khi chính nguồn Booking cho phép.
-    const canCancel =
-      ["pending", "confirmed"].includes(booking.status) &&
-      booking.canCancel === true &&
-      typeof dataSource()?.cancelBooking === "function";
+    $("profile-form")?.addEventListener(
+        "submit",
+        async event => {
+            event.preventDefault();
 
-    $("dialog-cancel-booking").hidden = !canCancel;
-    $("dialog-message").textContent = "";
+            clearMessage();
 
-    $("booking-dialog").showModal();
-  }
+            const form = event.currentTarget;
 
-  function closeBooking() {
-    $("booking-dialog").close();
-    selectedBooking = null;
-  }
+            const fullName =
+                $("profile-fullname").value.trim();
 
-  $("dialog-close").addEventListener(
-    "click",
-    closeBooking
-  );
+            const email =
+                $("profile-email").value
+                    .trim()
+                    .toLowerCase();
 
-  $("dialog-dismiss").addEventListener(
-    "click",
-    closeBooking
-  );
+            const phone =
+                $("profile-phone").value.trim();
 
-  $("booking-dialog").addEventListener("click", event => {
-    if (event.target === $("booking-dialog")) {
-      closeBooking();
+            if (!fullName || !email) {
+                showMessage(
+                    "Vui lòng nhập họ tên và email."
+                );
+                return;
+            }
+
+            if (
+                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/
+                    .test(email)
+            ) {
+                showMessage("Email không hợp lệ.");
+                return;
+            }
+
+            if (phone && !/^0\d{9}$/.test(phone)) {
+                showMessage(
+                    "Số điện thoại phải gồm 10 chữ số."
+                );
+                return;
+            }
+
+            setBusy(form, true);
+
+            try {
+                const result = await api.put(
+                    "/profile",
+                    {
+                        full_name: fullName,
+                        email: email,
+                        phone: phone || null
+                    }
+                );
+
+                await auth.refreshSession();
+
+                await loadProfile();
+
+                showMessage(
+                    result.message ||
+                    "Cập nhật thông tin thành công.",
+                    true
+                );
+
+            } catch (error) {
+                showMessage(errorMessage(error));
+
+            } finally {
+                setBusy(form, false);
+            }
+        }
+    );
+
+    // =========================
+    // TH09 - DOI MAT KHAU
+    // =========================
+
+    $("password-form")?.addEventListener(
+        "submit",
+        async event => {
+            event.preventDefault();
+
+            clearMessage();
+
+            const form = event.currentTarget;
+
+            const values = Object.fromEntries(
+                new FormData(form)
+            );
+
+            const currentPassword =
+                values.currentPassword || "";
+
+            const newPassword =
+                values.newPassword || "";
+
+            const confirmation =
+                values.confirmPassword || "";
+
+            if (
+                !currentPassword ||
+                !newPassword ||
+                !confirmation
+            ) {
+                showMessage(
+                    "Vui lòng nhập đủ thông tin mật khẩu."
+                );
+                return;
+            }
+
+            if (
+                newPassword.length < 8 ||
+                newPassword.length > 72
+            ) {
+                showMessage(
+                    "Mật khẩu mới phải từ 8 đến 72 ký tự."
+                );
+                return;
+            }
+
+            if (newPassword !== confirmation) {
+                showMessage(
+                    "Mật khẩu xác nhận không khớp."
+                );
+                return;
+            }
+
+            if (newPassword === currentPassword) {
+                showMessage(
+                    "Mật khẩu mới phải khác mật khẩu cũ."
+                );
+                return;
+            }
+
+            setBusy(form, true);
+
+            try {
+                const result = await api.put(
+                    "/profile/password",
+                    {
+                        current_password: currentPassword,
+                        password: newPassword,
+                        password_confirmation: confirmation
+                    }
+                );
+
+                form.reset();
+
+                await auth.refreshSession();
+
+                showMessage(
+                    result.message ||
+                    "Đổi mật khẩu thành công.",
+                    true
+                );
+
+            } catch (error) {
+                showMessage(errorMessage(error));
+
+            } finally {
+                setBusy(form, false);
+            }
+        }
+    );
+
+    // =========================
+    // TH10 - LICH SU DAT LICH
+    // =========================
+
+    function serviceText(booking) {
+        const services = booking.services || [];
+
+        if (!Array.isArray(services)) {
+            return "Chưa có";
+        }
+
+        return services.map(service =>
+            service.name ||
+            service.service?.name ||
+            "Dịch vụ"
+        ).join(", ") || "Chưa có";
     }
-  });
 
-  /* HỦY LỊCH */
+    function paymentText(booking) {
+        if (!Array.isArray(booking.payments)) {
+            return "Chưa có dữ liệu thanh toán";
+        }
 
-  $("dialog-cancel-booking").addEventListener(
-    "click",
-    async () => {
-      const booking = selectedBooking;
+        if (!booking.payments.length) {
+            return "Chưa tạo giao dịch";
+        }
 
-      if (
-        !booking ||
-        !belongsToCurrentUser(booking) ||
-        !["pending", "confirmed"].includes(booking.status) ||
-        booking.canCancel !== true ||
-        typeof dataSource()?.cancelBooking !== "function"
-      ) {
-        return;
-      }
+        return booking.payments.map(payment =>
+            paymentStatuses[payment.status] ||
+            "Không rõ trạng thái"
+        ).join(", ");
+    }
 
-      const agreed = confirm(
-        "Bạn có chắc chắn muốn yêu cầu hủy lịch này?"
-      );
+    async function loadBookings() {
+        const box = $("bookings-message");
 
-      if (!agreed) return;
+        box.hidden = false;
 
-      const button = $("dialog-cancel-booking");
-      button.disabled = true;
+        box.textContent = "Đang tải lịch hẹn…";
 
-      try {
-        await dataSource().cancelBooking(booking.id);
+        try {
+            let page = 1;
+            let lastPage = 1;
 
-        closeBooking();
-        bookingLoaded = false;
-        await loadBookings();
+            const allBookings = [];
 
-        showMessage(
-          "Đã gửi yêu cầu hủy lịch. " +
-          "Trạng thái mới được cập nhật từ Booking.",
-          true
+            do {
+                const result = await api.get(
+                    "/my-bookings",
+                    { page }
+                );
+
+                const items = api.items(result);
+
+                allBookings.push(...items);
+
+                lastPage =
+                    Number(result?.last_page) || 1;
+
+                page++;
+
+            } while (page <= lastPage);
+
+            bookings = allBookings.filter(
+                belongsToCurrentUser
+            );
+
+            bookingLoaded = true;
+
+            renderBookings();
+
+        } catch (error) {
+            box.textContent = errorMessage(error);
+        }
+    }
+
+    function renderBookings() {
+        const list = $("booking-list");
+        const box = $("bookings-message");
+
+        list.replaceChildren();
+
+        const filter =
+            $("booking-status")?.value || "all";
+
+        const filtered = bookings.filter(booking =>
+            filter === "all" ||
+            booking.status === filter
         );
-      } catch (error) {
-        console.warn(error);
 
-        $("dialog-message").textContent =
-          "Không thể hủy lịch. Vui lòng kiểm tra " +
-          "điều kiện hủy hoặc thử lại.";
-      } finally {
-        button.disabled = false;
-      }
+        box.hidden = filtered.length > 0;
+
+        if (!filtered.length) {
+            box.textContent = bookings.length
+                ? "Không có lịch thuộc trạng thái này."
+                : "Bạn chưa có lịch hẹn.";
+        }
+
+        filtered.forEach(booking => {
+            const card = create(
+                "article",
+                "",
+                "booking-card"
+            );
+
+            const top = create(
+                "div",
+                "",
+                "booking-top"
+            );
+
+            top.append(
+                create(
+                    "h3",
+                    booking.salon?.name ||
+                    "Salon"
+                ),
+
+                create(
+                    "span",
+                    statuses[booking.status] ||
+                    "Không rõ",
+                    "booking-status " +
+                    booking.status
+                )
+            );
+
+            const meta = create(
+                "div",
+                "",
+                "booking-meta"
+            );
+
+            [
+                "Dịch vụ: " + serviceText(booking),
+
+                "Chuyên viên: " +
+                    (booking.stylist?.name ||
+                    "Chưa chọn"),
+
+                "Ngày: " +
+                    (booking.booking_date || "—"),
+
+                "Giờ: " +
+                    (booking.start_time || "—"),
+
+                "Tổng tiền: " +
+                    formatMoney(booking.total_price),
+
+                "Thanh toán: " +
+                    paymentText(booking)
+
+            ].forEach(text => {
+                meta.append(create("span", text));
+            });
+
+            const button = create(
+                "button",
+                "Xem chi tiết",
+                "profile-secondary"
+            );
+
+            button.type = "button";
+
+            button.addEventListener(
+                "click",
+                () => openBooking(booking.id)
+            );
+
+            card.append(top, meta, button);
+
+            list.append(card);
+        });
     }
-  );
 
-  /* THÔNG BÁO */
+    $("booking-status")?.addEventListener(
+        "change",
+        renderBookings
+    );
 
-  async function loadNotifications() {
-    const box = $("notifications-message");
-    const list = $("notifications-list");
-    const provider = dataSource();
+    // =========================
+    // TH10 - CHI TIET LICH HEN
+    // =========================
 
-    list.replaceChildren();
+    async function openBooking(id) {
+        try {
+            const result = await api.get(
+                "/my-bookings/" +
+                encodeURIComponent(id)
+            );
 
-    if (typeof provider?.getNotifications !== "function") {
-      box.hidden = false;
-      box.textContent =
-        "Chưa kết nối nguồn thông báo của tài khoản.";
-      return;
+            const booking =
+                result.booking || result;
+
+            if (!belongsToCurrentUser(booking)) {
+                throw new Error(
+                    "Bạn không có quyền xem lịch này."
+                );
+            }
+
+            selectedBooking = booking;
+
+            const body = $("booking-dialog-body");
+
+            body.replaceChildren();
+
+            const rows = [
+                ["Mã lịch", booking.id],
+
+                [
+                    "Salon",
+                    booking.salon?.name
+                ],
+
+                [
+                    "Dịch vụ",
+                    serviceText(booking)
+                ],
+
+                [
+                    "Chuyên viên",
+                    booking.stylist?.name
+                ],
+
+                [
+                    "Ngày hẹn",
+                    booking.booking_date
+                ],
+
+                [
+                    "Giờ bắt đầu",
+                    booking.start_time
+                ],
+
+                [
+                    "Tổng tiền",
+                    formatMoney(booking.total_price)
+                ],
+
+                [
+                    "Trạng thái lịch",
+                    statuses[booking.status]
+                ],
+
+                [
+                    "Thanh toán",
+                    paymentText(booking)
+                ]
+            ];
+
+            const dl = document.createElement("dl");
+
+            rows.forEach(([title, value]) => {
+                const row = document.createElement("div");
+
+                row.append(
+                    create("dt", title),
+                    create("dd", value)
+                );
+
+                dl.append(row);
+            });
+
+            body.append(dl);
+
+            // Backend se kiem tra dieu kien huy.
+            // Neu co Payment thi khong tu huy.
+
+            const canCancel =
+                ["pending", "confirmed"]
+                    .includes(booking.status) &&
+                (
+                    !Array.isArray(booking.payments) ||
+                    booking.payments.length === 0
+                );
+
+            $("dialog-cancel-booking").hidden =
+                !canCancel;
+
+            $("dialog-message").textContent = "";
+
+            renderReview(booking, body);
+
+            $("booking-dialog").showModal();
+
+        } catch (error) {
+            showMessage(errorMessage(error));
+        }
     }
 
-    box.hidden = false;
-    box.textContent = "Đang tải thông báo…";
+    function closeBooking() {
+        const dialog = $("booking-dialog");
 
-    try {
-      const data = await provider.getNotifications();
+        if (dialog.open) {
+            dialog.close();
+        }
 
-      if (!Array.isArray(data)) {
-        throw new Error("Dữ liệu thông báo không hợp lệ.");
-      }
+        selectedBooking = null;
+    }
 
-      const mine = data.filter(belongsToCurrentUser);
+    $("dialog-close")?.addEventListener(
+        "click",
+        closeBooking
+    );
 
-      mine.forEach(item => {
-        const card = create(
-          "article", "", "consultation-card"
+    $("dialog-dismiss")?.addEventListener(
+        "click",
+        closeBooking
+    );
+
+    $("booking-dialog")?.addEventListener(
+        "click",
+        event => {
+            if (event.target === $("booking-dialog")) {
+                closeBooking();
+            }
+        }
+    );
+
+    // =========================
+    // TH11 - HUY LICH HEN
+    // =========================
+
+    $("dialog-cancel-booking")?.addEventListener(
+        "click",
+        async () => {
+            const booking = selectedBooking;
+
+            if (!booking) return;
+
+            if (!belongsToCurrentUser(booking)) {
+                return;
+            }
+
+            if (
+                !["pending", "confirmed"]
+                    .includes(booking.status)
+            ) {
+                return;
+            }
+
+            if (
+                Array.isArray(booking.payments) &&
+                booking.payments.length
+            ) {
+                $("dialog-message").textContent =
+                    "Lịch đã phát sinh thanh toán. " +
+                    "Vui lòng liên hệ hỗ trợ.";
+
+                return;
+            }
+
+            const agreed = confirm(
+                "Bạn có chắc chắn muốn hủy lịch này?"
+            );
+
+            if (!agreed) return;
+
+            const button = $("dialog-cancel-booking");
+
+            button.disabled = true;
+
+            try {
+                const result = await api.post(
+                    "/my-bookings/" +
+                    encodeURIComponent(booking.id) +
+                    "/cancel"
+                );
+
+                closeBooking();
+
+                bookingLoaded = false;
+
+                await loadBookings();
+
+                showMessage(
+                    result.message ||
+                    "Hủy lịch thành công.",
+                    true
+                );
+
+            } catch (error) {
+                $("dialog-message").textContent =
+                    errorMessage(error);
+
+            } finally {
+                button.disabled = false;
+            }
+        }
+    );
+
+    // =========================
+    // TH12 - DANH GIA SALON
+    // =========================
+
+    function renderReview(booking, container) {
+        if (booking.status !== "completed") {
+            return;
+        }
+
+        if (booking.review) {
+            const section = create("section");
+
+            section.append(
+                create("h3", "Đánh giá của bạn"),
+
+                create(
+                    "p",
+                    booking.review.rating + "/5 sao"
+                ),
+
+                create(
+                    "p",
+                    booking.review.comment || ""
+                )
+            );
+
+            container.append(section);
+
+            return;
+        }
+
+        const form = document.createElement("form");
+
+        form.className = "profile-form";
+
+        const heading = create(
+            "h3",
+            "Đánh giá salon"
         );
 
-        card.append(
-          create("h3", item.title || "Thông báo"),
-          create("p", item.message || item.content || ""),
-          create(
-            "small",
-            item.createdAt || item.created_at || ""
-          )
+        const ratingLabel = create(
+            "label",
+            "Điểm đánh giá"
         );
 
-        list.append(card);
-      });
+        const rating = document.createElement("select");
 
-      box.hidden = mine.length > 0;
+        rating.name = "rating";
+        rating.required = true;
 
-      if (!mine.length) {
-        box.textContent = "Bạn chưa có thông báo.";
-      }
-    } catch (error) {
-      console.warn(error);
-      box.textContent = "Không thể tải thông báo.";
-    }
-  }
+        for (let i = 5; i >= 1; i--) {
+            const option = create(
+                "option",
+                i + " sao"
+            );
 
-  /* LỊCH SỬ TƯ VẤN */
+            option.value = i;
 
-  async function loadConsultations() {
-    const box = $("consultations-message");
-    const list = $("consultations-list");
-    const provider = dataSource();
+            rating.append(option);
+        }
 
-    list.replaceChildren();
+        ratingLabel.append(rating);
 
-    if (typeof provider?.getConsultations !== "function") {
-      box.hidden = false;
-      box.textContent =
-        "Chưa kết nối nguồn lịch sử tư vấn. " +
-        "Không sử dụng dữ liệu giả.";
-      return;
-    }
-
-    box.hidden = false;
-    box.textContent = "Đang tải lịch sử tư vấn…";
-
-    try {
-      const data = await provider.getConsultations();
-
-      if (!Array.isArray(data)) {
-        throw new Error("Lịch sử tư vấn không hợp lệ.");
-      }
-
-      const mine = data.filter(belongsToCurrentUser);
-      consultationLoaded = true;
-
-      mine.forEach(item => {
-        const card = create(
-          "article", "", "consultation-card"
+        const commentLabel = create(
+            "label",
+            "Nhận xét"
         );
 
-        card.append(
-          create("h3", item.title || "Lần tư vấn"),
-          create(
-            "p",
-            item.summary || "Chưa có tóm tắt tư vấn"
-          ),
-          create(
-            "small",
-            item.createdAt || item.created_at || ""
-          )
+        const comment = document.createElement("textarea");
+
+        comment.name = "comment";
+        comment.rows = 4;
+        comment.maxLength = 2000;
+
+        comment.placeholder =
+            "Chia sẻ trải nghiệm của bạn tại salon";
+
+        commentLabel.append(comment);
+
+        const button = create(
+            "button",
+            "Gửi đánh giá",
+            "profile-primary"
         );
 
-        list.append(card);
-      });
+        button.type = "submit";
 
-      box.hidden = mine.length > 0;
+        form.append(
+            heading,
+            ratingLabel,
+            commentLabel,
+            button
+        );
 
-      if (!mine.length) {
-        box.textContent = "Bạn chưa có lịch sử tư vấn.";
-      }
-    } catch (error) {
-      console.warn(error);
-      box.textContent = "Không thể tải lịch sử tư vấn.";
+        form.addEventListener(
+            "submit",
+            async event => {
+                event.preventDefault();
+
+                button.disabled = true;
+
+                try {
+                    const result = await api.post(
+                        "/bookings/" +
+                        encodeURIComponent(booking.id) +
+                        "/review",
+                        {
+                            rating: Number(rating.value),
+                            comment: comment.value.trim()
+                        }
+                    );
+
+                    closeBooking();
+
+                    await loadBookings();
+
+                    showMessage(
+                        result.message ||
+                        "Gửi đánh giá thành công.",
+                        true
+                    );
+
+                } catch (error) {
+                    $("dialog-message").textContent =
+                        errorMessage(error);
+
+                } finally {
+                    button.disabled = false;
+                }
+            }
+        );
+
+        container.append(form);
     }
-  }
 
-  /* THEO DÕI PHIÊN ĐĂNG NHẬP */
+    // =========================
+    // CHUYEN TAB PROFILE
+    // =========================
 
-  window.addEventListener("storage", event => {
-    if (event.key !== AUTH_KEY) return;
+    function openPanel(name) {
+        const panel = $("panel-" + name);
 
-    if (!userStillValid()) {
-      window.location.replace(
-        "auth.html?returnTo=profile.html"
-      );
-      return;
+        if (!panel) return;
+
+        tabs.forEach(button => {
+            const active =
+                button.dataset.panel === name;
+
+            button.classList.toggle(
+                "is-active",
+                active
+            );
+
+            if (active) {
+                button.setAttribute(
+                    "aria-current",
+                    "page"
+                );
+            } else {
+                button.removeAttribute(
+                    "aria-current"
+                );
+            }
+        });
+
+        document
+            .querySelectorAll(".profile-panel")
+            .forEach(section => {
+                section.hidden = section !== panel;
+            });
+
+        clearMessage();
+
+        if (
+            name === "bookings" &&
+            !bookingLoaded
+        ) {
+            loadBookings();
+        }
+
+        if (name === "notifications") {
+            const box = $("notifications-message");
+
+            if (box) {
+                box.hidden = false;
+
+                box.textContent =
+                    "Chưa kết nối API thông báo.";
+            }
+        }
+
+        if (name === "consultations") {
+            const box = $("consultations-message");
+
+            if (box) {
+                box.hidden = false;
+
+                box.textContent =
+                    "Chưa kết nối API lịch sử tư vấn.";
+            }
+        }
     }
 
-    displayProfile();
-  });
+    tabs.forEach(button => {
+        button.addEventListener("click", () => {
+            openPanel(button.dataset.panel);
+        });
+    });
 
-  /* KHỞI TẠO */
+    // =========================
+    // TH06 - DANG XUAT
+    // =========================
 
-  displayProfile();
-  openPanel("personal");
-  root.hidden = false;
+    $("profile-logout")?.addEventListener(
+        "click",
+        () => auth.logout()
+    );
+
+    window.addEventListener(
+        "salonbook:unauthorized",
+        () => {
+            location.replace(
+                "/auth.html?next=profile.html"
+            );
+        }
+    );
+
+    // =========================
+    // KHOI TAO
+    // =========================
+
+    openPanel("personal");
+
+    await loadProfile();
+
+    if (root) {
+        root.hidden = false;
+    }
+
 })();

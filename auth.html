@@ -1,9 +1,7 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 
 <head>
-
     <meta charset="UTF-8">
 
     <meta name="viewport"
@@ -13,22 +11,13 @@
 
     <title>Đăng nhập - Đăng ký | SalonBook</title>
 
-    <!-- CSS DÙNG CHUNG -->
-
     <link rel="stylesheet" href="css/style.css">
-
     <link rel="stylesheet" href="css/responsive-ux.css">
-
     <link rel="stylesheet" href="css/cart.css">
-
     <link rel="stylesheet" href="css/auth.css">
-
     <link rel="stylesheet" href="css/header-unified.css">
 
     <style>
-
-        /* LOGO CHÍNH THỨC SALONBOOK */
-
         .auth-heading .auth-logo-image {
             display: block;
             width: 85px;
@@ -37,10 +26,7 @@
             margin: 0 auto 18px;
         }
 
-        .site-header {
-            background: #faf9ef;
-        }
-
+        .site-header,
         .auth-body {
             background: #faf9ef;
         }
@@ -64,44 +50,49 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-
             min-width: 22px;
             height: 22px;
-
             padding: 3px;
-
             background: #ffc501;
             color: #0c513f;
-
             border-radius: 50%;
             font-size: 11px;
             font-weight: 800;
         }
 
-        @media (max-width: 480px) {
+        .forgot-password-link {
+            display: block;
+            text-align: right;
+            margin: 0 0 16px;
+            color: #0c513f;
+            font-size: 13px;
+            font-weight: 600;
+        }
 
+        .auth-submit:disabled {
+            opacity: .65;
+            cursor: wait;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 480px) {
             .auth-heading .auth-logo-image {
                 width: 65px;
                 height: 85px;
             }
-
         }
-
     </style>
-
 </head>
 
 <body class="auth-body">
 
-    <!-- =====================================
-         HEADER SALONBOOK
-         ===================================== -->
-
+    <!-- HEADER -->
     <header class="site-header">
 
         <div class="container nav-shell">
-
-            <!-- LOGO -->
 
             <a class="brand"
                href="index.html"
@@ -119,8 +110,6 @@
 
             </a>
 
-            <!-- MENU MOBILE -->
-
             <button
                 class="nav-toggle"
                 type="button"
@@ -132,40 +121,20 @@
 
             </button>
 
-            <!-- MENU ĐIỀU HƯỚNG -->
-
             <nav
                 class="main-nav"
                 id="main-nav"
                 aria-label="Điều hướng chính">
 
-                <a href="index.html">
-                    Trang chủ
-                </a>
-
-                <a href="products.html">
-                    Đặt lịch
-                </a>
-
-                <a href="blog.html">
-                    Blog
-                </a>
-
-                <a href="tuvan.html">
-                    Tư vấn
-                </a>
-
-                <a href="about.html">
-                    Giới thiệu
-                </a>
+                <a href="index.html">Trang chủ</a>
+                <a href="products.html">Đặt lịch</a>
+                <a href="blog.html">Blog</a>
+                <a href="tuvan.html">Tư vấn</a>
+                <a href="about.html">Giới thiệu</a>
 
             </nav>
 
-            <!-- TÌM KIẾM VÀ GIỎ DỊCH VỤ -->
-
             <div class="nav-actions">
-
-                <!-- THANH TÌM KIẾM -->
 
                 <div class="header-search-box">
 
@@ -180,10 +149,7 @@
                         stroke-linecap="round"
                         stroke-linejoin="round">
 
-                        <circle
-                            cx="11"
-                            cy="11"
-                            r="8">
+                        <circle cx="11" cy="11" r="8">
                         </circle>
 
                         <line
@@ -202,8 +168,6 @@
                         aria-label="Tìm kiếm salon">
 
                 </div>
-
-                <!-- GIỎ DỊCH VỤ -->
 
                 <a href="cart.html"
                    class="cart-nav-link"
@@ -225,8 +189,7 @@
                             rx="2">
                         </rect>
 
-                        <path
-                            d="M8 9V6a4 4 0 0 1 8 0v3">
+                        <path d="M8 9V6a4 4 0 0 1 8 0v3">
                         </path>
 
                     </svg>
@@ -236,14 +199,10 @@
                     <span
                         id="cart-count"
                         class="cart-count auth-cart-count">
-
                         0
-
                     </span>
 
                 </a>
-
-                <!-- ĐĂNG KÝ / ĐĂNG NHẬP -->
 
                 <div id="auth-action-container">
 
@@ -258,18 +217,11 @@
                 </div>
 
             </div>
-
         </div>
-
     </header>
 
-    <!-- =====================================
-         NỘI DUNG TRANG ĐĂNG NHẬP
-         ===================================== -->
-
+    <!-- NỘI DUNG -->
     <main class="auth-page">
-
-        <!-- LOGO VÀ TIÊU ĐỀ -->
 
         <div class="auth-heading">
 
@@ -279,34 +231,23 @@
                 class="auth-logo-image">
 
             <p class="auth-eyebrow">
-
                 SALONBOOK · YOUR BEAUTY, YOUR TIME
-
             </p>
 
-            <h1>
-
-                Chào mừng đến SalonBook
-
-            </h1>
+            <h1>Chào mừng đến SalonBook</h1>
 
             <p>
-
                 Đặt lịch làm đẹp dễ dàng,
                 quản lý salon thuận tiện.
-
             </p>
 
         </div>
-
-        <!-- KHUNG FORM -->
 
         <section
             class="auth-card"
             aria-label="Đăng nhập và đăng ký">
 
-            <!-- TAB ĐĂNG NHẬP / ĐĂNG KÝ -->
-
+            <!-- TAB -->
             <div
                 class="auth-tabs"
                 role="tablist"
@@ -341,7 +282,6 @@
             </div>
 
             <!-- THÔNG BÁO -->
-
             <p
                 id="auth-message"
                 class="auth-message"
@@ -350,31 +290,23 @@
                 hidden>
             </p>
 
-            <!-- =====================================
-                 FORM ĐĂNG NHẬP
-                 ===================================== -->
-
+            <!-- TH02 - ĐĂNG NHẬP -->
             <section
                 id="login-panel"
                 role="tabpanel"
                 aria-labelledby="login-tab">
 
-                <form id="login-form" novalidate>
-
-                    <!-- CHỌN VAI TRÒ -->
+                <form id="login-form" method="post" novalidate>
 
                     <fieldset class="role-picker">
 
                         <legend>
-
                             Bạn muốn đăng nhập với vai trò nào?
-
                         </legend>
 
                         <div class="role-options">
 
-                            <!-- KHÁCH HÀNG -->
-
+                            <!-- CUSTOMER -->
                             <label class="role-customer">
 
                                 <input
@@ -386,29 +318,20 @@
                                 <span class="role-tile">
 
                                     <span class="role-icon">
-
                                         ✦
-
                                     </span>
 
-                                    <span>
-
-                                        Khách hàng
-
-                                    </span>
+                                    <span>Khách hàng</span>
 
                                     <small>
-
                                         Đặt lịch &amp; theo dõi lịch hẹn
-
                                     </small>
 
                                 </span>
 
                             </label>
 
-                            <!-- CHỦ SALON -->
-
+                            <!-- OWNER -->
                             <label class="role-owner">
 
                                 <input
@@ -419,29 +342,20 @@
                                 <span class="role-tile">
 
                                     <span class="role-icon">
-
                                         ✂
-
                                     </span>
 
-                                    <span>
-
-                                        Chủ Salon
-
-                                    </span>
+                                    <span>Chủ Salon</span>
 
                                     <small>
-
                                         Quản lý salon &amp; lịch hẹn
-
                                     </small>
 
                                 </span>
 
                             </label>
 
-                            <!-- QUẢN TRỊ VIÊN -->
-
+                            <!-- ADMIN -->
                             <label class="role-admin">
 
                                 <input
@@ -452,21 +366,13 @@
                                 <span class="role-tile">
 
                                     <span class="role-icon">
-
                                         ⚙
-
                                     </span>
 
-                                    <span>
-
-                                        Quản trị viên
-
-                                    </span>
+                                    <span>Quản trị viên</span>
 
                                     <small>
-
                                         Quản lý hệ thống
-
                                     </small>
 
                                 </span>
@@ -476,8 +382,6 @@
                         </div>
 
                     </fieldset>
-
-                    <!-- EMAIL -->
 
                     <label class="auth-field">
 
@@ -498,8 +402,6 @@
 
                     </label>
 
-                    <!-- MẬT KHẨU -->
-
                     <label class="auth-field">
 
                         Mật khẩu
@@ -519,7 +421,14 @@
 
                     </label>
 
-                    <!-- NÚT ĐĂNG NHẬP -->
+                    <a
+                        href="?tab=forgot"
+                        id="forgot-link"
+                        class="forgot-password-link">
+
+                        Quên mật khẩu?
+
+                    </a>
 
                     <button
                         class="auth-submit"
@@ -531,107 +440,9 @@
 
                 </form>
 
-                <!-- =====================================
-                     TÀI KHOẢN DEMO CHỦ SALON
-                     ===================================== -->
-
-                <div
-                    id="owner-hint"
-                    class="owner-hint"
-                    hidden>
-
-                    <div class="owner-hint-title">
-
-                        <span class="owner-hint-icon">
-
-                            🔑
-
-                        </span>
-
-                        <strong>
-
-                            Tài khoản Chủ Salon demo
-
-                        </strong>
-
-                    </div>
-
-                    <div class="owner-demo-row">
-
-                        <span>Email</span>
-
-                        <b>owner@salonbook.demo</b>
-
-                    </div>
-
-                    <div class="owner-demo-row">
-
-                        <span>Mật khẩu</span>
-
-                        <b>Salon@123</b>
-
-                    </div>
-
-                    <small class="owner-hint-description">
-
-                        Chỉ tài khoản có quyền Chủ Salon
-                        (salon_owner) mới có thể truy cập
-                        trang quản lý Salon.
-
-                    </small>
-
-                </div>
-
-                <!-- =====================================
-                     TÀI KHOẢN DEMO ADMIN
-                     ===================================== -->
-
-                <div
-                    id="admin-hint"
-                    class="admin-demo-hint"
-                    hidden>
-
-                    <h4>
-
-                        🔑 Tài khoản Quản trị viên Demo
-
-                    </h4>
-
-                    <div class="admin-demo-row">
-
-                        <span>Email</span>
-
-                        <b>admin@salonbook.test</b>
-
-                    </div>
-
-                    <div class="admin-demo-row">
-
-                        <span>Mật khẩu</span>
-
-                        <b>Admin123</b>
-
-                    </div>
-
-                    <small>
-
-                        Chỉ tài khoản có quyền quản trị viên
-                        (admin) mới được truy cập trang
-                        quản trị hệ thống SalonBook.
-
-                        Tài khoản này chỉ sử dụng để demo
-                        Frontend.
-
-                    </small>
-
-                </div>
-
             </section>
 
-            <!-- =====================================
-                 FORM ĐĂNG KÝ
-                 ===================================== -->
-
+            <!-- TH01 - ĐĂNG KÝ -->
             <section
                 id="register-panel"
                 role="tabpanel"
@@ -641,14 +452,11 @@
                 <p class="auth-subnote">
 
                     Tài khoản mới sẽ được tạo với vai trò
-
                     <strong>Khách hàng</strong>.
 
                 </p>
 
-                <form id="register-form" novalidate>
-
-                    <!-- HỌ VÀ TÊN -->
+                <form id="register-form" method="post" novalidate>
 
                     <label class="auth-field">
 
@@ -657,9 +465,10 @@
                         <input
                             type="text"
                             id="register-fullName"
-                            name="fullName"
+                            name="full_name"
                             placeholder="Nguyễn Văn A"
                             autocomplete="name"
+                            maxlength="255"
                             required>
 
                         <small
@@ -668,8 +477,6 @@
                         </small>
 
                     </label>
-
-                    <!-- EMAIL -->
 
                     <label class="auth-field">
 
@@ -690,8 +497,6 @@
 
                     </label>
 
-                    <!-- SỐ ĐIỆN THOẠI -->
-
                     <label class="auth-field">
 
                         Số điện thoại
@@ -711,8 +516,6 @@
 
                     </label>
 
-                    <!-- MẬT KHẨU -->
-
                     <label class="auth-field">
 
                         Mật khẩu
@@ -723,6 +526,8 @@
                             name="password"
                             placeholder="Ít nhất 8 ký tự, gồm chữ và số"
                             autocomplete="new-password"
+                            minlength="8"
+                            maxlength="72"
                             required>
 
                         <small
@@ -732,8 +537,6 @@
 
                     </label>
 
-                    <!-- XÁC NHẬN MẬT KHẨU -->
-
                     <label class="auth-field">
 
                         Xác nhận mật khẩu
@@ -741,7 +544,7 @@
                         <input
                             type="password"
                             id="register-confirmPassword"
-                            name="confirmPassword"
+                            name="password_confirmation"
                             placeholder="Nhập lại mật khẩu"
                             autocomplete="new-password"
                             required>
@@ -752,8 +555,6 @@
                         </small>
 
                     </label>
-
-                    <!-- NÚT ĐĂNG KÝ -->
 
                     <button
                         class="auth-submit"
@@ -767,18 +568,67 @@
 
             </section>
 
-            <!-- GHI CHÚ -->
+            <!-- TH07 - QUÊN MẬT KHẨU -->
+            <section
+                id="forgot-panel"
+                aria-label="Khôi phục mật khẩu"
+                hidden>
+
+                <h2>Quên mật khẩu?</h2>
+
+                <p class="auth-subnote">
+                    Nhập email đã đăng ký để yêu cầu
+                    đặt lại mật khẩu.
+                </p>
+
+                <form id="forgot-form" method="post" novalidate>
+
+                    <label class="auth-field">
+
+                        Email
+
+                        <input
+                            type="email"
+                            id="forgot-email"
+                            name="email"
+                            placeholder="Nhập email của bạn"
+                            autocomplete="email"
+                            required>
+
+                    </label>
+
+                    <button
+                        type="submit"
+                        class="auth-submit">
+
+                        Gửi yêu cầu đặt lại mật khẩu
+
+                    </button>
+
+                    <p class="auth-back">
+
+                        <a
+                            href="?tab=login"
+                            id="back-to-login">
+
+                            ← Quay lại đăng nhập
+
+                        </a>
+
+                    </p>
+
+                </form>
+
+            </section>
 
             <p class="auth-disclaimer">
 
-                Bản demo phục vụ học tập.
-                Không sử dụng mật khẩu thật.
+                SalonBook · Hệ thống đặt lịch và
+                quản lý salon.
 
             </p>
 
         </section>
-
-        <!-- QUAY VỀ TRANG CHỦ -->
 
         <p class="auth-back">
 
@@ -792,127 +642,14 @@
 
     </main>
 
-    <!-- =====================================
-         KẾT NỐI JAVASCRIPT
-         ===================================== -->
+    <!-- API CLIENT CỦA PHI -->
+    <script src="js/api.js"></script>
 
-    <!-- XỬ LÝ ĐĂNG NHẬP KHÁCH HÀNG / CHỦ SALON -->
-
+    <!-- XÁC THỰC CỦA THÔNG -->
     <script src="js/auth.js"></script>
 
     <!-- CHỨC NĂNG DÙNG CHUNG -->
-
     <script src="js/common.js"></script>
-
-    <!-- XỬ LÝ ĐĂNG NHẬP ADMIN -->
-
-    <script src="js/admin-auth.js"></script>
-
-    <!-- =====================================
-         HIỂN THỊ TÀI KHOẢN DEMO THEO VAI TRÒ
-         ===================================== -->
-
-    <script>
-
-        document.addEventListener(
-
-            "DOMContentLoaded",
-
-            function () {
-
-                const ownerHint =
-                    document.getElementById("owner-hint");
-
-                const adminHint =
-                    document.getElementById("admin-hint");
-
-                const loginPanel =
-                    document.getElementById("login-panel");
-
-                const loginTab =
-                    document.getElementById("login-tab");
-
-                const registerTab =
-                    document.getElementById("register-tab");
-
-                function updateDemo() {
-
-                    const selectedRole =
-                        document.querySelector(
-                            'input[name="loginRole"]:checked'
-                        )?.value || "customer";
-
-                    const isLogin = !loginPanel.hidden;
-
-                    ownerHint.hidden = !(
-                        selectedRole === "salon_owner" &&
-                        isLogin
-                    );
-
-                    adminHint.hidden = !(
-                        selectedRole === "admin" &&
-                        isLogin
-                    );
-
-                }
-
-                document.querySelectorAll(
-                    'input[name="loginRole"]'
-                ).forEach(function (radio) {
-
-                    radio.addEventListener(
-
-                        "change",
-
-                        function () {
-
-                            updateDemo();
-
-                            requestAnimationFrame(
-                                updateDemo
-                            );
-
-                        }
-
-                    );
-
-                });
-
-                loginTab.addEventListener(
-
-                    "click",
-
-                    function () {
-
-                        requestAnimationFrame(
-                            updateDemo
-                        );
-
-                    }
-
-                );
-
-                registerTab.addEventListener(
-
-                    "click",
-
-                    function () {
-
-                        ownerHint.hidden = true;
-
-                        adminHint.hidden = true;
-
-                    }
-
-                );
-
-                updateDemo();
-
-            }
-
-        );
-
-    </script>
 
 </body>
 

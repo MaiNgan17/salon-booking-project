@@ -1,121 +1,133 @@
-
 /*
   SALONBOOK AUTH
-  Đăng ký, đăng nhập, đăng xuất và phân quyền.
-  DEMO FRONTEND - KHÔNG PHẢI BẢO MẬT THẬT.
+  TH01 - Đăng ký
+  TH02 - Đăng nhập
+  TH03 - Session và CSRF
+  TH04 - Kiểm tra người dùng
+  TH05 - Phân quyền
+  TH06 - Đăng xuất
+  TH07 - Quên mật khẩu
 */
 
 (function () {
   "use strict";
 
-  const USERS_KEY = "salonbook_users";
-  const CURRENT_KEY = "currentUser";
   const RETURN_KEY = "salonbook_auth_return";
 
-  const DEMO_EMAIL = "owner@salonbook.demo";
-  const DEMO_PASSWORD = "Salon@123";
+  const ROLES = [
+    "customer",
+    "salon_owner",
+    "admin"
+  ];
+
+  let sessionUser = null;
+  let apiPromise = null;
 
   // =========================
-  // LOCAL STORAGE
+  // API CLIENT
   // =========================
 
-  function read(key, fallback) {
-    try {
-      return JSON.parse(localStorage.getItem(key)) ?? fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  function users() {
-    const data = read(USERS_KEY, []);
-    return Array.isArray(data) ? data : [];
-  }
-
-  function saveUsers(list) {
-    localStorage.setItem(USERS_KEY, JSON.stringify(list));
-  }
-
-  // Chỉ là checksum mô phỏng, không an toàn.
-  function hashDemo(value) {
-    let result = 2166136261;
-
-    for (let i = 0; i < value.length; i++) {
-      result ^= value.charCodeAt(i);
-      result = Math.imul(result, 16777619);
+  function getAPI() {
+    if (window.API) {
+      return Promise.resolve(window.API);
     }
 
-    return (result >>> 0).toString(16);
-  }
+    if (!apiPromise) {
+      apiPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
 
-  // =========================
-  // TÀI KHOẢN CHỦ SALON DEMO
-  // =========================
+        script.src = "/js/api.js";
 
-  function seedOwner() {
-    const list = users();
+        script.onload = () => {
+          if (window.API) {
+            resolve(window.API);
+          } else {
+            reject(new Error("Không tìm thấy API Client."));
+          }
+        };
 
-    const index = list.findIndex(user =>
-      String(user.email || "").toLowerCase() === DEMO_EMAIL
-    );
+        script.onerror = () => {
+          apiPromise = null;
+          reject(new Error("Không tải được API Client."));
+        };
 
-    const demo = {
-      id: "salon-owner-demo-1",
-      userId: "salon-owner-demo-1",
-      fullName: "Chủ Salon Demo",
-      email: DEMO_EMAIL,
-      phone: "0900000000",
-      role: "salon_owner",
-      passwordDemoHash: hashDemo(DEMO_PASSWORD)
-    };
-
-    if (index === -1) {
-      list.push(demo);
-    } else if (list[index].id === demo.id) {
-      list[index] = demo;
-    }
-    // Tài khoản dùng cho thực nghiệm The Hair Space; giữ nguyên owner@salonbook.demo.
-    const extraEmail = "owner1@salonbook.test";
-    if (!list.some(user => String(user.email || "").toLowerCase() === extraEmail)) {
-      list.push({
-        id: "salon-owner-the-hair-space-1",
-        userId: "salon-owner-the-hair-space-1",
-        salonId: 1,
-        fullName: "Chủ The Hair Space",
-        email: extraEmail,
-        phone: "0900000000",
-        role: "salon_owner",
-        passwordDemoHash: hashDemo(DEMO_PASSWORD)
+        document.head.appendChild(script);
       });
     }
-    saveUsers(list);
+
+    return apiPromise;
   }
 
+  // =========================
+  // QUẢN LÝ SESSION
+  // =========================
+
   function publicUser(user) {
-    const id = user.id || user.userId;
+    if (
+      !user ||
+      !user.id ||
+      !ROLES.includes(user.role) ||
+      user.status !== "active"
+    ) {
+      return null;
+    }
 
     return {
-      id: id,
-      userId: id,
-      fullName: user.fullName,
-      email: user.email,
-      phone: user.phone,
-      role: user.role
+      id: user.id,
+      userId: user.id,
+      fullName: user.full_name || user.fullName || "",
+      full_name: user.full_name || user.fullName || "",
+      email: user.email || "",
+      phone: user.phone || "",
+      role: user.role,
+      status: user.status
     };
+  }
+
+  function updateSession(user) {
+    sessionUser = publicUser(user);
+
+    window.dispatchEvent(
+      new Event("salonbook:auth-changed")
+    );
+
+    return sessionUser;
   }
 
   function currentUser() {
-    const user = read(CURRENT_KEY, null);
+    return sessionUser;
+  }
 
-    if (
-      user &&
-      (user.id || user.userId) &&
-      ["customer", "salon_owner"].includes(user.role)
-    ) {
-      return user;
+  // Xóa dữ liệu xác thực giả lập cũ
+  function clearDemoData() {
+    localStorage.removeItem("salonbook_users");
+    localStorage.removeItem("currentUser");
+  }
+
+  // TH04 - Kiểm tra Session thật từ Laravel
+  async function refreshSession() {
+    try {
+      const api = await getAPI();
+
+      const result = await api.get("/auth/me");
+
+      if (result?.authenticated && result.user) {
+        return updateSession(result.user);
+      }
+
+      return updateSession(null);
+    } catch (error) {
+      updateSession(null);
+
+      if (![401, 403].includes(error.status)) {
+        console.error(
+          "Không kiểm tra được Session:",
+          error
+        );
+      }
+
+      return null;
     }
-
-    return null;
   }
 
   // =========================
@@ -130,10 +142,21 @@
     return /^0[35789]\d{8}$/.test(value);
   }
 
-  function validateRegistration(input) {
+  function normalizeRegistration(data) {
+    return {
+      fullName: String(data.fullName || "").trim(),
+      email: String(data.email || "").trim().toLowerCase(),
+      phone: String(data.phone || "").trim(),
+      password: String(data.password || ""),
+      confirmPassword: String(data.confirmPassword || "")
+    };
+  }
+
+  function validateRegistration(data) {
+    const input = normalizeRegistration(data);
     const errors = {};
 
-    if (!input.fullName.trim()) {
+    if (!input.fullName) {
       errors.fullName = "Vui lòng nhập họ và tên.";
     }
 
@@ -150,15 +173,14 @@
         "Số điện thoại cần có 10 chữ số và đầu số hợp lệ.";
     }
 
-    if (!input.password) {
-      errors.password = "Vui lòng nhập mật khẩu.";
-    } else if (
+    if (
       input.password.length < 8 ||
+      input.password.length > 72 ||
       !/[A-Za-z]/.test(input.password) ||
       !/\d/.test(input.password)
     ) {
       errors.password =
-        "Mật khẩu cần ít nhất 8 ký tự, gồm chữ và số.";
+        "Mật khẩu cần từ 8 đến 72 ký tự, gồm chữ và số.";
     }
 
     if (!input.confirmPassword) {
@@ -174,77 +196,78 @@
     return errors;
   }
 
+  function mapErrors(errors = {}) {
+    const result = {};
+
+    const fields = {
+      full_name: "fullName",
+      password_confirmation: "confirmPassword"
+    };
+
+    Object.entries(errors).forEach(([field, value]) => {
+      result[fields[field] || field] =
+        Array.isArray(value) ? value[0] : String(value);
+    });
+
+    return result;
+  }
+
   // =========================
-  // ĐĂNG KÝ
+  // TH01 - ĐĂNG KÝ
   // =========================
 
-  function register(data) {
-    const input = {
-      fullName: String(data.fullName || "").trim(),
-      email: String(data.email || "").trim().toLowerCase(),
-      phone: String(data.phone || "").trim(),
-      password: String(data.password || ""),
-      confirmPassword: String(data.confirmPassword || "")
-    };
+  async function register(data) {
+    const input = normalizeRegistration(data);
 
     const errors = validateRegistration(input);
 
     if (Object.keys(errors).length) {
-      return { ok: false, errors };
-    }
-
-    const list = users();
-
-    if (
-      list.some(user =>
-        String(user.email).toLowerCase() === input.email
-      )
-    ) {
       return {
         ok: false,
-        errors: {
-          email: "Email này đã được đăng ký."
-        }
+        errors
       };
     }
 
-    const id =
-      window.crypto?.randomUUID?.() ||
-      `customer-${Date.now()}`;
+    try {
+      const api = await getAPI();
 
-    const user = {
-      id: id,
-      userId: id,
-      fullName: input.fullName,
-      email: input.email,
-      phone: input.phone,
-      role: "customer",
-      passwordDemoHash: hashDemo(input.password)
-    };
+      const result = await api.post("/register", {
+        full_name: input.fullName,
+        email: input.email,
+        phone: input.phone,
+        password: input.password,
+        password_confirmation: input.confirmPassword
+      });
 
-    list.push(user);
-    saveUsers(list);
+      const user = updateSession(result?.user);
 
-    localStorage.setItem(
-      CURRENT_KEY,
-      JSON.stringify(publicUser(user))
-    );
+      if (!user) {
+        throw new Error("Không nhận được thông tin tài khoản.");
+      }
 
-    window.dispatchEvent(
-      new Event("salonbook:auth-changed")
-    );
-
-    return {
-      ok: true,
-      user: publicUser(user)
-    };
+      return {
+        ok: true,
+        user,
+        redirect: result.redirect
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error.message,
+        errors: mapErrors(error.errors)
+      };
+    }
   }
 
   // =========================
-  // ĐĂNG NHẬP
+  // TH02 - ĐĂNG NHẬP
   // =========================
 
-  function login(email, password, selectedRole = "customer") {
+  async function login(
+    email,
+    password,
+    selectedRole = "customer"
+  ) {
     const normalized = String(email || "")
       .trim()
       .toLowerCase();
@@ -263,80 +286,91 @@
       };
     }
 
-    if (
-      !["customer", "salon_owner"].includes(selectedRole)
-    ) {
+    if (!ROLES.includes(selectedRole)) {
       return {
         ok: false,
         error: "Vai trò đăng nhập không hợp lệ."
       };
     }
 
-    seedOwner();
+    try {
+      const api = await getAPI();
 
-    const user = users().find(item =>
-      String(item.email).toLowerCase() === normalized
-    );
+      const result = await api.post("/login", {
+        email: normalized,
+        password: password
+      });
 
-    if (
-      !user ||
-      user.passwordDemoHash !== hashDemo(password)
-    ) {
+      const user = publicUser(result?.user);
+
+      if (!user) {
+        throw new Error("Không nhận được tài khoản hợp lệ.");
+      }
+
+      // Role thực tế luôn lấy từ database
+      if (user.role !== selectedRole) {
+        await api.post("/logout");
+        updateSession(null);
+
+        return {
+          ok: false,
+          error:
+            "Vai trò đã chọn không khớp với tài khoản. " +
+            "Vui lòng chọn đúng vai trò."
+        };
+      }
+
+      updateSession(result.user);
+
+      return {
+        ok: true,
+        user,
+        redirect: result.redirect
+      };
+    } catch (error) {
+      await refreshSession();
+
       return {
         ok: false,
-        error: "Email hoặc mật khẩu không đúng."
+        error: error.message,
+        errors: mapErrors(error.errors)
       };
     }
-
-    // Kiểm tra quyền đăng nhập
-    if (user.role !== selectedRole) {
-      return {
-        ok: false,
-        error:
-          selectedRole === "salon_owner"
-            ? "Tài khoản này không có quyền Chủ Salon. Vui lòng chọn Khách hàng."
-            : "Đây là tài khoản Chủ Salon. Vui lòng chọn chế độ Chủ Salon."
-      };
-    }
-
-    const session = publicUser(user);
-
-    localStorage.setItem(
-      CURRENT_KEY,
-      JSON.stringify(session)
-    );
-
-    window.dispatchEvent(
-      new Event("salonbook:auth-changed")
-    );
-
-    return {
-      ok: true,
-      user: session
-    };
   }
 
   // =========================
-  // ĐĂNG XUẤT
+  // TH06 - ĐĂNG XUẤT
   // =========================
 
-  function logout() {
-    localStorage.removeItem(CURRENT_KEY);
+  async function logout() {
+    try {
+      const api = await getAPI();
+
+      await api.post("/logout");
+    } catch (error) {
+      if (error.status !== 401) {
+        alert(
+          error.message ||
+          "Không thể đăng xuất. Vui lòng thử lại."
+        );
+
+        return false;
+      }
+    }
+
+    updateSession(null);
+
+    clearDemoData();
+
     sessionStorage.removeItem(RETURN_KEY);
 
-    window.dispatchEvent(
-      new Event("salonbook:auth-changed")
-    );
+    location.assign("/auth.html");
 
-    if (
-      location.pathname.endsWith("/salon-owner.html")
-    ) {
-      location.assign("index.html");
-    }
+    return true;
   }
 
   // =========================
-  // ĐIỀU HƯỚNG
+  // TH05 - ĐIỀU HƯỚNG
   // =========================
 
   function safeReturn(value) {
@@ -349,12 +383,16 @@
     }
 
     try {
-      const url = new URL(value, location.href);
+      const url = new URL(value, location.origin);
 
-      if (
-        url.origin !== location.origin ||
-        /\/(auth|salon-owner)\.html$/.test(url.pathname)
-      ) {
+      if (url.origin !== location.origin) {
+        return null;
+      }
+
+      const blocked =
+        /^\/(?:auth(?:\.html|\/|$)|admin|owner|salon-owner|login|register|logout|forgot-password|reset-password)/i;
+
+      if (blocked.test(url.pathname)) {
         return null;
       }
 
@@ -364,6 +402,33 @@
     }
   }
 
+  function navigateAfterLogin(user) {
+    if (!user) return;
+
+    if (user.role === "admin") {
+      sessionStorage.removeItem(RETURN_KEY);
+      location.assign("/admin-dashboard.html");
+      return;
+    }
+
+    if (user.role === "salon_owner") {
+      sessionStorage.removeItem(RETURN_KEY);
+      location.assign("/salon-owner.html");
+      return;
+    }
+
+    const params = new URLSearchParams(location.search);
+
+    const target =
+      safeReturn(sessionStorage.getItem(RETURN_KEY)) ||
+      safeReturn(params.get("next")) ||
+      safeReturn(params.get("redirect"));
+
+    sessionStorage.removeItem(RETURN_KEY);
+
+    location.assign(target || "/profile.html");
+  }
+
   function requireLogin() {
     const user = currentUser();
 
@@ -371,10 +436,8 @@
       return true;
     }
 
-    if (user?.role === "salon_owner") {
-      alert(
-        "Chỉ tài khoản Khách hàng mới có thể xác nhận đặt lịch."
-      );
+    if (user) {
+      alert("Chỉ tài khoản Khách hàng mới có thể đặt lịch.");
       return false;
     }
 
@@ -384,36 +447,16 @@
     );
 
     const returnPath =
-      location.pathname.split("/").pop() +
+      location.pathname +
       location.search +
       location.hash;
 
     location.assign(
-      "auth.html?next=" + encodeURIComponent(returnPath)
+      "/auth.html?next=" +
+      encodeURIComponent(returnPath)
     );
 
     return false;
-  }
-
-  function navigateAfterLogin(user) {
-    if (user.role === "salon_owner") {
-      sessionStorage.removeItem(RETURN_KEY);
-
-      location.assign("salon-owner.html");
-      return;
-    }
-
-    const query = new URLSearchParams(
-      location.search
-    ).get("next");
-
-    const target =
-      safeReturn(sessionStorage.getItem(RETURN_KEY)) ||
-      safeReturn(query);
-
-    sessionStorage.removeItem(RETURN_KEY);
-
-    location.assign(target || "index.html");
   }
 
   // =========================
@@ -426,37 +469,47 @@
     document
       .querySelectorAll("#auth-action-container")
       .forEach(holder => {
-
         holder.replaceChildren();
 
         if (!user) {
           const link = document.createElement("a");
 
-          link.href = "auth.html";
+          link.href = "/auth.html";
           link.className = "btn btn-yellow btn-top";
           link.textContent = "Đăng ký/Đăng nhập";
 
           holder.append(link);
+
           return;
         }
 
         const row = document.createElement("div");
+
         row.className = "auth-header-actions";
 
         const name = document.createElement("span");
+
         name.className = "auth-user-name";
         name.textContent = user.fullName;
+
         row.append(name);
 
-        if (user.role === "salon_owner") {
-          const link = document.createElement("a");
+        const link = document.createElement("a");
 
-          link.href = "salon-owner.html";
-          link.className = "auth-owner-link";
+        link.className = "auth-owner-link";
+
+        if (user.role === "admin") {
+          link.href = "/admin-dashboard.html";
+          link.textContent = "Quản trị";
+        } else if (user.role === "salon_owner") {
+          link.href = "/salon-owner.html";
           link.textContent = "Quản lý Salon";
-
-          row.append(link);
+        } else {
+          link.href = "/profile.html";
+          link.textContent = "Tài khoản";
         }
+
+        row.append(link);
 
         const button = document.createElement("button");
 
@@ -467,18 +520,18 @@
         button.addEventListener("click", logout);
 
         row.append(button);
+
         holder.append(row);
       });
   }
 
   // =========================
-  // HIỂN THỊ THÔNG BÁO
+  // THÔNG BÁO VÀ HIỂN THỊ LỖI
   // =========================
 
   function showMessage(message = "", type = "error") {
-    const element = document.getElementById(
-      "auth-message"
-    );
+    const element =
+      document.getElementById("auth-message");
 
     if (!element) return;
 
@@ -488,27 +541,28 @@
   }
 
   function showErrors(prefix, errors = {}) {
-    document
-      .querySelectorAll(
-        `#${prefix}-form .field-error`
-      )
+    const form = document.getElementById(
+      prefix + "-form"
+    );
+
+    if (!form) return;
+
+    form.querySelectorAll(".field-error")
       .forEach(element => {
         element.textContent = "";
       });
 
-    document
-      .querySelectorAll(
-        `#${prefix}-form .is-invalid`
-      )
+    form.querySelectorAll(".is-invalid")
       .forEach(element => {
         element.classList.remove("is-invalid");
         element.removeAttribute("aria-invalid");
       });
 
-    Object.entries(errors).forEach(([field, text]) => {
-      const id = `${prefix}-${field}`;
+    Object.entries(errors).forEach(([field, value]) => {
+      const id = prefix + "-" + field;
 
       const input = document.getElementById(id);
+
       const error = document.querySelector(
         `[data-error="${id}"]`
       );
@@ -519,9 +573,55 @@
       }
 
       if (error) {
-        error.textContent = text;
+        error.textContent = value;
       }
     });
+  }
+
+  function setBusy(form, busy) {
+    const button = form.querySelector(
+      'button[type="submit"]'
+    );
+
+    if (button) {
+      button.disabled = busy;
+    }
+  }
+
+  // =========================
+  // TH07 - QUÊN MẬT KHẨU
+  // =========================
+
+  async function forgotPassword(email) {
+    const normalized = String(email || "")
+      .trim()
+      .toLowerCase();
+
+    if (!emailValid(normalized)) {
+      return {
+        ok: false,
+        error: "Vui lòng nhập email hợp lệ."
+      };
+    }
+
+    try {
+      const api = await getAPI();
+
+      const result = await api.post(
+        "/forgot-password",
+        { email: normalized }
+      );
+
+      return {
+        ok: true,
+        message: result.message
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error.message
+      };
+    }
   }
 
   // =========================
@@ -529,53 +629,29 @@
   // =========================
 
   function initForm() {
-    const loginForm = document.getElementById(
-      "login-form"
-    );
+    const loginForm =
+      document.getElementById("login-form");
 
-    const registerForm = document.getElementById(
-      "register-form"
-    );
+    const registerForm =
+      document.getElementById("register-form");
+
+    const forgotForm =
+      document.getElementById("forgot-form");
 
     if (!loginForm || !registerForm) return;
 
-    seedOwner();
-
-    const loginPanel = document.getElementById(
-      "login-panel"
-    );
-
-    const registerPanel = document.getElementById(
-      "register-panel"
-    );
-
-    const ownerHint = document.getElementById(
-      "owner-hint"
-    );
-
-    // Lấy vai trò đang chọn
-    function selectedRole() {
-      return document.querySelector(
-        'input[name="loginRole"]:checked'
-      )?.value || "customer";
-    }
-
-    // Hiện / ẩn tài khoản demo
-    function syncDemo() {
-      if (ownerHint) {
-        ownerHint.hidden =
-          loginPanel.hidden ||
-          selectedRole() !== "salon_owner";
-      }
-    }
-
-    // Chuyển tab
     function switchTab(tab) {
-      loginPanel.hidden = tab !== "login";
-      registerPanel.hidden = tab !== "register";
+      ["login", "register", "forgot"].forEach(name => {
+        const panel = document.getElementById(
+          name + "-panel"
+        );
 
-      document
-        .querySelectorAll("[data-tab]")
+        if (panel) {
+          panel.hidden = name !== tab;
+        }
+      });
+
+      document.querySelectorAll("[data-tab]")
         .forEach(button => {
           const active = button.dataset.tab === tab;
 
@@ -591,162 +667,240 @@
         });
 
       showMessage("");
-      syncDemo();
     }
 
-    // Sự kiện chuyển tab
-    document
-      .querySelectorAll("[data-tab]")
+    document.querySelectorAll("[data-tab]")
       .forEach(button => {
         button.addEventListener("click", () => {
           switchTab(button.dataset.tab);
         });
       });
 
-    // Sự kiện chọn vai trò
     document
-      .querySelectorAll('input[name="loginRole"]')
-      .forEach(radio => {
-        radio.addEventListener("change", () => {
-          showMessage("");
-          syncDemo();
-        });
+      .getElementById("forgot-link")
+      ?.addEventListener("click", event => {
+        event.preventDefault();
+        switchTab("forgot");
       });
 
-    // =========================
-    // NHẤN NÚT ĐĂNG NHẬP
-    // =========================
+    document
+      .getElementById("back-to-login")
+      ?.addEventListener("click", event => {
+        event.preventDefault();
+        switchTab("login");
+      });
 
-    loginForm.addEventListener("submit", event => {
-      event.preventDefault();
+    // Đăng nhập
+    loginForm.addEventListener(
+      "submit",
+      async event => {
+        event.preventDefault();
 
-      showMessage("");
-      showErrors("login");
+        showMessage("");
+        showErrors("login");
+        setBusy(loginForm, true);
 
-      const email = document
-        .getElementById("login-email")
-        .value.trim();
+        try {
+          const email = document
+            .getElementById("login-email")
+            .value;
 
-      const password = document
-        .getElementById("login-password")
-        .value;
+          const password = document
+            .getElementById("login-password")
+            .value;
 
-      const errors = {};
+          const role = document.querySelector(
+            'input[name="loginRole"]:checked'
+          )?.value || "customer";
 
-      if (!email) {
-        errors.email = "Vui lòng nhập email.";
-      } else if (!emailValid(email)) {
-        errors.email = "Email không đúng định dạng.";
+          const result = await login(
+            email,
+            password,
+            role
+          );
+
+          if (!result.ok) {
+            showErrors("login", result.errors);
+
+            showMessage(
+              result.error || "Đăng nhập thất bại."
+            );
+
+            return;
+          }
+
+          showMessage(
+            "Đăng nhập thành công!",
+            "success"
+          );
+
+          navigateAfterLogin(result.user);
+        } finally {
+          setBusy(loginForm, false);
+        }
       }
+    );
 
-      if (!password) {
-        errors.password = "Vui lòng nhập mật khẩu.";
+    // Đăng ký
+    registerForm.addEventListener(
+      "submit",
+      async event => {
+        event.preventDefault();
+
+        showMessage("");
+        showErrors("register");
+        setBusy(registerForm, true);
+
+        try {
+          const fields = [
+            "fullName",
+            "email",
+            "phone",
+            "password",
+            "confirmPassword"
+          ];
+
+          const data = Object.fromEntries(
+            fields.map(name => [
+              name,
+              document.getElementById(
+                "register-" + name
+              ).value
+            ])
+          );
+
+          const result = await register(data);
+
+          if (!result.ok) {
+            showErrors(
+              "register",
+              result.errors
+            );
+
+            showMessage(
+              result.error ||
+              "Vui lòng kiểm tra thông tin đăng ký."
+            );
+
+            return;
+          }
+
+          showMessage(
+            "Đăng ký thành công!",
+            "success"
+          );
+
+          navigateAfterLogin(result.user);
+        } finally {
+          setBusy(registerForm, false);
+        }
       }
+    );
 
-      if (Object.keys(errors).length) {
-        showErrors("login", errors);
+    // Quên mật khẩu
+    if (forgotForm) {
+      forgotForm.addEventListener(
+        "submit",
+        async event => {
+          event.preventDefault();
 
-        showMessage(
-          "Vui lòng kiểm tra thông tin đăng nhập."
-        );
+          setBusy(forgotForm, true);
+          showMessage("");
 
-        return;
-      }
+          try {
+            const email = document
+              .getElementById("forgot-email")
+              .value;
 
-      const result = login(
-        email,
-        password,
-        selectedRole()
+            const result = await forgotPassword(email);
+
+            showMessage(
+              result.ok
+                ? result.message
+                : result.error,
+              result.ok ? "success" : "error"
+            );
+          } finally {
+            setBusy(forgotForm, false);
+          }
+        }
       );
+    }
 
-      if (!result.ok) {
-        showMessage(result.error);
-        return;
-      }
+    const tab = new URLSearchParams(
+      location.search
+    ).get("tab");
 
+    switchTab(
+      ["login", "register", "forgot"].includes(tab)
+        ? tab
+        : "login"
+    );
+
+    if (
+      new URLSearchParams(location.search)
+        .get("error") === "account_unavailable"
+    ) {
       showMessage(
-        "Đăng nhập thành công! Đang chuyển trang…",
-        "success"
+        "Tài khoản đã bị khóa hoặc không còn hoạt động."
       );
-
-      navigateAfterLogin(result.user);
-    });
-
-    // =========================
-    // NHẤN NÚT ĐĂNG KÝ
-    // =========================
-
-    registerForm.addEventListener("submit", event => {
-      event.preventDefault();
-
-      showMessage("");
-
-      const fields = [
-        "fullName",
-        "email",
-        "phone",
-        "password",
-        "confirmPassword"
-      ];
-
-      const input = Object.fromEntries(
-        fields.map(name => [
-          name,
-          document.getElementById(
-            "register-" + name
-          ).value
-        ])
-      );
-
-      const result = register(input);
-
-      showErrors(
-        "register",
-        result.errors || {}
-      );
-
-      if (!result.ok) {
-        showMessage(
-          "Vui lòng kiểm tra các trường được đánh dấu."
-        );
-
-        return;
-      }
-
-      showMessage(
-        "Đăng ký thành công!",
-        "success"
-      );
-
-      navigateAfterLogin(result.user);
-    });
-
-    // Mặc định mở tab Đăng nhập
-    switchTab("login");
+    }
   }
 
   // =========================
-  // CUNG CẤP CHỨC NĂNG CHO
-  // BOOKING / PROFILE
+  // API DÙNG CHUNG
   // =========================
 
   window.SalonBookAuth = {
     currentUser,
+    refreshSession,
     requireLogin,
     logout,
     renderHeader,
     validateRegistration,
     register,
     login,
-    users,
-    seedOwner
+    forgotPassword,
+    navigateAfterLogin
   };
 
+  // =========================
   // KHỞI TẠO
-  function boot() {
+  // =========================
+
+  async function boot() {
+    clearDemoData();
+
+    const user = await refreshSession();
+
     renderHeader();
+
+    const isAuthPage =
+      location.pathname.toLowerCase() === "/auth.html";
+
+    if (isAuthPage && user) {
+      navigateAfterLogin(user);
+      return;
+    }
+
     initForm();
   }
+
+  window.addEventListener(
+    "salonbook:auth-changed",
+    renderHeader
+  );
+
+  window.addEventListener(
+    "salonbook:unauthorized",
+    () => updateSession(null)
+  );
+
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) {
+      refreshSession();
+    }
+  });
 
   if (document.readyState === "loading") {
     document.addEventListener(
@@ -756,10 +910,4 @@
   } else {
     boot();
   }
-
-  window.addEventListener(
-    "salonbook:auth-changed",
-    renderHeader
-  );
-
 })();

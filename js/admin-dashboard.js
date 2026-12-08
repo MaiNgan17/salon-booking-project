@@ -1,7 +1,7 @@
 
 "use strict";
 
-(() => {
+(async () => {
 
     const $ = id => document.getElementById(id);
 
@@ -22,28 +22,45 @@
         }
     }
 
-    const session = read("currentUser", null);
+    let session = null;
 
-    // Chỉ cho phép tài khoản Admin truy cập
+    try {
+        const response = await fetch("/auth/me", {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: {
+                "Accept": "application/json"
+            }
+        });
 
+        if (!response.ok) {
+            throw new Error("Session unavailable");
+        }
 
-// Kiểm tra người dùng đã đăng nhập chưa
-if (!session) {
-    window.location.replace("./auth.html");
-    return;
-}
+        const result = await response.json();
 
-// Kiểm tra quyền quản trị viên
-if (
-    session.role !== "admin" ||
-    session.status === "locked"
-) {
-    alert("Bạn không có quyền truy cập trang quản trị!");
-    window.location.replace("./index.html");
-    return;
-}
+        if (!result.authenticated || !result.user) {
+            location.replace("/auth.html");
+            return;
+        }
 
-    const today = () => new Date().toISOString().slice(0, 10);
+        session = result.user;
+
+        if (session.role !== "admin" ||
+            session.status !== "active") {
+            location.replace("/index.html");
+            return;
+        }
+
+    } catch (error) {
+        document.getElementById("loadingMessage")
+            .textContent = "Khong the kiem tra phien dang nhap.";
+        return;
+    }
+
+    session.fullName = session.full_name;
+
+const today = () => new Date().toISOString().slice(0, 10);
 
     // ==========================================
     // 2. DỮ LIỆU SALON THẬT (lấy từ js/products.js)
@@ -328,25 +345,6 @@ if (
             String(user.userId) === String(session.userId)
         );
 
-    const me = data.users.find(self);
-
-    // Chặn tài khoản đã bị khóa hoặc thay đổi quyền
-
-    if (
-        session.status === "locked" ||
-        (
-            me &&
-            (
-                me.status === "locked" ||
-                me.role !== "admin"
-            )
-        )
-    ) {
-        localStorage.removeItem("currentUser");
-        window.location.replace("index.html");
-        return;
-    }
-
     // Chống chèn HTML từ dữ liệu nhập vào
 
     const esc = value =>
@@ -452,7 +450,7 @@ if (
 
         clearTimeout(timer);
 
-        timer = setTimeout(() => {
+        timer = setTimeout(async () => {
             $("toast").classList.remove("show");
         }, 3000);
     }
@@ -3433,17 +3431,39 @@ if (
     // 24. ĐĂNG XUẤT
     // ==========================================
 
-    $("logout").onclick = () => {
+    $("logout").onclick = async () => {
+        if (!confirm("Ban muon dang xuat?")) return;
 
-        const confirmed = confirm(
-            "Bạn có muốn đăng xuất khỏi hệ thống?"
-        );
+        try {
+            const tokenResponse = await fetch("/csrf-token", {
+                credentials: "same-origin",
+                cache: "no-store"
+            });
 
-        if (confirmed) {
+            if (!tokenResponse.ok) {
+                throw new Error("CSRF error");
+            }
+
+            const token = await tokenResponse.json();
+
+            const response = await fetch("/logout", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Accept": "application/json",
+                    "X-CSRF-TOKEN": token.csrf_token
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error("Logout failed");
+            }
 
             localStorage.removeItem("currentUser");
+            location.replace("/auth.html");
 
-            window.location.replace("index.html");
+        } catch (error) {
+            alert("Khong the dang xuat. Vui long thu lai.");
         }
     };
 
@@ -3475,6 +3495,6 @@ if (
 
     render();
 
-    document.body.hidden = false;
+    document.body.hidden = false; document.getElementById("loadingMessage").hidden = true;
 
 })();
