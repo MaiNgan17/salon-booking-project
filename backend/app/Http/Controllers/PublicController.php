@@ -218,13 +218,26 @@ class PublicController extends Controller
     }
 
     // 5. Danh sách bài viết
-    public function blogs()
+    public function blogs(Request $request)
     {
-        $blogs = Blog::with('author:id,full_name')
-            ->latest()
-            ->paginate(12);
+        $data = $request->validate([
+            'keyword' => 'nullable|string|max:255',
+            'per_page' => 'nullable|integer|min:1|max:50',
+        ]);
 
-        return response()->json($blogs);
+        $query = Blog::with('author:id,full_name')->latest();
+
+        if (! empty($data['keyword'])) {
+            $keyword = $data['keyword'];
+            $query->where(function ($q) use ($keyword) {
+                $q->where('title', 'like', "%{$keyword}%")
+                    ->orWhere('content', 'like', "%{$keyword}%");
+            });
+        }
+
+        return response()->json(
+            $query->paginate($data['per_page'] ?? 12)->withQueryString()
+        );
     }
 
     // 6. Chi tiết bài viết
@@ -236,23 +249,48 @@ class PublicController extends Controller
         return response()->json($blog);
     }
 
-    // 7. Danh sách tin tuyển mẫu tóc
-    public function hairModels()
+// 7. Danh sách tin tuyển mẫu tóc
+    public function hairModels(Request $request)
     {
         $today = now('Asia/Ho_Chi_Minh')->toDateString();
+        $userId = $request->user()?->id;
 
-        $hairModels = HairModel::with('salon:id,name,address')
-            ->whereHas('salon', function ($query) {
-                $query->where('status', 'active');
+        $query = HairModel::with('salon:id,name,address,district,image')
+            ->withCount([
+                'applications as approved_count' => fn ($q) => $q->where('status', 'approved'),
+                'applications as total_applications_count',
+            ])
+            ->whereHas('salon', function ($q) {
+                $q->where('status', 'active');
             })
             ->where('status', 'active')
-            ->where(function ($query) use ($today) {
-                $query->whereNull('deadline')
+            ->where(function ($q) use ($today) {
+                $q->whereNull('deadline')
                     ->orWhereDate('deadline', '>=', $today);
-            })
-            ->latest()
-            ->paginate(12);
+            });
+
+        if ($userId) {
+            $query->with([
+                'applications' => fn ($q) => $q->where('user_id', $userId)->select('id', 'hair_model_id', 'user_id', 'status'),
+            ]);
+        }
+
+        $hairModels = $query->latest()->paginate(12)->withQueryString();
+
+        $hairModels->getCollection()->transform(function ($item) use ($userId) {
+            $remaining = $item->slots !== null
+                ? max(0, (int) $item->slots - (int) $item->approved_count)
+                : null;
+            $myApp = $userId ? $item->applications->first() : null;
+
+            $item->remaining_slots = $remaining;
+            $item->is_full = $remaining !== null && $remaining <= 0;
+            $item->has_applied = $myApp !== null;
+            $item->my_application_status = $myApp?->status;
+            unset($item->applications);
+
+            return $item;
+        });
 
         return response()->json($hairModels);
     }
-}
