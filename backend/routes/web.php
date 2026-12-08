@@ -9,6 +9,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\SalonOwnerController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\FrontendController;
+use App\Http\Controllers\BookingSupportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -119,6 +120,17 @@ Route::post(
 
 Route::middleware(['auth', 'role:customer'])
     ->group(function () {
+            // HV - Kiểm tra khung giờ còn trống
+        Route::get(
+            '/booking/available-slots',
+            [BookingSupportController::class, 'availableSlots']
+        )->name('booking.available-slots');
+
+        // HV - Xem trước giá trị voucher
+        Route::post(
+            '/booking/voucher-preview',
+            [BookingSupportController::class, 'previewVoucher']
+        )->name('booking.voucher-preview');
 
         // Đặt lịch - Hân Văn
         Route::get(
