@@ -410,6 +410,7 @@
 
     // NG33 - Refund information.
     async function renderRefundSection(booking, body) {
+        return; // Temporarily hide customer refund section.
         if (!booking || !belongsToCurrentUser(booking)) {
             return;
         }
