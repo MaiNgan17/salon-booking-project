@@ -10,6 +10,9 @@ use App\Models\Blog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class CustomerController extends Controller
@@ -60,100 +63,193 @@ class CustomerController extends Controller
         });
     }
 
-    // 2. Ứng tuyển làm mẫu tóc
+    // 2. Ứng tuyển làm mẫu tóc (F04 - DY13, DY14)
+    //    FormData: full_name, phone, email, hair_photo (ảnh tóc hiện tại), note (tuỳ chọn)
     public function applyHairModel(Request $request, $id)
     {
-        return DB::transaction(function () use ($request, $id) {
+        $data = $request->validate([
+            'full_name' => ['required', 'string', 'min:2', 'max:100'],
+            'phone' => ['required', 'string', 'regex:/^(0|\+84)(3|5|7|8|9)\d{8}$/'],
+            'email' => ['required', 'email', 'max:255'],
+            'hair_photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ], [
+            'full_name.required' => 'Vui lòng nhập họ tên.',
+            'full_name.min' => 'Họ tên tối thiểu 2 ký tự.',
+            'full_name.max' => 'Họ tên tối đa 100 ký tự.',
+            'phone.required' => 'Vui lòng nhập số điện thoại.',
+            'phone.regex' => 'Số điện thoại không hợp lệ (VD: 0912345678).',
+            'email.required' => 'Vui lòng nhập email.',
+            'email.email' => 'Email không hợp lệ.',
+            'hair_photo.required' => 'Vui lòng tải ảnh tình trạng tóc hiện tại.',
+            'hair_photo.file' => 'Ảnh tóc không hợp lệ.',
+            'hair_photo.mimes' => 'Ảnh tóc chỉ nhận JPG, JPEG, PNG hoặc WEBP.',
+            'hair_photo.mimetypes' => 'Ảnh tóc chỉ nhận JPG, JPEG, PNG hoặc WEBP.',
+            'hair_photo.max' => 'Ảnh tóc tối đa 5MB.',
+            'note.max' => 'Ghi chú tối đa 500 ký tự.',
+        ]);
 
-            $hairModel = HairModel::whereHas('salon', fn ($query) => $query->where('status', 'active'))
-                ->lockForUpdate()
-                ->findOrFail($id);
+        $userId = $request->user()->id;
+        $hairModel = HairModel::with('salon:id,status')->find($id);
 
-            // Kiểm tra trạng thái tin tuyển
-            if ($hairModel->status !== 'active') {
-                return response()->json([
-                    'message' => 'Tin tuyển mẫu đã đóng.'
-                ], 422);
-            }
+        if (! $hairModel) {
+            return response()->json(['message' => 'Không tìm thấy tin tuyển mẫu.'], 404);
+        }
 
-            // Kiểm tra thời hạn ứng tuyển
-            if (
-                $hairModel->deadline &&
-                $hairModel->deadline->format('Y-m-d')
-                    < now('Asia/Ho_Chi_Minh')->toDateString()
-            ) {
-                return response()->json([
-                    'message' => 'Tin tuyển mẫu đã hết hạn.'
-                ], 422);
-            }
+        // Kiểm tra nhanh trước khi lưu ảnh (kiểm tra lại trong transaction bên dưới)
+        if ($error = $this->hairModelApplyError($hairModel, $userId)) {
+            return response()->json($error, 422);
+        }
 
-            // Kiểm tra ứng tuyển trùng
-            $exists = HairModelApplication::where(
-                'hair_model_id',
-                $hairModel->id
-            )
-                ->where('user_id', $request->user()->id)
-                ->exists();
-                  if ($exists) {
-                return response()->json([
-                    'message' => 'Bạn đã ứng tuyển tin này.'
-                ], 422);
-            }
+        // Ảnh tóc lưu ổ private, chỉ chủ hồ sơ và chủ salon xem qua route có kiểm tra quyền
+        $photoPath = $request->file('hair_photo')->store('hair-model-applications/'.now()->format('Y/m'), 'local');
 
-            // Kiểm tra số lượng mẫu đã được duyệt
-            if (
-                $hairModel->slots !== null &&
-                $hairModel->applications()
-                    ->where('status', 'approved')
-                    ->count() >= $hairModel->slots
-            ) {
-                return response()->json([
-                    'message' => 'Tin tuyển mẫu đã đủ số lượng.'
-                ], 422);
-            }
+        try {
+            $result = DB::transaction(function () use ($hairModel, $userId, $data, $photoPath) {
+                $locked = HairModel::with('salon:id,status')->lockForUpdate()->findOrFail($hairModel->id);
 
-            $application = HairModelApplication::create([
-                'hair_model_id' => $hairModel->id,
-                'user_id' => $request->user()->id,
-                'status' => 'pending'
-            ]);
+                if ($error = $this->hairModelApplyError($locked, $userId)) {
+                    return [$error, 422];
+                }
 
-            return response()->json([
-                'message' => 'Ứng tuyển thành công.',
-                'application' => $application
-            ], 201);
-        });
+                $application = HairModelApplication::create([
+                    'hair_model_id' => $locked->id,
+                    'user_id' => $userId,
+                    'full_name' => trim($data['full_name']),
+                    'phone' => preg_replace('/\s+/', '', $data['phone']),
+                    'email' => strtolower(trim($data['email'])),
+                    'hair_photo' => $photoPath,
+                    'note' => isset($data['note']) ? trim($data['note']) : null,
+                    'status' => 'pending',
+                ]);
+
+                return [[
+                    'message' => 'Ứng tuyển thành công. Salon sẽ liên hệ với bạn nếu hồ sơ được chọn.',
+                    'application' => $application,
+                ], 201];
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Hai request gửi cùng lúc: ràng buộc unique(hair_model_id, user_id) ở CSDL chặn bản ghi thứ 2
+            $result = [['code' => 'duplicate_application', 'message' => 'Bạn đã ứng tuyển tin này rồi.'], 422];
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete($photoPath);
+            throw $e;
+        }
+
+        [$body, $status] = $result;
+        if ($status !== 201) {
+            Storage::disk('local')->delete($photoPath);
+        }
+
+        return response()->json($body, $status);
     }
 
-    // 3. Gửi bài viết
+    /** DY14 - lý do không được ứng tuyển: tin chưa duyệt / bị từ chối / đóng / hết hạn / đủ người / trùng */
+    private function hairModelApplyError(HairModel $hairModel, int $userId): ?array
+    {
+        if ($reason = $hairModel->applyBlockReason()) {
+            return ['code' => 'hair_model_unavailable', 'message' => $reason];
+        }
+
+        if (HairModelApplication::where('hair_model_id', $hairModel->id)->where('user_id', $userId)->exists()) {
+            return ['code' => 'duplicate_application', 'message' => 'Bạn đã ứng tuyển tin này rồi.'];
+        }
+
+        if ($hairModel->slots !== null
+            && $hairModel->applications()->where('status', 'approved')->count() >= $hairModel->slots) {
+            return ['code' => 'hair_model_full', 'message' => 'Tin tuyển mẫu đã đủ số lượng.'];
+        }
+
+        return null;
+    }
+
+    // 2b. Hồ sơ tuyển mẫu của tôi
+    public function myHairModelApplications(Request $request)
+    {
+        $applications = HairModelApplication::with([
+            'hairModel:id,salon_id,title,service_name,deadline,status',
+            'hairModel.salon:id,name,district',
+        ])
+            ->where('user_id', $request->user()->id)
+            ->latest()
+            ->paginate(20);
+
+        return response()->json($applications)->header('Cache-Control', 'no-store');
+    }
+
+    // 3. Gửi bài viết (DY11) - FormData: title?, content, topic, salon_id?, image? (file)
     public function submitBlog(Request $request)
     {
         $data = $request->validate([
-            'title' => 'required|string|min:5|max:255',
-            'content' => 'required|string|min:20|max:20000',
-            'image' => 'nullable|string|max:500',
+            'title' => 'nullable|string|max:100',
+            'content' => 'required|string|min:10|max:5000',
+            'topic' => ['required', Rule::in(Blog::TOPICS)],
+            'salon_id' => ['nullable', 'integer', Rule::exists('salons', 'id')->where('status', 'active')],
+            'image' => 'nullable|file|mimes:jpg,jpeg,png,webp|mimetypes:image/jpeg,image/png,image/webp|max:5120',
         ], [
-            'title.required' => 'Vui lòng nhập tiêu đề bài viết.',
-            'title.min' => 'Tiêu đề bài viết tối thiểu 5 ký tự.',
-            'title.max' => 'Tiêu đề tối đa 255 ký tự.',
+            'title.max' => 'Tiêu đề tối đa 100 ký tự.',
             'content.required' => 'Vui lòng nhập nội dung bài viết.',
-            'content.min' => 'Nội dung bài viết tối thiểu 20 ký tự.',
-            'content.max' => 'Nội dung bài viết tối đa 20.000 ký tự.',
+            'content.min' => 'Nội dung cần ít nhất 10 ký tự.',
+            'content.max' => 'Nội dung tối đa 5.000 ký tự.',
+            'topic.required' => 'Vui lòng chọn chủ đề.',
+            'topic.in' => 'Chủ đề không hợp lệ.',
+            'salon_id.exists' => 'Salon được gắn không tồn tại hoặc chưa hoạt động.',
+            'image.mimes' => 'Ảnh chỉ nhận JPG, JPEG, PNG hoặc WEBP.',
+            'image.mimetypes' => 'Ảnh chỉ nhận JPG, JPEG, PNG hoặc WEBP.',
+            'image.max' => 'Ảnh tối đa 5MB.',
         ]);
 
-        $blog = Blog::create([
-            'author_id' => $request->user()->id,
-            'title' => trim($data['title']),
-            'content' => trim($data['content']),
-            'image' => $data['image'] ?? null,
-        ]);
+        $content = trim($data['content']);
+        $title = trim((string) ($data['title'] ?? ''));
 
-        $blog->load('author:id,full_name');
+        // Ảnh bài viết là nội dung công khai -> ổ public (cần php artisan storage:link)
+        $imagePath = $request->hasFile('image')
+            ? $request->file('image')->store('blogs/'.now()->format('Y/m'), 'public')
+            : null;
+
+        try {
+            $blog = Blog::create([
+                'author_id' => $request->user()->id,
+                // Cột title bắt buộc trong CSDL: bài ngắn không có tiêu đề -> lấy đoạn đầu nội dung
+                'title' => $title !== '' ? $title : Str::limit(preg_replace('/\s+/', ' ', $content), 80, '…'),
+                'content' => $content,
+                'image' => $imagePath,
+                'topic' => $data['topic'],
+                'salon_id' => $data['salon_id'] ?? null,
+            ]);
+        } catch (\Throwable $e) {
+            if ($imagePath) {
+                Storage::disk('public')->delete($imagePath);
+            }
+            throw $e;
+        }
+
+        $blog->load(['author:id,full_name,role', 'salon:id,name,district,image,status']);
+        $blog->setAttribute('has_custom_title', $title !== '');
 
         return response()->json([
-            'message' => 'Tạo bài viết thành công.',
-            'blog' => $blog
+            'message' => 'Đăng bài thành công.',
+            'blog' => $blog,
         ], 201);
+    }
+
+    // 3b. Xóa bài viết của chính mình
+    public function destroyBlog(Request $request, $id)
+    {
+        $blog = Blog::find($id);
+        if (! $blog) {
+            return response()->json(['message' => 'Không tìm thấy bài viết.'], 404);
+        }
+        if ((int) $blog->author_id !== (int) $request->user()->id) {
+            return response()->json(['message' => 'Bạn chỉ được xóa bài viết của chính mình.'], 403);
+        }
+
+        if ($blog->image && Str::startsWith($blog->image, 'blogs/')) {
+            Storage::disk('public')->delete($blog->image);
+        }
+        $blog->delete();
+
+        return response()->json(['message' => 'Đã xóa bài viết.']);
     }
 
     // 4. Xem thông tin cá nhân

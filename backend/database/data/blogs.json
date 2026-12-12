@@ -1,38 +1,53 @@
 [
   {
     "title": "Tóc layer Hàn Quốc 2026: 5 kiểu hợp gương mặt tròn",
-    "content": "Bí quyết chọn độ dài và cách tỉa để gương mặt thon gọn hơn. Layer là kiểu tóc được nhiều bạn trẻ lựa chọn nhờ tạo độ bồng tự nhiên. Bài viết tổng hợp 5 biến thể dễ chăm sóc, kèm gợi ý độ dài phù hợp từng dáng mặt và cách trao đổi với thợ khi đặt lịch.",
+    "content": "Bí quyết chọn độ dài và cách tỉa để gương mặt thon gọn hơn. Layer là kiểu tóc được nhiều bạn trẻ lựa chọn nhờ tạo độ bồng tự nhiên. Bài viết tổng hợp 5 biến thể dễ chăm sóc, kèm gợi ý độ dài phù hợp từng dáng mặt và cách trao đổi với thợ khi đặt lịch. #layer #matron",
     "image": "images/service-cut.png",
-    "published_at": "2026-10-28 09:00:00"
+    "published_at": "2026-10-28 09:00:00",
+    "topic": "Xu hướng tóc",
+    "author": "admin",
+    "salon_id": 1
   },
   {
     "title": "Phục hồi tóc sau khi uốn nhuộm: nên bắt đầu từ đâu?",
-    "content": "Phân biệt hấp dầu, phục hồi keratin và dưỡng tại nhà. Sau khi uốn hoặc nhuộm, tóc dễ khô và gãy rụng. Bài viết giúp bạn nhận biết mức độ hư tổn, chọn đúng liệu trình tại salon và duy trì kết quả bằng những bước chăm sóc đơn giản tại nhà.",
+    "content": "Phân biệt hấp dầu, phục hồi keratin và dưỡng tại nhà. Sau khi uốn hoặc nhuộm, tóc dễ khô và gãy rụng. Bài viết giúp bạn nhận biết mức độ hư tổn, chọn đúng liệu trình tại salon và duy trì kết quả bằng những bước chăm sóc đơn giản tại nhà. #phuchoi",
     "image": "images/service-care.png",
-    "published_at": "2026-10-25 09:00:00"
+    "published_at": "2026-10-25 09:00:00",
+    "topic": "Chăm sóc tóc",
+    "author": "admin"
   },
   {
     "title": "Một buổi làm tóc tại JUNO Hair Studio, Quận 10",
-    "content": "Trải nghiệm từ lúc đặt lịch, tư vấn kiểu đến khi hoàn thiện. Ghi lại trọn vẹn một buổi làm tóc: đặt lịch qua SalonBook, thời gian chờ, cách stylist tư vấn và kết quả sau khi hoàn thiện, kèm bảng giá tham khảo các dịch vụ phổ biến.",
+    "content": "Trải nghiệm từ lúc đặt lịch, tư vấn kiểu đến khi hoàn thiện. Ghi lại trọn vẹn một buổi làm tóc: đặt lịch qua SalonBook, thời gian chờ, cách stylist tư vấn và kết quả sau khi hoàn thiện, kèm bảng giá tham khảo các dịch vụ phổ biến. #review #quan10",
     "image": "images/salon-02.jpg",
-    "published_at": "2026-10-22 09:00:00"
+    "published_at": "2026-10-22 09:00:00",
+    "topic": "Review salon",
+    "author": "customer2",
+    "salon_id": 2
   },
   {
     "title": "Đặt lịch cuối tuần không phải chờ: 4 mẹo nhỏ",
-    "content": "Chọn khung giờ, chọn thợ và ghi chú yêu cầu trước khi đến salon. Cuối tuần là thời điểm các salon đông khách nhất. Chỉ với vài thao tác như đặt trước 2 ngày, chọn khung giờ sáng và ghi rõ kiểu tóc mong muốn, bạn có thể rút ngắn đáng kể thời gian chờ.",
+    "content": "Chọn khung giờ, chọn thợ và ghi chú yêu cầu trước khi đến salon. Cuối tuần là thời điểm các salon đông khách nhất. Chỉ với vài thao tác như đặt trước 2 ngày, chọn khung giờ sáng và ghi rõ kiểu tóc mong muốn, bạn có thể rút ngắn đáng kể thời gian chờ. #meodatlich",
     "image": "images/salon-05.png",
-    "published_at": "2026-10-19 09:00:00"
+    "published_at": "2026-10-19 09:00:00",
+    "topic": "Mẹo đặt lịch",
+    "author": "customer"
   },
   {
     "title": "Màu nhuộm không cần tẩy cho dân văn phòng",
-    "content": "Những tông nâu lạnh, nâu trà sữa lên màu tốt trên tóc đen. Không phải màu nào cũng cần tẩy tóc. Bài viết gợi ý các tông màu nhẹ nhàng, phù hợp môi trường công sở, giữ màu lâu và ít gây hư tổn cho tóc.",
+    "content": "Những tông nâu lạnh, nâu trà sữa lên màu tốt trên tóc đen. Không phải màu nào cũng cần tẩy tóc. Bài viết gợi ý các tông màu nhẹ nhàng, phù hợp môi trường công sở, giữ màu lâu và ít gây hư tổn cho tóc. #nhuomtoc #khongtay",
     "image": "images/service-color.png",
-    "published_at": "2026-10-15 09:00:00"
+    "published_at": "2026-10-15 09:00:00",
+    "topic": "Xu hướng tóc",
+    "author": "owner2",
+    "salon_id": 2
   },
   {
     "title": "Gội đầu dưỡng sinh có thật sự tốt cho da đầu?",
-    "content": "Lợi ích, tần suất phù hợp và lưu ý khi chọn dịch vụ. Gội đầu dưỡng sinh ngày càng phổ biến tại các salon. Cùng tìm hiểu lợi ích thực tế đối với da đầu, tần suất nên sử dụng và những điểm cần lưu ý để chọn được nơi uy tín.",
+    "content": "Lợi ích, tần suất phù hợp và lưu ý khi chọn dịch vụ. Gội đầu dưỡng sinh ngày càng phổ biến tại các salon. Cùng tìm hiểu lợi ích thực tế đối với da đầu, tần suất nên sử dụng và những điểm cần lưu ý để chọn được nơi uy tín. #goidau",
     "image": "images/service-wash.jpg",
-    "published_at": "2026-10-12 09:00:00"
+    "published_at": "2026-10-12 09:00:00",
+    "topic": "Chăm sóc tóc",
+    "author": "admin"
   }
 ]

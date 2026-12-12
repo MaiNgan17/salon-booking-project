@@ -120,6 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 2. TRẠNG THÁI (STATE)
   const state = {
     imageDataUrl: null,
+    imageFile: null,
     fileName: "",
     fileSize: "",
     consentChecked: false,
@@ -132,8 +133,9 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // Quy định định dạng và dung lượng tối đa (5MB)
-  const ALLOWED_TYPES = ["image/jpeg", "image/png"];
-  const ALLOWED_EXT_REGEX = /\.(jpe?g|png)$/i;
+  // DY03 - khớp validate backend: jpg, jpeg, png, webp, tối đa 5MB
+  const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+  const ALLOWED_EXT_REGEX = /\.(jpe?g|png|webp)$/i;
   const MAX_SIZE_BYTES = 5 * 1024 * 1024;
 
   // 3. DOM ELEMENTS
@@ -193,11 +195,11 @@ document.addEventListener("DOMContentLoaded", () => {
     clearError();
     if (!file) return;
 
-    // 1. Kiểm tra định dạng JPG / PNG (cả MIME type lẫn đuôi file)
+    // 1. Kiểm tra định dạng JPG / JPEG / PNG / WEBP (MIME type VÀ đuôi file)
     const isValidType =
-      ALLOWED_TYPES.includes(file.type) || ALLOWED_EXT_REGEX.test(file.name);
+      ALLOWED_TYPES.includes(file.type) && ALLOWED_EXT_REGEX.test(file.name);
     if (!isValidType) {
-      showError("Định dạng không hợp lệ. Chỉ chấp nhận ảnh JPG hoặc PNG.");
+      showError("Định dạng không hợp lệ. Chỉ chấp nhận ảnh JPG, JPEG, PNG hoặc WEBP.");
       fileInput.value = "";
       cameraInput.value = "";
       return;
@@ -217,6 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const reader = new FileReader();
     reader.onload = (e) => {
       state.imageDataUrl = e.target.result;
+      state.imageFile = file;            // gửi nguyên file gốc bằng FormData
       state.fileName = file.name;
       state.fileSize = formatBytes(file.size);
 
@@ -269,6 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function removePhoto() {
     state.imageDataUrl = null;
+    state.imageFile = null;
     state.fileName = "";
     state.fileSize = "";
     fileInput.value = "";
@@ -359,6 +363,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.drawImage(cameraVideo, 0, 0, w, h);
 
     state.imageDataUrl = cameraCanvas.toDataURL("image/jpeg", 0.9);
+    state.imageFile = null;              // ảnh camera: chuyển dataURL -> Blob khi gửi
     state.fileName = "anh-chup-camera.jpg";
     state.fileSize = "Ảnh từ camera";
 
@@ -461,49 +466,6 @@ document.addEventListener("DOMContentLoaded", () => {
       promptInput.focus();
     }));
 
-  // Đọc yêu cầu bằng từ khoá (mô phỏng): điều chỉnh điểm, ghi chú và gợi ý thêm kiểu tóc
-  const PROMPT_RULES = [
-    { re: /ngắn|gọn/, fit: ["layer-bob", "french-bob", "side-part", "two-block", "undercut", "textured-crop", "quiff", "buzz-cut"],
-      note: "Bạn muốn tóc ngắn, gọn gàng" },
-    { re: /dài|giữ độ dài|giữ tóc/, fit: ["soft-layer", "beach-waves", "curtain-bangs", "wavy-lob"],
-      note: "Bạn muốn giữ độ dài tóc" },
-    { re: /đi làm|công sở|lịch sự|văn phòng/, fit: ["side-part", "layer-bob", "soft-layer", "two-block"],
-      note: "Ưu tiên kiểu lịch sự cho môi trường công sở" },
-    { re: /dễ chăm|ít chăm|lười|nhanh|đơn giản/, fit: ["buzz-cut", "textured-crop", "soft-layer", "layer-bob"],
-      note: "Ưu tiên kiểu dễ chăm sóc, ít tốn thời gian tạo kiểu" },
-    { re: /cá tính|nổi bật|phá cách|ấn tượng/, fit: ["french-bob", "quiff", "undercut", "beach-waves"],
-      note: "Bạn thích phong cách cá tính, nổi bật" },
-    { re: /mặt tròn|má bầu/, fit: ["quiff", "side-part", "soft-layer", "curtain-bangs", "wavy-lob"],
-      note: "Mặt tròn: nên chọn kiểu tạo chiều cao ở đỉnh đầu hoặc tóc ôm hai bên má" },
-    { re: /mặt dài|trán cao/, fit: ["two-block", "textured-crop", "curtain-bangs", "french-bob"],
-      note: "Mặt dài / trán cao: kiểu có mái giúp cân đối gương mặt" },
-    { re: /mỏng|thưa|xẹp/, fit: ["layer-bob", "wavy-lob", "beach-waves", "textured-crop", "quiff"],
-      note: "Tóc mỏng: kiểu tỉa tầng hoặc tạo sóng giúp tóc trông dày hơn" },
-    { re: /dày|cứng|xù/, fit: ["soft-layer", "two-block", "undercut", "buzz-cut"],
-      note: "Tóc dày: kiểu tỉa mỏng hoặc cạo hai bên giúp tóc nhẹ đầu" }
-  ];
-
-  function analyzePrompt(text, style) {
-    const t = text.toLowerCase();
-    const matched = PROMPT_RULES.filter((rule) => rule.re.test(t));
-    const sameGender = HAIRSTYLES.filter((s) => s.gender === style.gender);
-    let bonus = 0;
-    const notes = matched.map((rule) => {
-      const ok = rule.fit.includes(style.id);
-      bonus += ok ? 3 : -4;
-      return `${rule.note} → ${style.name} ${ok ? "đáp ứng tốt yêu cầu này." : "chưa thật sự phù hợp yêu cầu này."}`;
-    });
-    // Kiểu tóc cùng nhóm khớp nhiều yêu cầu nhất (khác kiểu đang chọn)
-    const alternatives = sameGender
-      .filter((s) => s.id !== style.id)
-      .map((s) => ({ s, hits: matched.filter((rule) => rule.fit.includes(s.id)).length }))
-      .filter((x) => x.hits > 0)
-      .sort((a, b) => b.hits - a.hits)
-      .slice(0, 2)
-      .map((x) => x.s);
-    return { notes, bonus, alternatives, matched: matched.length };
-  }
-
   consentCheckbox.addEventListener("change", () => {
     state.consentChecked = consentCheckbox.checked;
     updateConsultButton();
@@ -512,6 +474,24 @@ document.addEventListener("DOMContentLoaded", () => {
   // Bật nút "Bắt đầu tư vấn với AI" khi đã có ảnh + đồng ý gửi ảnh (chọn kiểu tóc là tuỳ chọn)
   function updateConsultButton() {
     const canSubmit = Boolean(state.imageDataUrl) && state.consentChecked;
+    const isCustomer = Boolean(currentUser && currentUser.role === "customer");
+
+    if (!isConsulting) {
+      if (authChecked && !currentUser) {
+        btnStartConsult.disabled = true;
+        btnStartConsult.textContent = "Đăng nhập khách hàng để tư vấn AI";
+        uploadError.innerHTML = 'Vui lòng <a href="auth.html?redirect=tuvan.html" style="font-weight:600;text-decoration:underline;">đăng nhập tài khoản khách hàng</a> trước khi sử dụng tính năng tư vấn AI.';
+        uploadError.hidden = false;
+        return;
+      }
+      if (authChecked && !isCustomer) {
+        btnStartConsult.disabled = true;
+        btnStartConsult.textContent = "Chỉ dành cho tài khoản Khách hàng";
+        showError("Chỉ tài khoản khách hàng mới được phép sử dụng tính năng tư vấn AI.");
+        return;
+      }
+      btnStartConsult.textContent = "Bắt đầu tư vấn với AI";
+    }
 
     btnStartConsult.disabled = !canSubmit || isConsulting;
 
@@ -529,9 +509,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+
   // ========================================================================
-  // BƯỚC 4: GỬI ẢNH CHO AI (Back-end Laravel gọi OpenAI) → PHÂN TÍCH KIỂU TÓC CÁ NHÂN
-  // Không kết nối được Back-end thì dùng kết quả MÔ PHỎNG và ghi rõ cho người dùng.
+  // BƯỚC 4: GỬI ẢNH CHO AI THẬT (Laravel gọi OpenAI) - DY02, DY04, DY05
+  //  - Cùng origin với Laravel, xác thực bằng session cookie, CSRF do js/api.js tự gửi.
+  //  - Ảnh gửi bằng FormData, KHÔNG tự đặt Content-Type / boundary.
+  //  - KHÔNG còn kết quả mô phỏng: khi AI lỗi, hiển thị lý do + chế độ chọn dáng mặt thủ công (DY07).
   // ========================================================================
   const resultSection = document.getElementById("consult-result");
   const loadingBox = document.getElementById("consult-loading");
@@ -540,44 +523,23 @@ document.addEventListener("DOMContentLoaded", () => {
   const outputBox = document.getElementById("consult-output");
   const requirementsList = document.getElementById("consult-requirements");
 
-  const API_BASE = (document.querySelector('meta[name="salonbook-api"]')?.content || "").replace(/\/$/, "");
-  const API_TIMEOUT_MS = 150000; // tạo ảnh minh hoạ có thể mất 30–90 giây
+  const AI_ENDPOINT = "/api/consultation/ai";
+  const API_TIMEOUT_MS = 180000; // phân tích + ghép kiểu tóc lên mặt có thể mất 30–90 giây
   const LOADING_STEPS = [
     "Đang gửi ảnh chân dung tới AI…",
     "AI đang phân tích khuôn mặt và yêu cầu của bạn…",
-    "AI đang chọn kiểu tóc phù hợp / không phù hợp…",
-    "Đang tạo ảnh minh hoạ các kiểu tóc trên khuôn mặt bạn (30–60 giây)…"
+    "AI đang chọn 3–5 kiểu tóc phù hợp nhất…",
+    "Đang ghép kiểu tóc lên chính khuôn mặt bạn (có thể mất 30–60 giây)…"
   ];
   let isConsulting = false;
-
+  let serverConfig = null;   // GET /consultation: ai_available, image_generation, face_shapes...
+  let currentUser = null;
+  let authChecked = false;
   const styleById = (id) => HAIRSTYLES.find((s) => s.id === id) || null;
   const escapeHtml = (t) => String(t ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  // Mã băm ổn định: cùng ảnh luôn ra cùng kết quả mô phỏng
-  function hashText(text) {
-    let hash = 0;
-    for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
-    return hash;
-  }
-
-  // Salon có dịch vụ phù hợp, ưu tiên điểm đánh giá cao rồi giá thấp
-  function suggestSalons(serviceValue, limit = 3, gender = null) {
-    if (typeof products === "undefined" || !Array.isArray(products)) return [];
-    // Kiểu tóc nam không gợi ý salon chỉ phục vụ nữ và ngược lại
-    const excluded = gender === "nam" ? "nu" : gender === "nu" ? "nam" : null;
-    return products
-      .filter((salon) => salon.salonType !== excluded)
-      .map((salon) => {
-        const service = (salon.servicesList || []).find((sv) => sv.value === serviceValue);
-        return service ? { salon, service } : null;
-      })
-      .filter(Boolean)
-      .sort((a, b) => b.salon.rating - a.salon.rating || a.service.price - b.service.price)
-      .slice(0, limit);
-  }
-
-  const formatVND = (n) => n.toLocaleString("vi-VN") + " ₫";
+  const formatVND = (n) => Number(n || 0).toLocaleString("vi-VN") + " ₫";
+  const safeUrl = (u) => (/^(https?:\/\/|\/|images\/|product-detail\.html)/.test(String(u || "")) ? String(u) : "");
 
   function dataUrlToBlob(dataUrl) {
     const [head, body] = dataUrl.split(",");
@@ -588,114 +550,169 @@ document.addEventListener("DOMContentLoaded", () => {
     return new Blob([bytes], { type: mime });
   }
 
-  // Gọi API Back-end: POST /api/consultation/ai (multipart: image, prompt, gender, selected_style, consent)
+  async function loadServerConfig() {
+    if (!window.API) return null;
+    try {
+      serverConfig = await window.API.get("/consultation");
+    } catch (err) {
+      serverConfig = null;
+    }
+    const note = document.getElementById("ai-availability-note");
+    if (note) {
+      if (serverConfig && !serverConfig.ai_available) {
+        note.hidden = false;
+        note.textContent = "Máy chủ hiện chưa bật tư vấn AI. Bạn vẫn có thể chọn dáng mặt thủ công ở bên dưới để nhận gợi ý kiểu tóc và salon.";
+        openManualFallback(null, { scroll: false });
+      } else if (serverConfig && !serverConfig.image_generation) {
+        note.hidden = false;
+        note.textContent = "Lưu ý: máy chủ đang tắt tính năng ghép kiểu tóc lên ảnh, kết quả chỉ gồm phân tích bằng chữ và ảnh mẫu.";
+      } else {
+        note.hidden = true;
+      }
+    }
+    return serverConfig;
+  }
+async function loadCurrentUser() {
+    if (!window.API) return null;
+    try {
+      const res = await window.API.get("/auth/me");
+      const u = res && (res.user !== undefined ? res.user : (res.data !== undefined ? res.data : res));
+      currentUser = (u && u.id) ? u : null;
+    } catch (err) {
+      currentUser = null;
+    }
+    authChecked = true;
+    updateConsultButton();
+    return currentUser;
+  }
+  // POST /api/consultation/ai (multipart: image, prompt, gender, selected_style, consent)
   async function requestAiConsultation() {
-    if (!API_BASE) throw Object.assign(new Error("Chưa cấu hình địa chỉ Back-end"), { kind: "offline" });
+    if (!window.API) {
+      throw Object.assign(new Error("Không tải được thư viện kết nối máy chủ (js/api.js)."), { status: 0 });
+    }
     const form = new FormData();
-    const blob = dataUrlToBlob(state.imageDataUrl);
-    form.append("image", blob, blob.type === "image/png" ? "portrait.png" : "portrait.jpg");
+    if (state.imageFile) {
+      form.append("image", state.imageFile, state.imageFile.name);
+    } else {
+      const blob = dataUrlToBlob(state.imageDataUrl);
+      form.append("image", blob, blob.type === "image/png" ? "portrait.png" : "portrait.jpg");
+    }
     form.append("consent", "1");
     form.append("gender", state.selectedStyle ? state.selectedStyle.gender : state.gender);
     if (state.selectedStyle) form.append("selected_style", state.selectedStyle.id);
     if (state.prompt) form.append("prompt", state.prompt);
 
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), API_TIMEOUT_MS);
-    let res;
-    try {
-      res = await fetch(`${API_BASE}/api/consultation/ai`, {
-        method: "POST",
-        body: form,
-        headers: { Accept: "application/json" },
-        signal: ctrl.signal
-      });
-    } catch (err) {
-      throw Object.assign(new Error("Không kết nối được máy chủ AI"), { kind: "offline" });
-    } finally {
-      clearTimeout(timer);
-    }
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const kind = res.status === 422 ? "invalid" : res.status === 429 ? "limit" : res.status === 503 ? "offline" : "server";
-      throw Object.assign(new Error(data.message || `Lỗi máy chủ (${res.status})`), { kind });
-    }
-    return { source: "ai", analysis: data.analysis, illustrations: data.illustrations || {} };
+    // API.upload: Accept JSON + X-XSRF-TOKEN, credentials same-origin, tự lấy lại CSRF khi gặp 419
+    return window.API.upload(AI_ENDPOINT, form, { timeout: API_TIMEOUT_MS });
   }
 
-  // Kết quả MÔ PHỎNG khi chưa kết nối AI: xếp 6 kiểu cùng nhóm theo yêu cầu khách + mã băm ảnh
-  function simulateConsultation() {
-    const gender = state.selectedStyle ? state.selectedStyle.gender : state.gender;
-    const seed = hashText(`${state.fileName}|${state.fileSize}|${state.imageDataUrl.length}`);
-    const shapes = [
-      ["oval", "Trái xoan (Oval)"], ["round", "Mặt tròn"], ["square", "Mặt vuông"], ["heart", "Trái tim"], ["long", "Mặt dài"]
-    ];
-    const [, shapeLabel] = shapes[seed % shapes.length];
-    const ranked = HAIRSTYLES.filter((s) => s.gender === gender)
-      .map((s) => {
-        const info = state.prompt ? analyzePrompt(state.prompt, s) : { bonus: 0 };
-        return { s, score: 62 + (hashText(s.id + seed) % 30) + info.bonus * 2 };
-      })
-      .sort((a, b) => b.score - a.score);
-    const toItem = ({ s, score }, reason) => ({
-      style_id: s.id, name: s.name, short_desc: s.description.split(",")[0].toLowerCase(),
-      reason, score: Math.max(30, Math.min(97, score))
-    });
-    const analysis = {
-      face_detected: true,
-      face_shape_label: `${shapeLabel} (mô phỏng)`,
-      features: ["Kết quả mô phỏng — chưa phân tích ảnh thật", "Kết nối Back-end AI để nhận phân tích chi tiết khuôn mặt"],
-      overall_tips: ["Ưu tiên kiểu tóc cân đối với gò má và trán", "Trao đổi thêm với stylist tại salon trước khi cắt"],
-      best: ranked.slice(0, 2).map((x) => toItem(x, x.s.tips[0])),
-      good: ranked.slice(2, 4).map((x) => toItem(x, x.s.tips[0])),
-      unsuitable: ranked.slice(4, 6).map((x) => toItem(x, "Ít phù hợp hơn so với các kiểu còn lại (mô phỏng).")),
-      selected_style_review: state.selectedStyle ? {
-        style_id: state.selectedStyle.id,
-        verdict: ranked.findIndex((x) => x.s.id === state.selectedStyle.id) < 2 ? "phu_hop" : "can_nhac",
-        comment: state.selectedStyle.description
-      } : null,
-      prompt_notes: state.prompt && state.selectedStyle ? analyzePrompt(state.prompt, state.selectedStyle).notes : [],
-      care_tips: []
-    };
-    return { source: "simulated", analysis, illustrations: {} };
+  /** Thông báo thân thiện theo mã HTTP / mã lỗi backend (DY02, DY07) */
+  function describeError(err) {
+    const code = err && err.data && err.data.code;
+    const status = err ? err.status : 0;
+    const server = err && err.message;
+    if (status === 422 && err.errors && Object.keys(err.errors).length) {
+      return { message: Object.values(err.errors)[0][0], fallback: false };
+    }
+    switch (status) {
+      case 0: return { message: "Không kết nối được máy chủ. Hãy kiểm tra mạng hoặc chắc chắn Laravel đang chạy.", fallback: true };
+      case 408: return { message: "AI xử lý quá lâu nên yêu cầu đã dừng. Bạn có thể thử lại hoặc chọn dáng mặt thủ công.", fallback: true };
+      case 401: return { message: "Bạn cần đăng nhập để tiếp tục.", fallback: false };
+      case 403: return { message: server || "Bạn không có quyền hoặc tài khoản đang bị khóa.", fallback: false };
+      case 404: return { message: "Không tìm thấy chức năng tư vấn trên máy chủ.", fallback: true };
+      case 419: return { message: "Phiên làm việc đã hết hạn. Vui lòng tải lại trang rồi thử lại.", fallback: false };
+      case 422: return { message: server || "Ảnh chưa hợp lệ.", fallback: code === "no_face" || code === "ai_bad_image" };
+      case 429: return { message: server || "Bạn đã vượt quá giới hạn lượt tư vấn. Vui lòng đợi một lát.", fallback: true };
+      default:
+        return {
+          message: (code && server) ? server : "Hệ thống tư vấn AI đang gặp sự cố. Vui lòng thử lại sau hoặc chọn dáng mặt thủ công.",
+          fallback: true
+        };
+    }
   }
 
-  // Một tầng kiểu tóc: có ảnh AI thì hiện dải 4 ảnh + chú thích, không thì hiện thẻ ảnh mẫu SalonBook
-  function renderTier(el, items, stripUrl, tierClass) {
+  // ---------- Hiển thị kết quả AI ----------
+  function salonListHTML(salons, styleName) {
+    if (!salons || !salons.length) {
+      return '<p class="style-salons-empty">Chưa có salon phù hợp trong hệ thống.</p>';
+    }
+    return `<ul class="style-salons" aria-label="Salon làm kiểu ${escapeHtml(styleName)}">${salons.map((s) => `
+      <li>
+        <a href="${escapeHtml(safeUrl(s.booking_url) || `product-detail.html?id=${Number(s.id)}`)}">
+          <strong>${escapeHtml(s.name)}</strong>
+          <span>${escapeHtml(s.district || "")}${s.rating != null ? ` · ★ ${escapeHtml(s.rating)}` : ""}${s.service ? ` · ${escapeHtml(s.service.name)} ${formatVND(s.service.price)}` : ""}</span>
+        </a>
+      </li>`).join("")}</ul>`;
+  }
+
+  // Tầng PHÙ HỢP NHẤT: 3–5 thẻ, mỗi thẻ có lý do + salon thật để đặt lịch
+  function renderBestTier(el, items) {
+    if (!items || !items.length) {
+      el.innerHTML = '<p class="tier-empty">AI chưa đưa ra kiểu phù hợp.</p>';
+      return;
+    }
+    el.innerHTML = `<div class="tier-cards tier-cards-best">${items.map((it) => {
+      const style = styleById(it.style_id);
+      const media = style
+        ? `<img src="${escapeHtml(style.image)}" alt="Ảnh mẫu kiểu ${escapeHtml(it.name)}" loading="lazy">`
+        : `<span class="tier-placeholder" aria-hidden="true">${escapeHtml(String(it.name).charAt(0))}</span>`;
+      return `
+        <article class="tier-card is-best">
+          <div class="tier-media">${media}${it.score != null ? `<span class="tier-score">${Number(it.score)}%</span>` : ""}</div>
+          <div class="tier-caption">
+            <strong>${escapeHtml(it.name)}</strong>
+            ${it.short_desc ? `<span>(${escapeHtml(it.short_desc)})</span>` : ""}
+            <em>${escapeHtml(it.reason)}</em>
+            ${salonListHTML(it.salons, it.name)}
+          </div>
+        </article>`;
+    }).join("")}</div>`;
+  }
+
+  // Tầng tham khảo (khá phù hợp / không phù hợp): thẻ gọn
+  function renderTier(el, items, tierClass) {
     items = (items || []).slice(0, 4);
     if (!items.length) {
       el.innerHTML = '<p class="tier-empty">Không có kiểu nào trong nhóm này.</p>';
       return;
     }
-    const captions = items.map((it) => `
-      <figcaption class="tier-caption">
-        <strong>${escapeHtml(it.name)}</strong>
-        <span>(${escapeHtml(it.short_desc)})</span>
-        <em>${escapeHtml(it.reason)}</em>
-      </figcaption>`).join("");
-
-    if (stripUrl) {
-      el.innerHTML = `
-        <figure class="tier-strip" style="--cols:${items.length}">
-          <img src="${stripUrl}" alt="Ảnh minh hoạ AI: ${escapeHtml(items.map((i) => i.name).join(", "))}">
-          <div class="tier-captions">${captions}</div>
-        </figure>`;
-      return;
-    }
     el.innerHTML = `<div class="tier-cards">${items.map((it) => {
       const style = styleById(it.style_id);
       const media = style
-        ? `<img src="${style.image}" alt="" loading="lazy">`
-        : `<span class="tier-placeholder" aria-hidden="true">${escapeHtml(it.name.charAt(0))}</span>`;
+        ? `<img src="${escapeHtml(style.image)}" alt="" loading="lazy">`
+        : `<span class="tier-placeholder" aria-hidden="true">${escapeHtml(String(it.name).charAt(0))}</span>`;
       return `
         <figure class="tier-card ${tierClass}">
-          <div class="tier-media">${media}${it.score != null ? `<span class="tier-score">${it.score}%</span>` : ""}</div>
+          <div class="tier-media">${media}${it.score != null ? `<span class="tier-score">${Number(it.score)}%</span>` : ""}</div>
           <figcaption class="tier-caption">
             <strong>${escapeHtml(it.name)}</strong>
-            <span>(${escapeHtml(it.short_desc)})</span>
+            ${it.short_desc ? `<span>(${escapeHtml(it.short_desc)})</span>` : ""}
             <em>${escapeHtml(it.reason)}</em>
           </figcaption>
         </figure>`;
     }).join("")}</div>`;
+  }
+
+  // Ảnh ghép kiểu tóc lên khuôn mặt thật (DY05)
+  function renderTryOn(illustration) {
+    const box = document.getElementById("result-tryon");
+    if (!box) return;
+    const info = illustration || {};
+    if (info.status === "ok" && info.url) {
+      const styles = info.styles || [];
+      box.hidden = false;
+      box.innerHTML = `
+        <h3 class="tier-head"><span aria-hidden="true">🪞</span> ẢNH THỬ KIỂU TÓC TRÊN KHUÔN MẶT BẠN</h3>
+        <figure class="tier-strip" style="--cols:${Math.max(1, styles.length)}">
+          <img src="${escapeHtml(safeUrl(info.url))}" alt="Ảnh AI ghép các kiểu: ${escapeHtml(styles.join(", "))}">
+          <div class="tier-captions">${styles.map((n, i) => `<figcaption class="tier-caption"><strong>${i + 1}. ${escapeHtml(n)}</strong></figcaption>`).join("")}</div>
+        </figure>
+        <p class="tryon-disclaimer">Ảnh do AI tạo để tham khảo; kết quả thực tế phụ thuộc chất tóc và tay nghề stylist.</p>`;
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = `<p class="tryon-unavailable" role="note">${escapeHtml(info.message
+      || "Không có ảnh thử kiểu tóc cho lượt này. Các thẻ bên dưới dùng ảnh mẫu của SalonBook.")}</p>`;
   }
 
   function fillList(id, lines) {
@@ -709,25 +726,33 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function renderResult(result) {
-    const a = result.analysis;
-    const isAi = result.source === "ai";
-    document.getElementById("result-source-badge").textContent = isAi ? "KẾT QUẢ TỪ AI" : "KẾT QUẢ MÔ PHỎNG";
-    document.getElementById("result-source-badge").classList.toggle("is-ai", isAi);
-    document.getElementById("result-source-note").innerHTML = isAi
-      ? "Phân tích do <strong>AI</strong> tạo ra từ ảnh của bạn, mang tính tham khảo. Ảnh minh hoạ là ảnh AI tạo, kết quả cắt thực tế phụ thuộc chất tóc và tay nghề stylist."
-      : `Chưa kết nối được máy chủ AI${result.reason ? ` (${escapeHtml(result.reason)})` : ""}, đây là <strong>kết quả mô phỏng</strong> cho bản demo. Ảnh của bạn chưa được gửi đi.`;
+    const a = result.analysis || {};
+    document.getElementById("result-source-badge").textContent = "KẾT QUẢ TỪ AI";
+    document.getElementById("result-source-badge").classList.add("is-ai");
+    document.getElementById("result-source-note").innerHTML =
+      "Phân tích do <strong>AI</strong> tạo ra từ ảnh của bạn, mang tính tham khảo. Ảnh của bạn được lưu riêng tư, chỉ bạn xem lại được trong lịch sử tư vấn.";
+
+    // Thời gian xử lý thực tế đo ở backend (F03)
+    const timing = document.getElementById("result-timing");
+    if (timing) {
+      const t = result.timings || {};
+      timing.hidden = !result.processing_time_ms;
+      timing.textContent = result.processing_time_ms
+        ? `Thời gian xử lý trên máy chủ: ${(result.processing_time_ms / 1000).toFixed(1)} giây`
+          + (t.analysis_ms ? ` (phân tích ${(t.analysis_ms / 1000).toFixed(1)}s` + (t.image_ms ? `, ghép ảnh ${(t.image_ms / 1000).toFixed(1)}s)` : ")") : "")
+        : "";
+    }
 
     document.getElementById("result-user-photo").src = state.imageDataUrl;
     document.getElementById("result-face-shape").textContent = a.face_shape_label || "—";
     fillList("result-features", a.features);
     fillList("result-overall", a.overall_tips);
 
-    const ill = result.illustrations || {};
-    renderTier(document.getElementById("tier-best"), a.best, ill.best, "is-best");
-    renderTier(document.getElementById("tier-good"), a.good, ill.good, "is-good");
-    renderTier(document.getElementById("tier-unsuitable"), a.unsuitable, ill.unsuitable, "is-bad");
+    renderTryOn(result.illustration);
+    renderBestTier(document.getElementById("tier-best"), a.best);
+    renderTier(document.getElementById("tier-good"), a.good, "is-good");
+    renderTier(document.getElementById("tier-unsuitable"), a.unsuitable, "is-bad");
 
-    // Nhận xét kiểu khách đang quan tâm
     const sel = a.selected_style_review;
     document.getElementById("result-selected").hidden = !sel;
     if (sel) {
@@ -736,7 +761,6 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("result-selected-text").textContent = `${name} — ${verdict}. ${sel.comment}`;
     }
 
-    // Theo yêu cầu của bạn
     const promptBox = document.getElementById("result-prompt");
     promptBox.hidden = !state.prompt;
     if (state.prompt) {
@@ -746,31 +770,42 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     document.getElementById("result-care").hidden = !fillList("result-care-tips", a.care_tips);
 
-    // BƯỚC 5: salon gợi ý cho kiểu phù hợp nhất → chuyển sang Booking
+    // BƯỚC 5: salon thật cho kiểu phù hợp nhất (DY06)
     const top = (a.best || [])[0];
-    const topStyle = top ? styleById(top.style_id) : null;
     document.getElementById("result-top-style").textContent = top ? top.name : "phù hợp nhất";
-    const gender = topStyle ? topStyle.gender : state.selectedStyle ? state.selectedStyle.gender : state.gender;
-    const salons = suggestSalons(topStyle ? topStyle.serviceValue : "cat-tao-kieu", 3, gender);
-    const suggestEl = document.getElementById("salon-suggest");
-    suggestEl.innerHTML = salons.length
-      ? salons.map(({ salon, service }) => `
+    renderSalonCards(document.getElementById("salon-suggest"), top ? top.salons : [], top ? top.style_id : null);
+  }
+
+  function renderSalonCards(el, salons, styleId) {
+    el.innerHTML = salons && salons.length
+      ? salons.map((salon) => `
           <article class="salon-suggest-card">
-            <img src="${salon.image}" alt="" loading="lazy">
+            ${salon.image ? `<img src="${escapeHtml(safeUrl(salon.image))}" alt="" loading="lazy">` : ""}
             <div class="salon-suggest-body">
               <h4>${escapeHtml(salon.name)}</h4>
-              <p>${escapeHtml(salon.districtName)} · ★ ${salon.rating}</p>
-              <p class="salon-suggest-price">${escapeHtml(service.name)}: ${formatVND(service.price)}</p>
-              <a class="btn btn-yellow" href="product-detail.html?id=${salon.id}&from=tuvan${topStyle ? `&style=${encodeURIComponent(topStyle.id)}` : ""}">Đặt lịch tại đây</a>
+              <p>${escapeHtml(salon.district || salon.address || "")}${salon.rating != null ? ` · ★ ${escapeHtml(salon.rating)} (${Number(salon.reviews_count || 0)} đánh giá)` : ""}</p>
+              ${salon.service ? `<p class="salon-suggest-price">${escapeHtml(salon.service.name)}: ${formatVND(salon.service.price)}</p>` : ""}
+              <a class="btn btn-yellow" href="${escapeHtml(safeUrl(salon.booking_url) || `product-detail.html?id=${Number(salon.id)}&from=tuvan${styleId ? `&style=${encodeURIComponent(styleId)}` : ""}`)}">Xem salon & đặt lịch</a>
             </div>
           </article>`).join("")
-      : '<p class="suggest-empty">Chưa tải được danh sách salon. Bạn có thể vào trang Đặt lịch để chọn salon.</p>';
+      : '<p class="suggest-empty">Chưa có salon đang hoạt động phù hợp kiểu này. Bạn có thể vào trang Đặt lịch để chọn salon khác.</p>';
   }
 
   async function runConsultation() {
     if (isConsulting || btnStartConsult.disabled) return;
+    if (!authChecked) await loadCurrentUser();
+    if (!currentUser) {
+      window.alert("Vui lòng đăng nhập tài khoản khách hàng trước khi sử dụng tư vấn AI.");
+      window.API?.redirectToLogin();
+      return;
+    }
+    if (currentUser.role !== "customer") {
+      showError("Chỉ tài khoản khách hàng mới được phép sử dụng tính năng tư vấn AI.");
+      return;
+    }
     isConsulting = true;
     clearError();
+    closeManualFallback();
     btnStartConsult.disabled = true;
     btnStartConsult.textContent = "AI đang tư vấn…";
     resultSection.setAttribute("aria-busy", "true");
@@ -780,7 +815,6 @@ document.addEventListener("DOMContentLoaded", () => {
     loadingBox.hidden = false;
     resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
 
-    // Thanh tiến trình chạy dần trong lúc chờ AI
     let step = 0;
     const showStep = () => {
       loadingText.textContent = LOADING_STEPS[Math.min(step, LOADING_STEPS.length - 1)];
@@ -791,32 +825,23 @@ document.addEventListener("DOMContentLoaded", () => {
     const ticker = setInterval(showStep, 4000);
 
     try {
-      let result;
-      try {
-        result = await requestAiConsultation();
-      } catch (err) {
-        if (err.kind === "invalid" || err.kind === "limit") throw err;   // lỗi ảnh / quá lượt: báo cho khách
-        console.warn("[SalonBook] Dùng kết quả mô phỏng:", err.message);
-        await new Promise((r) => setTimeout(r, 1200));
-        // Chỉ ghi lý do khi máy chủ có trả lỗi; mất kết nối thì câu thông báo mặc định đã đủ
-        result = { ...simulateConsultation(), reason: err.kind === "server" ? err.message : "" };
-      }
-
+      const result = await requestAiConsultation();
       loadingFill.style.width = "100%";
       renderResult(result);
       loadingBox.hidden = true;
       outputBox.hidden = false;
       resultSection.focus({ preventScroll: true });
-
-      saveHistory(result);
       renderHistory();
     } catch (err) {
-      console.error("Lỗi khi tư vấn:", err);
+      const info = describeError(err);
+      console.warn("[SalonBook] Tư vấn AI lỗi:", err && err.status, err && err.data && err.data.code);
       loadingBox.hidden = true;
       outputBox.hidden = true;
       resultSection.hidden = true;
-      showError(err.message || "Không tạo được kết quả tư vấn. Vui lòng thử lại.");
-      document.getElementById("upload-error").scrollIntoView({ behavior: "smooth", block: "center" });
+      showError(info.message);
+      if (err && err.status === 401) { window.API?.redirectToLogin(); return; }
+      if (info.fallback) openManualFallback(info.message);
+      else document.getElementById("upload-error").scrollIntoView({ behavior: "smooth", block: "center" });
     } finally {
       clearInterval(ticker);
       isConsulting = false;
@@ -836,88 +861,140 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ========================================================================
-  // BƯỚC 5: LƯU LỊCH SỬ TƯ VẤN MÔ PHỎNG (localStorage, KHÔNG lưu ảnh)
+  // DY07: CHẾ ĐỘ CHỌN DÁNG MẶT THỦ CÔNG (khi AI quá tải / timeout / không nhận diện được mặt)
+  // Gợi ý theo bảng quy tắc ở backend + salon thật từ MySQL; ghi rõ KHÔNG phải kết quả AI.
   // ========================================================================
-  const HISTORY_KEY = "salonbook_consult_history";
-  const HISTORY_LIMIT = 5;
+  const manualSection = document.getElementById("manual-fallback");
+  const manualReason = document.getElementById("manual-reason");
+  const manualShapes = document.getElementById("manual-face-shapes");
+  const manualGender = document.querySelectorAll("#manual-gender [data-gender]");
+  const manualResult = document.getElementById("manual-result");
+  const manualState = { faceShape: null, gender: null };
+
+  function openManualFallback(reason, opts = {}) {
+    if (!manualSection) return;
+    manualSection.hidden = false;
+    manualReason.textContent = reason
+      ? `${reason} Bạn vẫn có thể tự chọn dáng mặt để nhận gợi ý kiểu tóc và salon phù hợp.`
+      : "Tự chọn dáng mặt để nhận gợi ý kiểu tóc và salon phù hợp.";
+    manualState.gender = manualState.gender || (state.selectedStyle ? state.selectedStyle.gender : state.gender);
+    syncManualGender();
+    if (opts.scroll !== false) manualSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function closeManualFallback() {
+    if (manualSection && !(serverConfig && !serverConfig.ai_available)) manualSection.hidden = true;
+  }
+
+  function syncManualGender() {
+    manualGender.forEach((b) => {
+      const on = b.dataset.gender === manualState.gender;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  async function loadManualSuggestions() {
+    if (!manualState.faceShape || !manualState.gender) return;
+    manualResult.innerHTML = '<p class="manual-loading" role="status">Đang tải gợi ý…</p>';
+    try {
+      const data = await window.API.get("/consultation/suggestions", {
+        face_shape: manualState.faceShape,
+        gender: manualState.gender
+      });
+      const items = data.suggestions || [];
+      manualResult.innerHTML = `
+        <p class="manual-note" role="note"><strong>Gợi ý thủ công</strong> cho ${escapeHtml(data.face_shape_label)} — ${escapeHtml(data.note || "không phải kết quả AI.")}</p>
+        <div class="tier-cards tier-cards-best">${items.map((it) => {
+          const style = styleById(it.style_id);
+          return `<article class="tier-card is-best">
+            <div class="tier-media">${style ? `<img src="${escapeHtml(style.image)}" alt="Ảnh mẫu kiểu ${escapeHtml(it.name)}" loading="lazy">` : ""}</div>
+            <div class="tier-caption"><strong>${escapeHtml(it.name)}</strong><em>${escapeHtml(it.reason)}</em>${salonListHTML(it.salons, it.name)}</div>
+          </article>`;
+        }).join("")}</div>`;
+    } catch (err) {
+      manualResult.innerHTML = `<p class="upload-error" role="alert">${escapeHtml(describeError(err).message)}</p>`;
+    }
+  }
+
+  if (manualSection) {
+    const shapes = (serverConfig && serverConfig.face_shapes) || {
+      oval: "Mặt trái xoan", round: "Mặt tròn", square: "Mặt vuông", long: "Mặt dài", heart: "Mặt trái tim", diamond: "Mặt kim cương"
+    };
+    manualShapes.innerHTML = Object.entries(shapes).map(([id, label]) =>
+      `<button type="button" class="manual-shape" data-shape="${escapeHtml(id)}" aria-pressed="false">${escapeHtml(label)}</button>`).join("");
+    manualShapes.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-shape]");
+      if (!btn) return;
+      manualState.faceShape = btn.dataset.shape;
+      manualShapes.querySelectorAll("[data-shape]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      loadManualSuggestions();
+    });
+    manualGender.forEach((b) => b.addEventListener("click", () => {
+      manualState.gender = b.dataset.gender;
+      syncManualGender();
+      loadManualSuggestions();
+    }));
+    document.getElementById("btn-open-manual")?.addEventListener("click", () => openManualFallback(null));
+  }
+
+  // ========================================================================
+  // DY08: LỊCH SỬ TƯ VẤN LƯU Ở MYSQL (bảng ai_consultations) - đọc qua API, ảnh xem qua route có kiểm tra quyền
+  // ========================================================================
   const historySection = document.getElementById("consult-history");
   const historyList = document.getElementById("history-list");
 
-  // Lịch sử gắn theo tài khoản đang đăng nhập; chưa đăng nhập thì là "guest"
-  function ownerId() {
-    const user = window.SalonBookAuth && window.SalonBookAuth.currentUser
-      ? window.SalonBookAuth.currentUser()
-      : null;
-    return user ? user.userId : "guest";
-  }
-
-  function readHistory() {
+  async function renderHistory() {
+    if (!window.API) return;
+    let items = [];
     try {
-      const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-      return Array.isArray(list) ? list.filter((h) => h && h.styleId && h.createdAt) : [];
-    } catch {
-      return []; // dữ liệu hỏng -> coi như chưa có lịch sử
+      const res = await window.API.get("/consultation/history");
+      items = (res && res.data) || [];
+    } catch (err) {
+      items = [];
     }
+    historySection.hidden = items.length === 0;
+    historyList.replaceChildren(...items.map((h) => {
+      const top = (h.best && h.best[0]) || {};
+      const style = styleById(top.style_id);
+      const li = document.createElement("li");
+      const time = h.created_at ? new Date(h.created_at).toLocaleString("vi-VN", {
+        hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric"
+      }) : "";
+      li.className = "history-item";
+      li.innerHTML = `
+        ${(h.result_image_url || h.uploaded_image_url)
+          ? `<img src="${escapeHtml(h.result_image_url || h.uploaded_image_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
+          : (style ? `<img src="${escapeHtml(style.image)}" alt="">` : "<span></span>")}
+        <div>
+          <strong>${escapeHtml(top.name || h.recommended_style || "Kiểu tóc gợi ý")}</strong>
+          <span>${top.score != null ? `Phù hợp ${Number(top.score)}% · ` : ""}${h.face_shape_label ? `${escapeHtml(h.face_shape_label)} · ` : ""}${time}${h.processing_time_ms ? ` · ${(h.processing_time_ms / 1000).toFixed(1)}s` : ""}${h.source === "seed" ? " · dữ liệu mẫu" : ""}</span>
+        </div>
+        <div class="history-actions">
+          ${style ? `<button type="button" class="btn btn-outline-forest history-reselect" data-style="${escapeHtml(style.id)}">Chọn lại</button>` : ""}
+          <button type="button" class="btn-link-danger" data-delete="${Number(h.id)}">Xóa</button>
+        </div>`;
+      return li;
+    }));
   }
 
-  function writeHistory(list) {
-    try {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
-    } catch {
-      /* localStorage bị chặn: bỏ qua, không ảnh hưởng kết quả đang hiển thị */
+  historyList.addEventListener("click", async (e) => {
+    const del = e.target.closest("button[data-delete]");
+    if (del) {
+      if (!window.confirm("Xóa lượt tư vấn này cùng ảnh đã lưu?")) return;
+      try {
+        await window.API.delete(`/consultation/${del.dataset.delete}`);
+        renderHistory();
+      } catch (err) {
+        window.alert(describeError(err).message);
+      }
+      return;
     }
-  }
-
-  function saveHistory(result) {
-    const owner = ownerId();
-    const all = readHistory();
-    const mine = all.filter((h) => h.owner === owner);
-    const others = all.filter((h) => h.owner !== owner);
-    const top = (result.analysis.best || [])[0];
-    if (!top) return;
-    mine.unshift({
-      owner,
-      styleId: styleById(top.style_id) ? top.style_id : null,
-      styleName: top.name,
-      score: top.score,
-      faceShape: result.analysis.face_shape_label || "",
-      source: result.source,
-      prompt: (state.prompt || "").slice(0, 120),
-      createdAt: new Date().toISOString()
-    });
-    writeHistory([...mine.slice(0, HISTORY_LIMIT), ...others]);
-  }
-
-  function renderHistory() {
-    const mine = readHistory().filter((h) => h.owner === ownerId());
-    historySection.hidden = mine.length === 0;
-    historyList.replaceChildren(
-      ...mine.map((h) => {
-        const style = HAIRSTYLES.find((s) => s.id === h.styleId);
-        const li = document.createElement("li");
-        const time = new Date(h.createdAt).toLocaleString("vi-VN", {
-          hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric"
-        });
-        li.className = "history-item";
-        li.innerHTML = `
-          ${style ? `<img src="${style.image}" alt="">` : ""}
-          <div>
-            <strong>${escapeHtml(style ? style.name : h.styleName)}</strong>
-            <span>Phù hợp ${h.score ?? "—"}%${h.source === "ai" ? "" : " (mô phỏng)"}${h.faceShape ? ` · ${escapeHtml(h.faceShape)}` : ""} · ${time}</span>
-          </div>
-          ${style ? `<button type="button" class="btn btn-outline-forest history-reselect" data-style="${h.styleId}">Chọn lại</button>` : ""}`;
-        return li;
-      })
-    );
-  }
-
-  historyList.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-style]");
     if (!btn) return;
     const style = HAIRSTYLES.find((s) => s.id === btn.dataset.style);
     if (!style) return;
     state.selectedStyle = style;
-    // Nếu kiểu nằm ngoài 3 kiểu đầu thì mở rộng danh sách để thấy được highlight
     revealStyle(style);
     selectedStyleLabel.textContent = style.name;
     selectedStyleLabel.classList.add("is-active");
@@ -926,14 +1003,16 @@ document.addEventListener("DOMContentLoaded", () => {
     hairstyleGrid.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
-  document.getElementById("btn-clear-history").addEventListener("click", () => {
-    if (!window.confirm("Xóa toàn bộ lịch sử tư vấn trên trình duyệt này?")) return;
-    const owner = ownerId();
-    writeHistory(readHistory().filter((h) => h.owner !== owner));
+  document.getElementById("btn-clear-history")?.addEventListener("click", async () => {
+    const ids = [...historyList.querySelectorAll("button[data-delete]")].map((b) => b.dataset.delete);
+    if (!ids.length || !window.confirm("Xóa toàn bộ lịch sử tư vấn đang hiển thị cùng ảnh đã lưu?")) return;
+    for (const id of ids) {
+      try { await window.API.delete(`/consultation/${id}`); } catch (err) { /* bỏ qua lượt lỗi */ }
+    }
     renderHistory();
   });
 
-  document.addEventListener("salonbook:auth-changed", renderHistory);
+  window.addEventListener("salonbook:auth-changed", () => { loadCurrentUser(); renderHistory(); });
 
   // (Sự kiện cũ từ gương AR, giữ để tương thích; gương màu nhuộm không còn phát)
   document.addEventListener("salonbook:tryon-gender", (e) => setGender(e.detail?.gender, false));
@@ -953,5 +1032,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Khởi tạo giao diện ban đầu
   renderHairstyles();
   updateConsultButton();
+  loadServerConfig();
+  loadCurrentUser();
   renderHistory();
 });

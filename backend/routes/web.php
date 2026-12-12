@@ -9,7 +9,8 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\SalonOwnerController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\FrontendController;
-use App\Http\Controllers\BookingSupportController;
+use App\Http\Controllers\AiConsultationController;
+use App\Http\Controllers\HairModelApplicationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -17,15 +18,22 @@ use App\Http\Controllers\BookingSupportController;
 |--------------------------------------------------------------------------
 */
 
-Route::post(
-    '/consultation/ai',
-    [
-        \App\Http\Controllers\AiConsultationController::class,
-        'store'
-    ]
-)
-    ->middleware('throttle:5,1')
+// F03 - Tư vấn kiểu tóc AI (Duyên - DY01..DY08). Bản chính thức: POST /api/consultation/ai (routes/api.php);
+// route web này giữ để tương thích. Cả hai đều chạy session + CSRF và giới hạn lượt gọi "ai-consultation".
+Route::post('/consultation/ai', [AiConsultationController::class, 'store'])
+    ->middleware(['auth', 'role:customer', 'throttle:ai-consultation'])
     ->name('consultation.ai');
+
+Route::controller(AiConsultationController::class)->group(function () {
+    // DY07 - chế độ chọn dáng mặt thủ công khi AI lỗi
+    Route::get('/consultation/suggestions', 'suggestions')->name('consultation.suggestions');
+    // DY08 - lịch sử tư vấn của chính mình (user đăng nhập hoặc session guest)
+    Route::get('/consultation/history', 'history')->name('consultation.history');
+    Route::get('/consultation/{id}/image/{kind}', 'image')
+        ->whereNumber('id')->whereIn('kind', ['uploaded', 'result'])
+        ->name('consultation.image');
+    Route::delete('/consultation/{id}', 'destroy')->whereNumber('id')->name('consultation.destroy');
+});
 
 // TH03 - CSRF Token cho Frontend API Client
 Route::get('/csrf-token', function () {
@@ -118,25 +126,8 @@ Route::post(
 | TH05, TH13 - Chỉ Customer được truy cập
 */
 
-// Khách vãng lai được xem giờ còn trống; API không tiết lộ thông tin người đã đặt.
-Route::get(
-    '/booking/available-slots',
-    [BookingSupportController::class, 'availableSlots']
-)->name('booking.available-slots');
-
 Route::middleware(['auth', 'role:customer'])
     ->group(function () {
-        // Danh sách voucher còn hiệu lực theo salon và voucher toàn hệ thống.
-        Route::get(
-            '/booking/available-vouchers',
-            [BookingSupportController::class, 'availableVouchers']
-        )->name('booking.available-vouchers');
-
-        // HV - Xem trước giá trị voucher
-        Route::post(
-            '/booking/voucher-preview',
-            [BookingSupportController::class, 'previewVoucher']
-        )->name('booking.voucher-preview');
 
         // Đặt lịch - Hân Văn
         Route::get(
@@ -196,15 +187,27 @@ Route::middleware(['auth', 'role:customer'])
                     'storeReview'
                 )->name('reviews.store');
 
+                // DY13, DY14 - Ứng tuyển mẫu tóc (FormData có ảnh tóc)
                 Route::post(
                     '/hair-models/{id}/apply',
                     'applyHairModel'
-                )->name('hair-models.apply');
+                )->whereNumber('id')->name('hair-models.apply');
 
+                Route::get(
+                    '/my-hair-model-applications',
+                    'myHairModelApplications'
+                )->name('hair-models.my-applications');
+
+                // DY11 - Gửi / xóa bài viết của chính mình
                 Route::post(
                     '/blogs/submit',
                     'submitBlog'
                 )->name('blogs.submit');
+
+                Route::delete(
+                    '/blogs/{id}',
+                    'destroyBlog'
+                )->whereNumber('id')->name('blogs.destroy');
 
                 // TH08 - Xem thông tin cá nhân
                 Route::get(
@@ -260,19 +263,12 @@ Route::prefix('owner')
     ->controller(SalonOwnerController::class)
     ->group(function () {
 
-        // MY01 - MY02: Dashboard
         Route::get('/dashboard', 'dashboard')
             ->name('dashboard');
 
-        // MY10: Danh sách lịch hẹn
-        Route::get('/bookings', 'bookings')
-            ->name('bookings.index');
-
-        // MY03: Salon
         Route::put('/salon', 'updateSalon')
             ->name('salon.update');
 
-        // MY04 - MY06: Dịch vụ
         Route::post('/services', 'storeService')
             ->name('services.store');
 
@@ -282,46 +278,39 @@ Route::prefix('owner')
         Route::delete('/services/{id}', 'destroyService')
             ->name('services.destroy');
 
-        Route::patch('/services/{id}/availability', 'setServiceAvailability')
-            ->name('services.availability');
-
-        // MY07 - MY09: Stylist
         Route::post('/stylists', 'storeStylist')
             ->name('stylists.store');
 
-        Route::put('/stylists/{id}', 'updateStylist')
-            ->name('stylists.update');
-
-        Route::patch('/stylists/{id}/schedule', 'updateStylistSchedule')
-            ->name('stylists.schedule');
-
-        Route::delete('/stylists/{id}', 'destroyStylist')
-            ->name('stylists.destroy');
-
-        // MY11 - MY13: Lịch hẹn và tiền mặt
         Route::patch('/bookings/{id}/status', 'updateBookingStatus')
             ->name('bookings.status');
 
-        Route::patch('/bookings/{id}/cash-paid', 'markCashPaid')
-            ->name('bookings.cash-paid');
-
-        // MY14 - MY15: Tuyển mẫu
+        // DY15 / BUG11 - Tuyển mẫu tóc: Owner đăng -> pending -> Admin duyệt
         Route::get('/hair-models', 'hairModels')
             ->name('hair-models.index');
 
         Route::post('/hair-models', 'storeHairModel')
             ->name('hair-models.store');
 
-        Route::get('/hair-models/{id}/applications', 'hairModelApplications')
-            ->name('hair-models.applications');
+        Route::put('/hair-models/{id}', 'updateHairModel')
+            ->whereNumber('id')->name('hair-models.update');
 
-        Route::patch('/applications/{id}/status', 'updateApplicationStatus')
-            ->name('applications.status');
+        Route::patch('/hair-models/{id}/close', 'closeHairModel')
+            ->whereNumber('id')->name('hair-models.close');
 
-        // MY16: Tạo lịch hẹn cho ứng viên đã duyệt
-        Route::post('/applications/{id}/booking', 'createBookingFromApplication')
-            ->name('applications.booking');
+        Route::delete('/hair-models/{id}', 'destroyHairModel')
+            ->whereNumber('id')->name('hair-models.destroy');
+
+        Route::patch('/hair-model-applications/{id}/status', 'updateHairModelApplication')
+            ->whereNumber('id')->name('hair-model-applications.status');
     });
+
+/*
+| Ảnh tóc trong hồ sơ ứng tuyển: chỉ người gửi hồ sơ hoặc chủ salon của tin được xem
+*/
+Route::get('/hair-model-applications/{id}/photo', [HairModelApplicationController::class, 'photo'])
+    ->whereNumber('id')
+    ->middleware(['auth', 'role:customer,salon_owner'])
+    ->name('hair-model-applications.photo');
 
 /*
 |--------------------------------------------------------------------------
@@ -345,34 +334,17 @@ Route::prefix('admin')
         Route::patch('/salons/{id}/status', 'updateSalonStatus')
             ->name('salons.status');
 
+        Route::get('/hair-models', 'hairModels')
+            ->name('hair-models.index');
+
         Route::patch('/hair-models/{id}/status', 'moderateHairModel')
-            ->name('hair-models.status');
+            ->whereNumber('id')->name('hair-models.status');
 
         Route::delete('/blogs/{id}', 'destroyBlog')
             ->name('blogs.destroy');
 
         Route::delete('/reviews/{id}', 'destroyReview')
             ->name('reviews.destroy');
-            Route::get('/users', 'users')
-            ->name('users.index');
-
-        Route::get('/salons', 'salons')
-            ->name('salons.index');
-
-        Route::get('/bookings', 'bookings')
-            ->name('bookings.index');
-
-        Route::get('/payments', 'payments')
-            ->name('payments.index');
-
-        Route::get('/hair-models', 'hairModels')
-            ->name('hair-models.index');
-
-        Route::get('/blogs', 'blogs')
-            ->name('blogs.index');
-
-        Route::get('/reviews', 'reviews')
-            ->name('reviews.index');
     });
 
 /*

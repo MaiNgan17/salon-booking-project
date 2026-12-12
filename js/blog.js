@@ -1,10 +1,10 @@
 /**
  * SALONBOOK - BẢNG TIN CỘNG ĐỒNG kiểu Threads (blog.html)
- * - Render bảng tin động từ js/blogs.js + bài người dùng (BlogStore)
- * - Lọc theo chủ đề / #hashtag, sắp xếp "Dành cho bạn" | "Mới nhất", tải thêm
- * - Đăng bài (chỉ khi đã đăng nhập): nội dung, tiêu đề, ảnh, chủ đề, gắn salon
- * - Thích, chia sẻ, xóa bài của mình: xử lý chung trong js/thread-ui.js
- * Phụ trách: Nhật Phi
+ * DY09: tải bài viết THẬT từ MySQL qua GET /blogs (Laravel paginator: data, current_page, last_page, total)
+ *       - lọc theo chủ đề / #hashtag ở backend, "Xem thêm" tải trang kế tiếp
+ *       - "Dành cho bạn" sắp xếp lại các bài đã tải theo tương tác + độ mới, "Mới nhất" giữ thứ tự backend
+ * DY11: đăng bài qua POST /blogs/submit (FormData + CSRF), lỗi 401 / 403 / 419 / 422 / 429 / 500 hiển thị rõ
+ * Phụ trách: Nhật Phi (giao diện) · Duyên (nối API)
  */
 document.addEventListener("DOMContentLoaded", () => {
   "use strict";
@@ -13,13 +13,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const esc = S.escapeHTML;
   const PAGE_SIZE = 6;
 
-  // Trạng thái đọc từ URL: ?topic=...&tag=...&sort=latest
   const params = new URLSearchParams(location.search);
   const state = {
     sort: params.get("sort") === "latest" ? "latest" : "for-you",
     topic: window.THREAD_TOPICS.includes(params.get("topic")) ? params.get("topic") : "",
-    tag: (params.get("tag") || "").toLowerCase(),
-    shown: PAGE_SIZE
+    tag: (params.get("tag") || "").toLowerCase().replace(/^#/, ""),
+    posts: [],
+    page: 0,
+    lastPage: 1,
+    total: 0,
+    loading: false,
+    error: null,
+    requestId: 0
   };
 
   const feedEl = document.getElementById("feed");
@@ -27,6 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const moreBtn = document.getElementById("load-more");
   const chipsEl = document.getElementById("topic-chips");
   const filterEl = document.getElementById("active-filter");
+  const statusEl = document.getElementById("feed-status");
 
   function syncUrl() {
     const q = new URLSearchParams();
@@ -36,20 +42,41 @@ document.addEventListener("DOMContentLoaded", () => {
     history.replaceState(null, "", q.toString() ? `?${q}` : location.pathname);
   }
 
-  // "Dành cho bạn": tương tác nhiều + còn mới được ưu tiên
   function score(p) {
-    // Bài của chính mình trong 24 giờ luôn nằm trên cùng (giống Threads)
     if (p.isMine && Date.now() - new Date(p.createdAt).getTime() < 864e5) return Infinity;
     const hours = (Date.now() - new Date(p.createdAt).getTime()) / 3.6e6;
     return (p.likeCount + p.replyCount * 3 + 1) / Math.pow(hours + 2, 0.8);
   }
 
-  function getVisible() {
-    let list = S.getAllPosts();
-    if (state.topic) list = list.filter((p) => p.topic === state.topic);
-    if (state.tag) list = list.filter((p) => p.tags.includes(state.tag));
-    if (state.sort === "for-you") list = [...list].sort((a, b) => score(b) - score(a));
-    return list; // getAllPosts đã sắp mới nhất trước
+  function visiblePosts() {
+    const list = state.posts.map((p) => S.decorate(p));
+    return state.sort === "for-you" ? [...list].sort((a, b) => score(b) - score(a)) : list;
+  }
+
+  // ---------- Tải dữ liệu ----------
+  async function loadPage(page) {
+    const requestId = ++state.requestId;
+    state.loading = true;
+    state.error = null;
+    renderStatus();
+    try {
+      const res = await S.fetchPage({ page, perPage: PAGE_SIZE, topic: state.topic, tag: state.tag });
+      if (requestId !== state.requestId) return;      // bộ lọc đã đổi trong lúc chờ
+      state.posts = page === 1 ? res.posts : [...state.posts, ...res.posts.filter((p) => !state.posts.some((x) => x.id === p.id))];
+      state.page = res.page;
+      state.lastPage = res.lastPage;
+      state.total = res.total;
+    } catch (err) {
+      if (requestId !== state.requestId) return;
+      state.error = err;
+    } finally {
+      if (requestId === state.requestId) {
+        state.loading = false;
+        renderFeed();
+        renderSide();
+        renderStatus();
+      }
+    }
   }
 
   // ---------- Render ----------
@@ -65,44 +92,62 @@ document.addEventListener("DOMContentLoaded", () => {
       : "";
   }
 
+  function renderStatus() {
+    if (!statusEl) return;
+    if (state.loading && state.page === 0) {
+      statusEl.hidden = false;
+      statusEl.className = "th-feed-status";
+      statusEl.innerHTML = "Đang tải bài viết…";
+    } else if (state.error) {
+      statusEl.hidden = false;
+      statusEl.className = "th-feed-status is-error";
+      statusEl.innerHTML = `${esc(S.errorMessage(state.error))} <button type="button" class="btn btn-outline-forest" id="feed-retry">Thử lại</button>`;
+    } else {
+      statusEl.hidden = true;
+      statusEl.innerHTML = "";
+    }
+    moreBtn.disabled = state.loading;
+  }
+
   function renderFeed() {
-    const list = getVisible();
-    const page = list.slice(0, state.shown);
-    feedEl.innerHTML = page.map((p) => UI.postCardHTML(p)).join("");
-    emptyEl.hidden = list.length > 0;
-    moreBtn.hidden = list.length <= state.shown;
-    moreBtn.textContent = `Xem thêm bài viết (${list.length - page.length})`;
+    const list = visiblePosts();
+    feedEl.innerHTML = list.map((p) => UI.postCardHTML(p)).join("");
+    emptyEl.hidden = state.loading || Boolean(state.error) || list.length > 0;
+    const remaining = Math.max(0, state.total - state.posts.length);
+    moreBtn.hidden = state.page >= state.lastPage || remaining === 0;
+    moreBtn.textContent = state.loading ? "Đang tải…" : `Xem thêm bài viết (${remaining})`;
   }
 
   function renderSide() {
-    const all = S.getAllPosts();
-    // Hashtag dùng nhiều nhất
+    const all = state.posts.map((p) => S.decorate(p));
     const counts = {};
     all.forEach((p) => p.tags.forEach((t) => (counts[t] = (counts[t] || 0) + 1)));
     document.getElementById("trending-tags").innerHTML = Object.entries(counts)
       .sort((a, b) => b[1] - a[1]).slice(0, 6)
       .map(([t, n]) => `<li><a href="?tag=${encodeURIComponent(t)}" data-tag="${esc(t)}">#${esc(t)}</a><span>${n} bài</span></li>`)
-      .join("");
-    // Salon có tài khoản đăng bài
-    const salonAuthors = [...new Map(all.filter((p) => p.author.type === "salon" && p.salonId)
-      .map((p) => [p.salonId, p])).values()].slice(0, 4);
-    document.getElementById("active-salons").innerHTML = salonAuthors
-      .map((p) => `<li><a href="product-detail.html?id=${p.salonId}">${S.avatarHTML(p.author, "sm")}<span><strong>${esc(p.author.name)}</strong><small>@${esc(p.author.handle)}</small></span></a></li>`)
-      .join("");
+      .join("") || '<li class="th-side-empty">Chưa có hashtag.</li>';
+    const salons = [...new Map(all.filter((p) => p.salon).map((p) => [p.salon.id, p.salon])).values()].slice(0, 4);
+    document.getElementById("active-salons").innerHTML = salons
+      .map((s) => `<li><a href="product-detail.html?id=${Number(s.id)}">${S.avatarHTML({ name: s.name, avatar: s.image }, "sm")}<span><strong>${esc(s.name)}</strong><small>${esc(s.district || "")}</small></span></a></li>`)
+      .join("") || '<li class="th-side-empty">Chưa có salon được gắn trong các bài đã tải.</li>';
   }
 
-  function renderAll() {
+  function update(changes) {
+    const needReload = ("topic" in changes && changes.topic !== state.topic) || ("tag" in changes && changes.tag !== state.tag);
+    Object.assign(state, changes);
+    syncUrl();
     renderChips();
-    renderFeed();
-    renderSide();
+    if (needReload || state.page === 0) {
+      state.posts = [];
+      state.page = 0;
+      renderFeed();
+      loadPage(1);
+    } else {
+      renderFeed();
+    }
   }
 
   // ---------- Bộ lọc ----------
-  function update(changes) {
-    Object.assign(state, changes, { shown: PAGE_SIZE });
-    syncUrl();
-    renderAll();
-  }
   chipsEl.addEventListener("click", (e) => {
     const b = e.target.closest("[data-topic]");
     if (b) update({ topic: b.dataset.topic });
@@ -121,7 +166,6 @@ document.addEventListener("DOMContentLoaded", () => {
     update({ tag: a.dataset.tag, topic: "" });
     feedEl.scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  // Bấm #hashtag ngay trong bài → lọc tại chỗ, không tải lại trang
   feedEl.addEventListener("click", (e) => {
     const a = e.target.closest("a.th-tag, a.th-topic");
     if (!a) return;
@@ -134,15 +178,23 @@ document.addEventListener("DOMContentLoaded", () => {
   }, true);
   document.getElementById("feed-reset").addEventListener("click", () => update({ topic: "", tag: "" }));
   moreBtn.addEventListener("click", () => {
-    state.shown += PAGE_SIZE;
-    renderFeed();
+    if (!state.loading && state.page < state.lastPage) loadPage(state.page + 1);
+  });
+  statusEl?.addEventListener("click", (e) => {
+    if (e.target.id === "feed-retry") loadPage(state.page + 1 || 1);
   });
 
-  // Thích / chia sẻ / xóa
-  UI.bindActions(feedEl, () => renderAll());
+  UI.bindActions(feedEl, (action, id) => {
+    if (action === "delete-post") {
+      state.posts = state.posts.filter((p) => String(p.id) !== String(id));
+      state.total = Math.max(0, state.total - 1);
+    }
+    renderFeed();
+    renderSide();
+  });
 
   // =====================================================================
-  // ĐĂNG BÀI (client-side, chỉ người đã đăng nhập)
+  // ĐĂNG BÀI (DY11) - chỉ tài khoản Khách hàng đã đăng nhập
   // =====================================================================
   const form = document.getElementById("composer-form");
   const trigger = document.getElementById("composer-trigger");
@@ -154,25 +206,50 @@ document.addEventListener("DOMContentLoaded", () => {
   const countEl = document.getElementById("post-count");
   const previewBox = document.getElementById("image-preview");
   const previewImg = document.getElementById("image-preview-img");
-  let imageData = "";
+  const submitBtn = document.getElementById("composer-submit");
+  const formError = document.getElementById("composer-error");
+  let imageFile = null;
+  let previewUrl = "";
   let submitting = false;
 
   fTopic.innerHTML = '<option value="">Chọn chủ đề *</option>' +
     window.THREAD_TOPICS.map((t) => `<option>${esc(t)}</option>`).join("");
-  fSalon.innerHTML = '<option value="">Gắn salon (tuỳ chọn)</option>' +
-    (typeof products !== "undefined" ? products : []).map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+
+  // Danh sách salon đang hoạt động lấy từ MySQL (GET /salons)
+  async function loadSalonOptions() {
+    fSalon.innerHTML = '<option value="">Gắn salon (tuỳ chọn)</option>';
+    try {
+      const res = await window.API.get("/salons", { per_page: 50, sort: "name" });
+      fSalon.innerHTML += window.API.items(res).map((s) => `<option value="${Number(s.id)}">${esc(s.name)}</option>`).join("");
+    } catch (err) {
+      /* không tải được danh sách salon: vẫn đăng bài được, chỉ không gắn salon */
+    }
+  }
+
+  function isCustomer(user) {
+    return user && user.role === "customer";
+  }
 
   function renderComposerAvatar() {
     const user = S.currentUser();
     document.getElementById("composer-avatar").innerHTML =
       S.avatarHTML(user ? { name: user.fullName } : { name: "?" });
-    trigger.textContent = user ? `${user.fullName} ơi, có gì mới về mái tóc của bạn?` : "Đăng nhập để chia sẻ với cộng đồng…";
+    trigger.textContent = !user
+      ? "Đăng nhập để chia sẻ với cộng đồng…"
+      : isCustomer(user)
+        ? `${user.fullName} ơi, có gì mới về mái tóc của bạn?`
+        : "Chỉ tài khoản Khách hàng mới đăng bài lên bảng tin.";
   }
 
   function openComposer(open) {
-    if (open && !S.currentUser()) {
+    const user = S.currentUser();
+    if (open && !user) {
       UI.toast("Bạn cần đăng nhập để đăng bài.");
       setTimeout(S.requireLogin, 900);
+      return;
+    }
+    if (open && !isCustomer(user)) {
+      UI.toast("Chỉ tài khoản Khách hàng mới đăng bài lên bảng tin.", true);
       return;
     }
     form.hidden = !open;
@@ -181,14 +258,24 @@ document.addEventListener("DOMContentLoaded", () => {
     if (open) fContent.focus();
   }
 
+  function clearErrors() {
+    ["err-content", "err-topic", "err-title", "err-image", "err-salon"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = "";
+    });
+    [fContent, fTopic, fTitle, fImage, fSalon].forEach((f) => f.removeAttribute("aria-invalid"));
+    if (formError) { formError.hidden = true; formError.textContent = ""; }
+  }
+
   function resetComposer() {
     form.reset();
-    imageData = "";
+    imageFile = null;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = "";
     previewBox.hidden = true;
     previewImg.removeAttribute("src");
-    countEl.textContent = "0/500";
-    ["err-content", "err-topic"].forEach((id) => (document.getElementById(id).textContent = ""));
-    [fContent, fTopic].forEach((f) => f.removeAttribute("aria-invalid"));
+    countEl.textContent = `0/${fContent.maxLength}`;
+    clearErrors();
   }
 
   trigger.addEventListener("click", () => openComposer(true));
@@ -197,67 +284,106 @@ document.addEventListener("DOMContentLoaded", () => {
     resetComposer();
     openComposer(false);
   });
-  fContent.addEventListener("input", () => (countEl.textContent = `${fContent.value.length}/500`));
+  fContent.addEventListener("input", () => (countEl.textContent = `${fContent.value.length}/${fContent.maxLength}`));
 
-  fImage.addEventListener("change", async () => {
+  fImage.addEventListener("change", () => {
     const file = fImage.files[0];
+    document.getElementById("err-image").textContent = "";
     if (!file) return;
-    try {
-      imageData = await S.compressImage(file);
-      previewImg.src = imageData;
-      previewBox.hidden = false;
-    } catch (err) {
-      UI.toast(err.message, true);
+    const problem = S.validateImage(file);
+    if (problem) {
+      document.getElementById("err-image").textContent = problem;
       fImage.value = "";
+      return;
     }
+    imageFile = file;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(file);
+    previewImg.src = previewUrl;
+    previewBox.hidden = false;
   });
   document.getElementById("image-remove").addEventListener("click", () => {
-    imageData = "";
+    imageFile = null;
     fImage.value = "";
     previewBox.hidden = true;
   });
 
-  function validate() {
-    let ok = true;
-    const content = fContent.value.trim();
-    const errC = content.length < 10 ? "Nội dung cần ít nhất 10 ký tự." : "";
-    const errT = window.THREAD_TOPICS.includes(fTopic.value) ? "" : "Vui lòng chọn chủ đề.";
-    document.getElementById("err-content").textContent = errC;
-    document.getElementById("err-topic").textContent = errT;
-    fContent.toggleAttribute("aria-invalid", Boolean(errC));
-    fTopic.toggleAttribute("aria-invalid", Boolean(errT));
-    if (errC) { fContent.focus(); ok = false; } else if (errT) { fTopic.focus(); ok = false; }
-    return ok;
+  function setFieldError(field, message) {
+    const map = { content: [fContent, "err-content"], topic: [fTopic, "err-topic"], title: [fTitle, "err-title"], image: [fImage, "err-image"], salon_id: [fSalon, "err-salon"] };
+    const [input, errId] = map[field] || [];
+    if (!input) return false;
+    document.getElementById(errId).textContent = message;
+    input.setAttribute("aria-invalid", "true");
+    return true;
   }
 
-  form.addEventListener("submit", (e) => {
+  function validate() {
+    clearErrors();
+    const content = fContent.value.trim();
+    let first = null;
+    if (content.length < 10) { setFieldError("content", "Nội dung cần ít nhất 10 ký tự."); first = first || fContent; }
+    if (!window.THREAD_TOPICS.includes(fTopic.value)) { setFieldError("topic", "Vui lòng chọn chủ đề."); first = first || fTopic; }
+    if (fTitle.value.trim().length > 100) { setFieldError("title", "Tiêu đề tối đa 100 ký tự."); first = first || fTitle; }
+    if (first) first.focus();
+    return !first;
+  }
+
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (submitting) return;
     if (!S.currentUser()) return openComposer(true);
     if (!validate()) return;
+
     submitting = true;
-    const post = S.addPost({
-      title: fTitle.value,
-      content: fContent.value,
-      topic: fTopic.value,
-      image: imageData,
-      salonId: fSalon.value
-    });
-    submitting = false;
-    if (!post) return UI.toast("Không lưu được bài (bộ nhớ trình duyệt đầy). Thử bỏ ảnh rồi đăng lại.", true);
-    resetComposer();
-    openComposer(false);
-    update({ sort: "latest", topic: "", tag: "" });
-    UI.toast("Đã đăng bài!");
-    feedEl.querySelector(".th-post")?.classList.add("is-new");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Đang đăng…";
+    try {
+      const post = await S.addPost({
+        title: fTitle.value,
+        content: fContent.value,
+        topic: fTopic.value,
+        imageFile,
+        salonId: fSalon.value
+      });
+      resetComposer();
+      openComposer(false);
+      UI.toast("Đã đăng bài!");
+      // Hiện bài mới ngay đầu bảng tin và tải lại theo đúng bộ lọc
+      state.sort = "latest";
+      state.topic = "";
+      state.tag = "";
+      syncUrl();
+      renderChips();
+      state.posts = [post];
+      state.page = 0;
+      await loadPage(1);
+      feedEl.querySelector(".th-post")?.classList.add("is-new");
+    } catch (err) {
+      if (err.status === 422 && err.errors && Object.keys(err.errors).length) {
+        let handled = false;
+        Object.entries(err.errors).forEach(([field, messages]) => {
+          handled = setFieldError(field, messages[0]) || handled;
+        });
+        if (!handled && formError) { formError.hidden = false; formError.textContent = S.errorMessage(err); }
+      } else {
+        if (formError) { formError.hidden = false; formError.textContent = S.errorMessage(err); }
+        if (err.status === 401) setTimeout(S.requireLogin, 1200);
+      }
+    } finally {
+      submitting = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Đăng bài";
+    }
   });
 
-  document.addEventListener("salonbook:auth-changed", () => {
+  window.addEventListener("salonbook:auth-changed", () => {
     renderComposerAvatar();
-    openComposer(false);
+    if (!isCustomer(S.currentUser())) openComposer(false);
     renderFeed();
   });
 
   renderComposerAvatar();
-  renderAll();
+  renderChips();
+  loadSalonOptions();
+  loadPage(1);
 });

@@ -20,31 +20,36 @@ tuvan.html ──POST /api/consultation/ai (ảnh, prompt, gender, selected_styl
 
 | File | Vai trò |
 |---|---|
-| `backend/app/Services/HairConsultationAi.php` | Câu lệnh (prompt) gửi AI, JSON schema kết quả, tạo ảnh minh hoạ |
+| `backend/app/Services/HairConsultationAi.php` | Prompt gửi AI, JSON schema, ghép kiểu tóc lên mặt thật (`/v1/images/edits`, gpt-image-1.5), gợi ý thủ công |
+| `backend/app/Services/HairSalonMatcher.php` | Ghép kiểu tóc với salon/dịch vụ thật trong MySQL |
+| `backend/app/Services/AiServiceException.php` | Phân loại lỗi AI (429, timeout, 503…) |
 | `backend/app/Http/Controllers/AiConsultationController.php` | Kiểm tra dữ liệu, gọi service, lưu lịch sử |
-| `backend/routes/api.php` | `POST /api/consultation/ai`, giới hạn 5 lượt/phút/IP |
+| `backend/routes/api.php`, `routes/web.php` | `POST /api/consultation/ai` (session + CSRF, giới hạn `AI_CONSULT_PER_MINUTE`), `/consultation/suggestions`, `/consultation/history`, ảnh riêng tư |
 | `backend/config/services.php`, `config/cors.php` | Cấu hình OpenAI và các trang được phép gọi API |
-| `js/tuvan.js` | Gửi ảnh, hiển thị kết quả; không gọi được máy chủ thì dùng kết quả **mô phỏng** |
+| `js/tuvan.js` | Gửi ảnh bằng FormData qua `js/api.js`, hiển thị kết quả AI thật; AI lỗi thì hiện lý do + **chọn dáng mặt thủ công** (không còn kết quả mô phỏng) |
 
 ## Chạy thử
 
-1. Trong `backend/.env` điền:
+1. Trong `backend/.env` điền (KHÔNG commit key):
    ```
-   OPENAI_API_KEY=sk-...           # khoá API của nhóm, KHÔNG commit lên GitHub
-   AI_GENERATE_IMAGE=true          # false nếu chỉ cần phần chữ (nhanh, rẻ hơn)
-   FRONTEND_ORIGINS=http://127.0.0.1:5500,http://localhost:5500,https://philipng09.github.io
+   OPENAI_API_KEY=sk-...
+   OPENAI_MODEL=gpt-4o-mini
+   OPENAI_ENABLE_IMAGE_GEN=true
+   OPENAI_IMAGE_MODEL=gpt-image-1.5
+   OPENAI_IMAGE_QUALITY=low
+   OPENAI_INPUT_FIDELITY=high
+   AI_CONSULT_PER_MINUTE=5
    ```
-2. `cd backend && php artisan migrate && php artisan serve` (chạy ở `http://127.0.0.1:8000`).
-3. Mở `tuvan.html` bằng Live Server (`http://127.0.0.1:5500/tuvan.html`), tải ảnh, tick đồng ý, bấm **Bắt đầu tư vấn với AI**.
+2. `cd backend && php artisan migrate && php artisan serve`.
+3. Mở **cùng origin** `http://127.0.0.1:8000/tuvan.html` (không dùng Live Server :5500 để session/CSRF hoạt động), tải ảnh, tick đồng ý, bấm **Bắt đầu tư vấn với AI**.
 
-Địa chỉ Back-end khai báo ở thẻ `<meta name="salonbook-api">` trong `tuvan.html`.
-Khi máy chủ không chạy (ví dụ chỉ mở trang trên GitHub Pages), trang tự hiển thị **kết quả mô phỏng** và ghi rõ là mô phỏng.
+Kịch bản demo & test case đầy đủ: `docs/DY_DEMO_TESTCASE.md`.
 
 ## Bảo mật & chi phí
 
 - Khoá API chỉ nằm ở `.env` phía máy chủ; Front-end không bao giờ thấy khoá.
-- Khách phải tick đồng ý gửi ảnh tới dịch vụ AI; ảnh lưu ở `storage/app/private` (không công khai).
-- Mỗi lượt tư vấn tốn 1 lần gọi GPT (ảnh `detail: low`) và 3 lần tạo ảnh `quality: low`.
+- Khách phải tick đồng ý gửi ảnh tới dịch vụ AI; ảnh lưu ở `storage/app/private`, chỉ xem qua `/consultation/{id}/image/{kind}` khi đúng chủ sở hữu (hoặc đúng phiên guest); khách tự xóa được.
+- Mỗi lượt tư vấn tốn 1 lần gọi GPT (ảnh `detail: low`) và 1 lần ghép ảnh (`quality` theo `OPENAI_IMAGE_QUALITY`).
 
 ## Gương thử màu nhuộm AR (js/hair-tryon.js)
 

@@ -233,6 +233,22 @@ quá trình phân tích, phản biện.
 Nhóm tiếp tục đối chiếu các đề xuất với phạm vi
 và yêu cầu nghiệp vụ đã được thống nhất.
 
+## Lần sử dụng — DY01 → DY16 & BUG11 (AI tư vấn, Blog, Tuyển mẫu tóc)
+
+### Công cụ
+
+- **Claude (Claude Code)** — hỗ trợ viết mã, kiểm thử tự động và tài liệu trên nhánh `feature/ai-blog-hairmodels`.
+
+### Mục đích
+
+Nối API thật cho tư vấn AI (F03), Blog và Tuyển mẫu tóc (F04); thống nhất trạng thái tin tuyển mẫu `pending | open | rejected | closed` (BUG11).
+
+### Kết quả & kiểm chứng
+
+- Mã nguồn do AI đề xuất được kiểm tra bằng `php -l`, `node --check`, `php artisan migrate:fresh --seed` (MariaDB), bộ test `tests/Feature/AiBlogHairModelTest.php` (OpenAI giả lập) và chạy thử trình duyệt với máy chủ OpenAI giả lập.
+- AI **không** được cung cấp API key thật; chưa có số đo thời gian xử lý với OpenAI thật — nhóm cần tự đo theo `docs/DY_DEMO_TESTCASE.md` mục 4.
+- Thành viên phụ trách cần review PR trước khi merge (theo AGENTS.md mục 4).
+
 ## Nguyên tắc sử dụng AI
 
 - AI chỉ được sử dụng như công cụ hỗ trợ nghiên cứu, phân tích và đề xuất.

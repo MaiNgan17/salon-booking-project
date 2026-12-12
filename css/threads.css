@@ -309,3 +309,22 @@
   .th-composer-actions .btn { flex: 1; }
   .th-reply { padding: 12px 14px 6px; }
 }
+
+/* DY09 – DY11: trạng thái tải / lỗi khi đọc bài viết từ API */
+.th-feed-status {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f4f7f5;
+  color: #3e524b;
+  font-size: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.th-feed-status.is-error { background: #fff4f2; color: #a3271d; }
+.th-feed-status .btn { min-height: 40px; padding: 8px 14px; }
+.th-side-empty { font-size: 13px; color: #6b7d76; list-style: none; }
+.th-form-error { display: block; margin: 6px 0 0; }
+.th-load-more[disabled] { opacity: .6; cursor: progress; }

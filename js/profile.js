@@ -22,7 +22,7 @@
     const signedIn = await auth.refreshSession();
 
     if (!signedIn) {
-        location.replace((location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html?next=profile.html" : "/auth.html?next=profile.html"));
+        location.replace("/auth.html?next=profile.html");
         return;
     }
 
@@ -406,102 +406,6 @@
         ).join(", ") || "Chưa có";
     }
 
-    // NG29 - Kiem tra giao dich VNPAY con hieu luc.
-    function canResumePayment(booking) {
-        if (!booking || booking.status !== "pending") {
-            return false;
-        }
-
-        if (!Array.isArray(booking.payments)) {
-            return false;
-        }
-
-        const now = Date.now();
-        const bookingExpiry = Date.parse(booking.expires_at);
-
-        if (!Number.isFinite(bookingExpiry) || bookingExpiry <= now) {
-            return false;
-        }
-
-        if (booking.payments.length !== 1) {
-            return false;
-        }
-
-        const payment = booking.payments[0];
-        const paymentExpiry = Date.parse(payment.expires_at);
-
-        return (
-            payment.method === "vnpay" &&
-            payment.status === "pending" &&
-            payment.paid_at == null &&
-            Number.isFinite(paymentExpiry) &&
-            paymentExpiry > now
-        );
-    }
-    // NG28 - Kiem tra dieu kien huy lich
-    function canCancelBooking(booking) {
-        if (!booking) return false;
-
-        if (!["pending", "confirmed"].includes(booking.status)) {
-            return false;
-        }
-
-        // Khong cho huy neu thieu du lieu thanh toan.
-        if (!Array.isArray(booking.payments)) {
-            return false;
-        }
-
-        return booking.payments.every(payment => {
-            if (payment.status === "paid" || payment.paid_at != null) {
-                return false;
-            }
-
-            if (
-                payment.method === "cash" &&
-                payment.status === "pending"
-            ) {
-                return true;
-            }
-
-            if (
-                ["cash", "vnpay"].includes(payment.method) &&
-                ["failed", "cancelled", "expired"].includes(payment.status)
-            ) {
-                return true;
-            }
-
-            return false;
-        });
-    }
-
-    function cancellationMessage(booking) {
-        if (!["pending", "confirmed"].includes(booking.status)) {
-            return "";
-        }
-
-        if (!Array.isArray(booking.payments)) {
-            return "Chưa có đủ dữ liệu để kiểm tra điều kiện hủy lịch.";
-        }
-
-        if (booking.payments.some(payment =>
-            payment.status === "paid" || payment.paid_at != null
-        )) {
-            return "Lịch hẹn đã thanh toán. Vui lòng liên hệ hỗ trợ để xử lý.";
-        }
-
-        if (booking.payments.some(payment =>
-            payment.method === "vnpay" &&
-            payment.status === "pending"
-        )) {
-            return "Giao dịch VNPAY đang chờ đối soát. Chưa thể hủy lịch.";
-        }
-
-        if (!canCancelBooking(booking)) {
-            return "Trạng thái thanh toán hiện tại chưa cho phép hủy lịch.";
-        }
-
-        return "";
-    }
     function paymentText(booking) {
         if (!Array.isArray(booking.payments)) {
             return "Chưa có dữ liệu thanh toán";
@@ -748,14 +652,23 @@
             });
 
             body.append(dl);
-            // NG28 - Dong bo dieu kien huy voi backend.
-            const canCancel = canCancelBooking(booking);
-            const canResume = canResumePayment(booking);
-            $("dialog-cancel-booking").hidden = !canCancel;
-            $("dialog-resume-payment").hidden = !canResume;
-            $("dialog-message").textContent = canResume
-                ? "Giao dịch VNPAY còn thời hạn. Bạn có thể tiếp tục thanh toán."
-                : cancellationMessage(booking);
+
+            // Backend se kiem tra dieu kien huy.
+            // Neu co Payment thi khong tu huy.
+
+            const canCancel =
+                ["pending", "confirmed"]
+                    .includes(booking.status) &&
+                (
+                    !Array.isArray(booking.payments) ||
+                    booking.payments.length === 0
+                );
+
+            $("dialog-cancel-booking").hidden =
+                !canCancel;
+
+            $("dialog-message").textContent = "";
+
             renderReview(booking, body);
 
             $("booking-dialog").showModal();
@@ -795,67 +708,6 @@
     );
 
     // =========================
-    // NG29 - TIEP TUC THANH TOAN VNPAY
-    // =========================
-
-    $("dialog-resume-payment")?.addEventListener(
-        "click",
-        async () => {
-            const booking = selectedBooking;
-
-            if (!booking || !belongsToCurrentUser(booking)) {
-                return;
-            }
-
-            if (!canResumePayment(booking)) {
-                $("dialog-resume-payment").hidden = true;
-
-                $("dialog-message").textContent =
-                    "Giao dịch đã hết hạn hoặc không còn đủ điều kiện thanh toán.";
-
-                return;
-            }
-
-            const button = $("dialog-resume-payment");
-            button.disabled = true;
-
-            try {
-                const result = await api.post(
-                    "/my-bookings/" +
-                    encodeURIComponent(booking.id) +
-                    "/vnpay",
-                    {}
-                );
-
-                if (!result?.checkout_url) {
-                    throw new Error(
-                        "Không tìm thấy liên kết thanh toán VNPAY."
-                    );
-                }
-
-                const url = new URL(result.checkout_url);
-
-                if (
-                    url.protocol !== "https:" ||
-                    url.hostname !== "sandbox.vnpayment.vn"
-                ) {
-                    throw new Error(
-                        "Liên kết thanh toán không hợp lệ."
-                    );
-                }
-
-                window.location.assign(url.href);
-
-            } catch (error) {
-                $("dialog-message").textContent =
-                    errorMessage(error);
-
-            } finally {
-                button.disabled = false;
-            }
-        }
-    );
-    // =========================
     // TH11 - HUY LICH HEN
     // =========================
 
@@ -877,15 +729,17 @@
                 return;
             }
 
-
-            // NG28 - Kiem tra lai truoc khi gui API.
-            if (!canCancelBooking(booking)) {
+            if (
+                Array.isArray(booking.payments) &&
+                booking.payments.length
+            ) {
                 $("dialog-message").textContent =
-                    cancellationMessage(booking) ||
-                    "Lịch hẹn hiện không thể hủy.";
+                    "Lịch đã phát sinh thanh toán. " +
+                    "Vui lòng liên hệ hỗ trợ.";
 
                 return;
             }
+
             const agreed = confirm(
                 "Bạn có chắc chắn muốn hủy lịch này?"
             );
@@ -1147,7 +1001,7 @@
         "salonbook:unauthorized",
         () => {
             location.replace(
-                (location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html?next=profile.html" : "/auth.html?next=profile.html")
+                "/auth.html?next=profile.html"
             );
         }
     );

@@ -17,12 +17,12 @@
 
   const detailUrl = (id) => `blog-detail.html?id=${encodeURIComponent(id)}`;
 
-  function salonChip(salonId) {
-    if (!salonId || typeof products === "undefined") return "";
-    const salon = products.find((s) => s.id === Number(salonId));
-    if (!salon) return "";
-    return `<a class="th-salon-chip" href="product-detail.html?id=${salon.id}" data-stop>
-      <img src="${esc(salon.image)}" alt=""><span><strong>${esc(salon.name)}</strong><small>${esc(salon.districtName)} · ★ ${salon.rating} · Đặt lịch</small></span></a>`;
+  // Salon gắn với bài viết: dữ liệu salon trả kèm từ API (chỉ salon đang hoạt động)
+  function salonChip(post) {
+    const salon = post && post.salon;
+    if (!salon || !salon.id) return "";
+    return `<a class="th-salon-chip" href="product-detail.html?id=${Number(salon.id)}" data-stop>
+      ${salon.image ? `<img src="${esc(salon.image)}" alt="">` : ""}<span><strong>${esc(salon.name)}</strong><small>${esc(salon.district || "")} · Đặt lịch</small></span></a>`;
   }
 
   // Thẻ 1 bài viết. opts.detail = true → hiện toàn bộ nội dung, không làm cả thẻ là link
@@ -43,7 +43,7 @@
         <div class="th-content${long ? " is-clamped" : ""}">${S.formatContent(post.content)}</div>
         ${long ? `<a class="th-readmore" href="${detailUrl(post.id)}">Xem thêm</a>` : ""}
         ${post.image ? `<img class="th-image" src="${esc(post.image)}" alt="Ảnh đính kèm bài viết" loading="lazy">` : ""}
-        ${salonChip(post.salonId)}
+        ${salonChip(post)}
         <footer class="th-actions">
           <button type="button" class="th-act th-like${post.liked ? " is-on" : ""}" data-action="like-post" data-id="${esc(post.id)}" aria-pressed="${post.liked}" aria-label="Thích (${post.likeCount})">${ICON.heart}<span>${post.likeCount}</span></button>
           <a class="th-act" href="${detailUrl(post.id)}#reply" aria-label="Trả lời (${post.replyCount})" data-stop>${ICON.reply}<span>${post.replyCount}</span></a>
@@ -143,8 +143,13 @@
 
         if (action === "delete-post") {
           if (!confirm("Xóa bài viết này? Thao tác không thể hoàn tác.")) return;
-          if (S.deletePost(id)) { toast("Đã xóa bài viết."); onChange && onChange("delete-post", id); }
-          else toast("Không xóa được bài viết.", true);
+          try {
+            await S.deletePost(id);
+            toast("Đã xóa bài viết.");
+            onChange && onChange("delete-post", id);
+          } catch (err) {
+            toast(S.errorMessage(err), true);
+          }
           return;
         }
 

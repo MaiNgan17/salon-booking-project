@@ -2,40 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Booking;
-use App\Models\HairModel;
-use App\Models\HairModelApplication;
-use App\Models\Payment;
 use App\Models\Salon;
 use App\Models\Service;
+use App\Models\Booking;
 use App\Models\Stylist;
-use App\Models\Voucher;
-use Carbon\Carbon;
+use App\Models\HairModel;
+use App\Models\HairModelApplication;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class SalonOwnerController extends Controller
 {
-    private const TIMEZONE = 'Asia/Ho_Chi_Minh';
-
-    // Khóa lịch làm việc theo thứ, đồng bộ với BookingSupportController
-    private const WEEK_DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-
-    private const DAY_BY_NUMBER = [
-        0 => 'CN', 1 => 'T2', 2 => 'T3', 3 => 'T4',
-        4 => 'T5', 5 => 'T6', 6 => 'T7'
-    ];
-
-    // ------------------------------------------------------------------
-    // Hàm dùng chung
-    // ------------------------------------------------------------------
-
-    // Danh sách ID salon thuộc chủ salon đang đăng nhập
-    private function ownedSalonIds(Request $request)
-    {
-        return Salon::where('owner_id', $request->user()->id)->pluck('id');
-    }
-
     // Xác định salon thuộc quyền quản lý
     private function getOwnedSalon(Request $request)
     {
@@ -55,53 +32,20 @@ class SalonOwnerController extends Controller
         return $query->orderBy('id')->firstOrFail();
     }
 
-    // Chuẩn hóa danh sách giờ làm việc: bỏ trùng, sắp xếp tăng dần
-    private function normalizeHours(?array $hours): array
-    {
-        $hours = array_values(array_unique($hours ?? []));
-        sort($hours);
-
-        return $hours;
-    }
-
-    // Quy tắc kiểm tra giờ làm việc (HH:MM)
-    private function hoursRules(bool $required): array
-    {
-        return [
-            'available_hours' => $required
-                ? 'present|array|max:48'
-                : 'nullable|array|max:48',
-            'available_hours.*' => [
-                'string',
-                'regex:/^(?:[01]\d|2[0-3]):[0-5]\d$/'
-            ],
-        ];
-    }
-
-    // ------------------------------------------------------------------
-    // MY01 - MY02: Dashboard chủ salon
-    // ------------------------------------------------------------------
+    // 1. Dashboard chủ salon
     public function dashboard(Request $request)
     {
-        $salons = Salon::where('owner_id', $request->user()->id)
-            ->with([
-                'services' => fn ($q) => $q->withoutGlobalScope('active')->orderBy('id'),
-                'stylists' => fn ($q) => $q->orderBy('id'),
-            ])
-            ->orderBy('id')
-            ->get();
+        $salons = Salon::where(
+            'owner_id',
+            $request->user()->id
+        )->get();
 
         $salonIds = $salons->pluck('id');
-        $today = now(self::TIMEZONE)->toDateString();
 
-        $bookings = Booking::whereIn('salon_id', $salonIds);
-
-        // Tiền thực thu: chỉ cộng Payment paid (NG15 mục 15)
-        $paid = Payment::where('status', 'paid')
-            ->whereHas(
-                'booking',
-                fn ($q) => $q->whereIn('salon_id', $salonIds)
-            );
+        $bookings = Booking::whereIn(
+            'salon_id',
+            $salonIds
+        );
 
         return response()->json([
             'salons' => $salons,
@@ -117,45 +61,6 @@ class SalonOwnerController extends Controller
             'completed_booking_value' => (clone $bookings)
                 ->where('status', 'completed')
                 ->sum('total_price'),
-
-            // Bổ sung cho dashboard
-            'today_bookings' => (clone $bookings)
-                ->whereDate('booking_date', $today)
-                ->where('status', '!=', 'cancelled')
-                ->count(),
-            'cash_to_collect' => (clone $bookings)
-                ->where('status', 'confirmed')
-                ->whereHas(
-                    'payments',
-                    fn ($q) => $q->where('method', 'cash')
-                        ->where('status', 'pending')
-                )
-                ->count(),
-            'pending_applications' => HairModelApplication::where(
-                    'status',
-                    'pending'
-                )
-                ->whereHas(
-                    'hairModel',
-                    fn ($q) => $q->whereIn('salon_id', $salonIds)
-                )
-                ->count(),
-            'paid_revenue' => (clone $paid)->sum('amount'),
-            'paid_revenue_cash' => (clone $paid)
-                ->where('method', 'cash')->sum('amount'),
-            'paid_revenue_vnpay' => (clone $paid)
-                ->where('method', 'vnpay')->sum('amount'),
-            'paid_payments_count' => (clone $paid)->count(),
-
-            'upcoming_bookings' => (clone $bookings)
-                ->whereIn('status', ['pending', 'confirmed'])
-                ->whereDate('booking_date', '>=', $today)
-                ->with(['user:id,full_name,phone', 'services'])
-                ->orderBy('booking_date')
-                ->orderBy('start_time')
-                ->limit(5)
-                ->get(),
-
             'bookings' => (clone $bookings)
                 ->with([
                     'user:id,full_name,phone',
@@ -170,87 +75,7 @@ class SalonOwnerController extends Controller
         ]);
     }
 
-    // ------------------------------------------------------------------
-    // MY10: Danh sách lịch hẹn (lọc + phân trang)
-    // ------------------------------------------------------------------
-    public function bookings(Request $request)
-    {
-        $data = $request->validate([
-            'status' => 'nullable|in:pending,confirmed,completed,cancelled',
-            'payment_status' =>
-                'nullable|in:none,pending,paid,failed,cancelled,expired',
-            'payment_method' => 'nullable|in:cash,vnpay',
-            'date' => 'nullable|date_format:Y-m-d',
-            'q' => 'nullable|string|max:100',
-            'page' => 'nullable|integer|min:1'
-        ]);
-
-        $query = Booking::whereIn(
-            'salon_id',
-            $this->ownedSalonIds($request)
-        )->with([
-            'user:id,full_name,phone,email',
-            'salon:id,name',
-            'stylist:id,salon_id,name',
-            'services',
-            'voucher:id,code',
-            'payments'
-        ]);
-
-        if (!empty($data['status'])) {
-            $query->where('status', $data['status']);
-        }
-
-        if (!empty($data['date'])) {
-            $query->whereDate('booking_date', $data['date']);
-        }
-
-        if (!empty($data['payment_status'])) {
-            if ($data['payment_status'] === 'none') {
-                $query->whereDoesntHave('payments');
-            } else {
-                $status = $data['payment_status'];
-                $query->whereHas(
-                    'payments',
-                    fn ($p) => $p->where('status', $status)
-                );
-            }
-        }
-
-        if (!empty($data['payment_method'])) {
-            $method = $data['payment_method'];
-            $query->whereHas(
-                'payments',
-                fn ($p) => $p->where('method', $method)
-            );
-        }
-
-        if (!empty($data['q'])) {
-            $keyword = trim($data['q']);
-
-            $query->where(function ($w) use ($keyword) {
-                $w->whereHas('user', function ($u) use ($keyword) {
-                    $u->where('full_name', 'like', "%{$keyword}%")
-                        ->orWhere('phone', 'like', "%{$keyword}%");
-                });
-
-                if (ctype_digit($keyword)) {
-                    $w->orWhere('id', (int) $keyword);
-                }
-            });
-        }
-
-        return response()->json(
-            $query->orderByDesc('booking_date')
-                ->orderByDesc('start_time')
-                ->paginate(15)
-                ->withQueryString()
-        );
-    }
-
-    // ------------------------------------------------------------------
-    // MY03: Cập nhật thông tin salon
-    // ------------------------------------------------------------------
+    // 2. Cập nhật thông tin salon
     public function updateSalon(Request $request)
     {
         $salon = $this->getOwnedSalon($request);
@@ -261,30 +86,19 @@ class SalonOwnerController extends Controller
             'district' => 'nullable|string|max:50',
             'phone' => 'nullable|string|max:20',
             'description' => 'nullable|string|max:5000',
-            // BookingController đọc giờ mở cửa bằng mẫu "HH:MM - HH:MM"
-            'opening_hours' => [
-                'required',
-                'string',
-                'max:255',
-                'regex:/\d{2}:\d{2}\s*[-–—]\s*\d{2}:\d{2}/u'
-            ],
+            'opening_hours' => 'nullable|string|max:255',
             'salon_type' => 'required|in:nam,nu,unisex'
-        ], [
-            'opening_hours.regex' =>
-                'Giờ hoạt động phải có dạng "09:00 - 20:30".'
         ]);
 
         $salon->update($data);
 
         return response()->json([
             'message' => 'Cập nhật salon thành công.',
-            'salon' => $salon->fresh()
-        ]);
+            'salon' => $salon
+             ]);
     }
 
-    // ------------------------------------------------------------------
-    // MY04 - MY06: Dịch vụ
-    // ------------------------------------------------------------------
+    // 3. Thêm dịch vụ
     public function storeService(Request $request)
     {
         $salon = $this->getOwnedSalon($request);
@@ -305,9 +119,10 @@ class SalonOwnerController extends Controller
         ], 201);
     }
 
+    // 4. Cập nhật dịch vụ
     public function updateService(Request $request, $id)
     {
-        $service = Service::withoutGlobalScope('active')->whereHas(
+        $service = Service::whereHas(
             'salon',
             function ($query) use ($request) {
                 $query->where(
@@ -325,7 +140,6 @@ class SalonOwnerController extends Controller
             'description' => 'nullable|string|max:5000'
         ]);
 
-        // Booking cũ giữ giá cũ vì booking_services lưu price_at_booking
         $service->update($data);
 
         return response()->json([
@@ -334,11 +148,12 @@ class SalonOwnerController extends Controller
         ]);
     }
 
+    // 5. Xóa dịch vụ
     public function destroyService(Request $request, $id)
     {
         return DB::transaction(function () use ($request, $id) {
 
-            $service = Service::withoutGlobalScope('active')->whereHas(
+            $service = Service::whereHas(
                 'salon',
                 function ($query) use ($request) {
                     $query->where(
@@ -353,8 +168,7 @@ class SalonOwnerController extends Controller
             // Không xóa dịch vụ đã xuất hiện trong Booking
             if ($service->bookingServices()->exists()) {
                 return response()->json([
-                    'message' => 'Không thể xóa dịch vụ đã có lịch sử đặt lịch. '
-                        . 'Hãy chọn "Ngừng cung cấp" để khách không đặt mới được nữa.'
+                    'message' => 'Không thể xóa dịch vụ đã có lịch sử đặt lịch.'
                 ], 422);
             }
 
@@ -366,33 +180,7 @@ class SalonOwnerController extends Controller
         });
     }
 
-    // MY06: Ngừng cung cấp / mở lại dịch vụ (không xóa dữ liệu lịch sử)
-    public function setServiceAvailability(Request $request, $id)
-    {
-        $data = $request->validate([
-            'is_active' => 'required|boolean'
-        ]);
-
-        $service = Service::withoutGlobalScope('active')
-            ->whereHas(
-                'salon',
-                fn ($q) => $q->where('owner_id', $request->user()->id)
-            )
-            ->findOrFail($id);
-
-        $service->update(['is_active' => $request->boolean('is_active')]);
-
-        return response()->json([
-            'message' => $service->is_active
-                ? 'Đã mở lại dịch vụ cho khách đặt.'
-                : 'Đã ngừng cung cấp dịch vụ. Lịch đã đặt trước đó không bị ảnh hưởng.',
-            'service' => $service->fresh()
-        ]);
-    }
-
-    // ------------------------------------------------------------------
-    // MY07 - MY09: Stylist và khung giờ làm việc
-    // ------------------------------------------------------------------
+    // 6. Thêm stylist
     public function storeStylist(Request $request)
     {
         $salon = $this->getOwnedSalon($request);
@@ -400,23 +188,8 @@ class SalonOwnerController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'phone' => 'nullable|string|max:20',
-            'experience_years' => 'nullable|integer|min:0|max:80',
-        ] + $this->hoursRules(false));
-
-        // Stylist chưa có giờ làm sẽ không đặt lịch được,
-        // nên mặc định dùng khung giờ chuẩn của hệ thống.
-        $hours = $data['available_hours'] ?? [];
-
-        if (count($hours) === 0) {
-            $hours = [
-                '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
-                '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
-                '16:00', '16:30', '17:00', '17:30', '18:00', '18:30',
-                '19:00'
-            ];
-        }
-
-        $data['available_hours'] = $this->normalizeHours($hours);
+            'experience_years' => 'nullable|integer|min:0|max:80'
+        ]);
 
         $stylist = $salon->stylists()->create($data);
 
@@ -426,122 +199,7 @@ class SalonOwnerController extends Controller
         ], 201);
     }
 
-    public function updateStylist(Request $request, $id)
-    {
-        $stylist = Stylist::whereHas(
-            'salon',
-            fn ($q) => $q->where('owner_id', $request->user()->id)
-        )->findOrFail($id);
-
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'phone' => 'nullable|string|max:20',
-            'experience_years' => 'nullable|integer|min:0|max:80',
-        ]);
-
-        $stylist->update($data);
-
-        return response()->json([
-            'message' => 'Cập nhật stylist thành công.',
-            'stylist' => $stylist->fresh()
-        ]);
-    }
-
-    // MY09: Lịch làm việc theo thứ trong tuần.
-    // Body: {"weekly_hours": {"T2": ["09:00","10:30"], "T3": [], ..., "CN": []}}
-    // Mảng rỗng của một ngày nghĩa là stylist nghỉ ngày đó.
-    // Nếu 7 ngày giống hệt nhau thì lưu dạng phẳng ["09:00", ...] như cũ,
-    // còn khác nhau thì lưu dạng theo thứ (BookingSupportController đã đọc được).
-    public function updateStylistSchedule(Request $request, $id)
-    {
-        $stylist = Stylist::whereHas(
-            'salon',
-            fn ($q) => $q->where('owner_id', $request->user()->id)
-        )->findOrFail($id);
-
-        $rules = ['weekly_hours' => 'required|array'];
-
-        foreach (self::WEEK_DAYS as $day) {
-            $rules["weekly_hours.$day"] = 'present|array|max:48';
-            $rules["weekly_hours.$day.*"] = [
-                'string',
-                'regex:/^(?:[01]\d|2[0-3]):[0-5]\d$/'
-            ];
-        }
-
-        $data = $request->validate($rules);
-
-        $weekly = [];
-
-        foreach (self::WEEK_DAYS as $day) {
-            $weekly[$day] = $this->normalizeHours(
-                $data['weekly_hours'][$day] ?? []
-            );
-        }
-
-        $first = $weekly['T2'];
-
-        $allSame = $first !== [] && collect($weekly)->every(
-            fn ($hours) => $hours === $first
-        );
-
-        $stylist->update([
-            'available_hours' => $allSame ? $first : $weekly
-        ]);
-
-        // Đếm lịch sắp tới của stylist nằm ngoài lịch làm việc mới
-        $today = now(self::TIMEZONE)->toDateString();
-
-        $affected = Booking::where('stylist_id', $stylist->id)
-            ->whereIn('status', ['pending', 'confirmed'])
-            ->whereDate('booking_date', '>=', $today)
-            ->get()
-            ->filter(function ($booking) use ($weekly) {
-                $day = self::DAY_BY_NUMBER[$booking->booking_date->dayOfWeek];
-
-                return !in_array(
-                    substr((string) $booking->start_time, 0, 5),
-                    $weekly[$day],
-                    true
-                );
-            })
-            ->count();
-
-        return response()->json([
-            'message' => 'Đã lưu lịch làm việc.',
-            'stylist' => $stylist->fresh(),
-            'affected_bookings' => $affected
-        ]);
-    }
-
-    public function destroyStylist(Request $request, $id)
-    {
-        return DB::transaction(function () use ($request, $id) {
-
-            $stylist = Stylist::whereHas(
-                'salon',
-                fn ($q) => $q->where('owner_id', $request->user()->id)
-            )->lockForUpdate()->findOrFail($id);
-
-            if ($stylist->bookings()->exists()) {
-                return response()->json([
-                    'message' => 'Không thể xóa stylist đã có lịch hẹn. '
-                        . 'Hãy bỏ chọn hết khung giờ để ngừng nhận khách.'
-                ], 422);
-            }
-
-            $stylist->delete();
-
-            return response()->json([
-                'message' => 'Xóa stylist thành công.'
-            ]);
-        });
-    }
-
-    // ------------------------------------------------------------------
-    // MY11 - MY12: Cập nhật trạng thái lịch hẹn
-    // Thứ tự khóa chung của nhóm: Booking -> Payment -> Voucher
-    // ------------------------------------------------------------------
+    // 7. Cập nhật trạng thái lịch hẹn
     public function updateBookingStatus(Request $request, $id)
     {
         $data = $request->validate([
@@ -550,16 +208,17 @@ class SalonOwnerController extends Controller
 
         return DB::transaction(function () use ($request, $id, $data) {
 
-            $booking = Booking::whereIn(
-                    'salon_id',
-                    $this->ownedSalonIds($request)
-                )
+            $booking = Booking::whereHas(
+                'salon',
+                function ($query) use ($request) {
+                    $query->where(
+                        'owner_id',
+                        $request->user()->id
+                    );
+                }
+            )
                 ->lockForUpdate()
                 ->findOrFail($id);
-
-            $payments = Payment::where('booking_id', $booking->id)
-                ->lockForUpdate()
-                ->get();
 
             // Quy tắc chuyển đổi trạng thái
             $transitions = [
@@ -577,370 +236,200 @@ class SalonOwnerController extends Controller
                 ], 422);
             }
 
-            $hasPaid = $payments->contains('status', 'paid');
-
-            $cashPending = $payments->contains(
-                fn ($p) => $p->method === 'cash'
-                    && $p->status === 'pending'
-            );
-
-            $vnpayPending = $payments->contains(
-                fn ($p) => $p->method === 'vnpay'
-                    && $p->status === 'pending'
-            );
-
-            // ---- Xác nhận lịch ----
-            if ($data['status'] === 'confirmed') {
-
-                if ($booking->isHoldExpired()) {
-                    return response()->json([
-                        'message' => 'Lịch đã hết hạn giữ chỗ.'
-                    ], 422);
-                }
-
-                if (!$cashPending) {
-                    $message = $vnpayPending
-                        ? 'Lịch thanh toán VNPAY được hệ thống tự xác nhận '
-                            . 'sau khi VNPAY báo thành công.'
-                        : 'Khách chưa chọn phương thức thanh toán.';
-
-                    return response()->json([
-                        'message' => $message
-                    ], 422);
-                }
-
-                $booking->update(['status' => 'confirmed']);
-            }
-
-            // ---- Hoàn thành lịch ----
-            if ($data['status'] === 'completed') {
-
-                if (!$hasPaid) {
-                    return response()->json([
-                        'message' => 'Chưa ghi nhận thanh toán. Với tiền mặt, '
-                            . 'hãy bấm "Thu tiền" trước khi hoàn thành.'
-                    ], 422);
-                }
-
-                $booking->update(['status' => 'completed']);
-            }
-
-            // ---- Hủy lịch ----
-            if ($data['status'] === 'cancelled') {
-
-                if ($hasPaid) {
-                    return response()->json([
-                        'message' => 'Lịch đã được thanh toán nên salon không '
-                            . 'thể tự hủy. Vui lòng liên hệ quản trị viên.'
-                    ], 422);
-                }
-
-                if ($vnpayPending) {
-                    return response()->json([
-                        'message' => 'Đang có giao dịch VNPAY chờ xác minh. '
-                            . 'Chưa thể hủy lịch lúc này.'
-                    ], 422);
-                }
-
-                // Hủy giao dịch tiền mặt chưa thu
-                Payment::where('booking_id', $booking->id)
-                    ->where('method', 'cash')
-                    ->where('status', 'pending')
-                    ->update(['status' => 'cancelled']);
-
-                // Hoàn 1 lượt voucher. Lịch đã hủy không thể hủy lại
-                // (bảng chuyển trạng thái ở trên) nên không hoàn nhiều lần.
-                if ($booking->voucher_id !== null) {
-                    $voucher = Voucher::lockForUpdate()
-                        ->find($booking->voucher_id);
-
-                    if ($voucher && $voucher->used_count > 0) {
-                        $voucher->decrement('used_count');
-                    }
-                }
-
-                $booking->update([
-                    'status' => 'cancelled',
-                    'expires_at' => null
-                ]);
-            }
+            $booking->update([
+                'status' => $data['status']
+            ]);
 
             return response()->json([
                 'message' => 'Cập nhật trạng thái thành công.',
-                'booking' => $booking->fresh(['payments'])
+                'booking' => $booking
             ]);
         });
     }
 
-    // ------------------------------------------------------------------
-    // MY13: Ghi nhận đã thu tiền mặt
-    // ------------------------------------------------------------------
-    public function markCashPaid(Request $request, $id)
+    // =====================================================================
+    // TUYỂN MẪU TÓC (F04 - DY15 / BUG11)
+    // Owner đăng / sửa tin -> "pending" -> Admin duyệt "open" hoặc "rejected" -> Owner/Admin "closed".
+    // =====================================================================
+
+    private function hairModelRules(): array
     {
-        $data = $request->validate([
-            'complete' => 'nullable|boolean'
-        ]);
-
-        return DB::transaction(function () use ($request, $id, $data) {
-
-            $booking = Booking::whereIn(
-                    'salon_id',
-                    $this->ownedSalonIds($request)
-                )
-                ->lockForUpdate()
-                ->findOrFail($id);
-
-            if ($booking->status !== 'confirmed') {
-                return response()->json([
-                    'message' => 'Chỉ ghi nhận thu tiền cho lịch đã xác nhận.'
-                ], 422);
-            }
-
-            $payments = Payment::where('booking_id', $booking->id)
-                ->lockForUpdate()
-                ->get();
-
-            if ($payments->contains('status', 'paid')) {
-                return response()->json([
-                    'message' => 'Lịch này đã được ghi nhận thanh toán.'
-                ], 422);
-            }
-
-            $payment = $payments->first(
-                fn ($p) => $p->method === 'cash'
-                    && $p->status === 'pending'
-            );
-
-            if (!$payment) {
-                return response()->json([
-                    'message' => 'Lịch này không có giao dịch tiền mặt đang chờ thu.'
-                ], 422);
-            }
-
-            $payment->update([
-                'status' => 'paid',
-                'paid_at' => now()
-            ]);
-
-            if ($request->boolean('complete')) {
-                $booking->update(['status' => 'completed']);
-            }
-
-            return response()->json([
-                'message' => 'Đã ghi nhận thu tiền mặt.',
-                'booking' => $booking->fresh(['payments'])
-            ]);
-        });
+        return [
+            'title' => 'required|string|min:5|max:255',
+            'description' => 'nullable|string|max:5000',
+            'service_name' => 'nullable|string|max:100',
+            'requirement' => 'nullable|string|max:2000',
+            'benefit' => 'nullable|string|max:255',
+            'slots' => 'required|integer|min:1|max:1000',
+            'deadline' => 'required|date_format:Y-m-d|after_or_equal:today',
+        ];
     }
 
-    // ------------------------------------------------------------------
-    // MY14 - MY15: Tin tuyển mẫu và hồ sơ ứng tuyển
-    // ------------------------------------------------------------------
+    private function hairModelMessages(): array
+    {
+        return [
+            'title.required' => 'Vui lòng nhập tiêu đề tin tuyển mẫu.',
+            'title.min' => 'Tiêu đề tối thiểu 5 ký tự.',
+            'slots.required' => 'Vui lòng nhập số lượng mẫu cần tuyển.',
+            'slots.min' => 'Số lượng mẫu tối thiểu là 1.',
+            'deadline.required' => 'Vui lòng chọn hạn ứng tuyển.',
+            'deadline.after_or_equal' => 'Hạn ứng tuyển không được ở quá khứ.',
+            'deadline.date_format' => 'Hạn ứng tuyển phải có dạng YYYY-MM-DD.',
+        ];
+    }
+
+    /** Tin tuyển mẫu thuộc một trong các salon của owner đang đăng nhập (không thì 404) */
+    private function ownedHairModel(Request $request, $id): HairModel
+    {
+        return HairModel::whereHas('salon', fn ($q) => $q->where('owner_id', $request->user()->id))
+            ->findOrFail($id);
+    }
+
+    // 8. Danh sách tin tuyển mẫu + hồ sơ ứng tuyển của salon mình
     public function hairModels(Request $request)
     {
-        $models = HairModel::whereIn(
-                'salon_id',
-                $this->ownedSalonIds($request)
-            )
-            ->withCount('applications')
-            ->orderByDesc('id')
-            ->get();
+        $salonIds = Salon::where('owner_id', $request->user()->id)->pluck('id');
+
+        $hairModels = HairModel::with([
+            'salon:id,name,status',
+            'applications' => fn ($q) => $q->latest(),
+        ])
+            ->whereIn('salon_id', $salonIds)
+            ->latest()
+            ->get()
+            ->map(function (HairModel $model) {
+                $model->applications->each(fn ($app) => $app->setAttribute(
+                    'photo_url',
+                    $app->hair_photo ? "/hair-model-applications/{$app->id}/photo" : null
+                ));
+
+                return $model;
+            });
 
         return response()->json([
-            'hair_models' => $models
-        ]);
+            'data' => $hairModels,
+            'status_labels' => HairModel::STATUS_LABELS,
+        ])->header('Cache-Control', 'no-store');
     }
 
+    // 9. Tạo tin tuyển mẫu tóc -> luôn ở trạng thái "pending" chờ Admin duyệt
     public function storeHairModel(Request $request)
     {
         $salon = $this->getOwnedSalon($request);
 
-        $data = $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string|max:5000',
-            'slots' => 'nullable|integer|min:1|max:65535',
-            'deadline' => 'nullable|date_format:Y-m-d|after_or_equal:today'
-        ]);
+        if ($salon->status !== 'active') {
+            return response()->json([
+                'message' => 'Salon chưa được Admin duyệt hoặc đang bị khóa, chưa thể đăng tin tuyển mẫu.',
+            ], 403);
+        }
 
-        // Tạm đóng cho đến khi Admin duyệt mở
-        $data['status'] = 'closed';
+        $data = $request->validate($this->hairModelRules(), $this->hairModelMessages());
+        $data['status'] = HairModel::STATUS_PENDING;
 
         $hairModel = $salon->hairModels()->create($data);
 
         return response()->json([
-            'message' => 'Đã tạo tin tuyển mẫu. Chờ Admin mở tin.',
-            'hair_model' => $hairModel
+            'message' => 'Đã gửi tin tuyển mẫu. Tin sẽ hiển thị công khai sau khi Admin duyệt.',
+            'hair_model' => $hairModel->fresh(),
         ], 201);
     }
 
-    public function hairModelApplications(Request $request, $id)
+    // 10. Sửa tin -> quay về "pending" để Admin duyệt lại nội dung mới
+    public function updateHairModel(Request $request, $id)
     {
-        $hairModel = HairModel::whereIn(
-                'salon_id',
-                $this->ownedSalonIds($request)
-            )->findOrFail($id);
+        $hairModel = $this->ownedHairModel($request, $id);
 
-        $applications = HairModelApplication::where(
-                'hair_model_id',
-                $hairModel->id
-            )
-            ->with('user:id,full_name,email,phone')
-            ->latest()
-            ->get();
+        if ($hairModel->status === HairModel::STATUS_CLOSED) {
+            return response()->json([
+                'message' => 'Tin đã đóng không thể sửa. Vui lòng tạo tin tuyển mẫu mới.',
+            ], 422);
+        }
+
+        $data = $request->validate($this->hairModelRules(), $this->hairModelMessages());
+
+        $hairModel->fill($data);
+        if ($hairModel->isDirty()) {
+            $hairModel->status = HairModel::STATUS_PENDING;
+            $hairModel->reject_reason = null;
+            $hairModel->reviewed_at = null;
+            $hairModel->reviewed_by = null;
+        }
+        $hairModel->save();
 
         return response()->json([
-            'hair_model' => $hairModel,
-            'applications' => $applications
+            'message' => $hairModel->wasChanged('status')
+                ? 'Đã cập nhật tin. Tin chuyển về trạng thái chờ Admin duyệt lại.'
+                : 'Đã lưu tin tuyển mẫu.',
+            'hair_model' => $hairModel->fresh(),
         ]);
     }
 
-    public function updateApplicationStatus(Request $request, $id)
+    // 11. Đóng tin (ngừng nhận hồ sơ)
+    public function closeHairModel(Request $request, $id)
+    {
+        $hairModel = $this->ownedHairModel($request, $id);
+
+        if ($hairModel->status === HairModel::STATUS_CLOSED) {
+            return response()->json(['message' => 'Tin tuyển mẫu đã đóng trước đó.'], 422);
+        }
+
+        $hairModel->update(['status' => HairModel::STATUS_CLOSED]);
+
+        return response()->json([
+            'message' => 'Đã đóng tin tuyển mẫu.',
+            'hair_model' => $hairModel->fresh(),
+        ]);
+    }
+
+    // 12. Xóa tin: chỉ khi chưa có hồ sơ ứng tuyển (đã có hồ sơ thì nên đóng tin để giữ lịch sử)
+    public function destroyHairModel(Request $request, $id)
+    {
+        $hairModel = $this->ownedHairModel($request, $id);
+
+        if ($hairModel->applications()->exists()) {
+            return response()->json([
+                'message' => 'Tin đã có hồ sơ ứng tuyển, không thể xóa. Hãy đóng tin để ngừng nhận hồ sơ.',
+            ], 422);
+        }
+
+        $hairModel->delete();
+
+        return response()->json(['message' => 'Đã xóa tin tuyển mẫu.']);
+    }
+
+    // 13. Duyệt / từ chối hồ sơ ứng viên (pending -> approved | rejected)
+    public function updateHairModelApplication(Request $request, $id)
     {
         $data = $request->validate([
-            'status' => 'required|in:approved,rejected'
+            'status' => 'required|in:approved,rejected',
+        ], [
+            'status.in' => 'Trạng thái hồ sơ chỉ nhận approved hoặc rejected.',
         ]);
 
-        $salonIds = $this->ownedSalonIds($request);
-
-        return DB::transaction(function () use ($salonIds, $id, $data) {
-
+        return DB::transaction(function () use ($request, $id, $data) {
             $application = HairModelApplication::whereHas(
-                    'hairModel',
-                    fn ($q) => $q->whereIn('salon_id', $salonIds)
-                )
-                ->lockForUpdate()
-                ->findOrFail($id);
+                'hairModel.salon',
+                fn ($q) => $q->where('owner_id', $request->user()->id)
+            )->lockForUpdate()->findOrFail($id);
 
             if ($application->status !== 'pending') {
-                return response()->json([
-                    'message' => 'Hồ sơ này đã được xử lý.'
-                ], 422);
+                return response()->json(['message' => 'Hồ sơ này đã được xử lý trước đó.'], 422);
             }
 
             if ($data['status'] === 'approved') {
-                $hairModel = HairModel::lockForUpdate()
-                    ->find($application->hair_model_id);
-
-                if ($hairModel && $hairModel->slots !== null) {
-                    $approved = HairModelApplication::where(
-                            'hair_model_id',
-                            $hairModel->id
-                        )
-                        ->where('status', 'approved')
-                        ->count();
-
-                    if ($approved >= $hairModel->slots) {
-                        return response()->json([
-                            'message' => 'Tin tuyển đã đủ số suất.'
-                        ], 422);
-                    }
+                $hairModel = HairModel::lockForUpdate()->findOrFail($application->hair_model_id);
+                $approved = $hairModel->applications()->where('status', 'approved')->count();
+                if ($hairModel->slots !== null && $approved >= $hairModel->slots) {
+                    return response()->json(['message' => 'Tin đã đủ số lượng mẫu được chọn.'], 422);
                 }
             }
 
             $application->update(['status' => $data['status']]);
 
             return response()->json([
-                'message' => 'Đã cập nhật hồ sơ ứng tuyển.',
-                'application' => $application->fresh('user:id,full_name,email,phone')
+                'message' => $data['status'] === 'approved' ? 'Đã chọn ứng viên.' : 'Đã từ chối hồ sơ.',
+                'application' => $application,
             ]);
-        });
-    }
-
-    // ------------------------------------------------------------------
-    // MY16: Tạo lịch hẹn cho ứng viên đã được duyệt
-    // Dùng lại BookingController::store để giữ nguyên mọi quy tắc:
-    // giờ mở cửa, lịch làm việc stylist, chống trùng lịch, giá dịch vụ.
-    // Lịch tạo ra thuộc về tài khoản ứng viên (Customer) ở trạng thái
-    // pending, ứng viên tự chọn cách thanh toán như mọi lịch khác.
-    // ------------------------------------------------------------------
-    public function createBookingFromApplication(Request $request, $id)
-    {
-        $data = $request->validate([
-            'stylist_id' => 'required|integer',
-            'service_ids' => 'required|array|min:1|max:20',
-            'service_ids.*' => 'required|integer|distinct',
-            'booking_date' => 'required|date_format:Y-m-d',
-            'start_time' => 'required|date_format:H:i',
-            'note' => 'nullable|string|max:500'
-        ]);
-
-        $salonIds = $this->ownedSalonIds($request);
-
-        return DB::transaction(function () use ($salonIds, $id, $data) {
-
-            $application = HairModelApplication::with(['hairModel', 'user'])
-                ->whereHas(
-                    'hairModel',
-                    fn ($q) => $q->whereIn('salon_id', $salonIds)
-                )
-                ->lockForUpdate()
-                ->findOrFail($id);
-
-            if ($application->status !== 'approved') {
-                return response()->json([
-                    'message' => 'Chỉ tạo lịch cho hồ sơ đã được duyệt.'
-                ], 422);
-            }
-
-            if ($application->booking_id !== null) {
-                return response()->json([
-                    'message' => 'Hồ sơ này đã có lịch hẹn #'
-                        . $application->booking_id . '.'
-                ], 422);
-            }
-
-            $applicant = $application->user;
-
-            if (
-                !$applicant
-                || $applicant->role !== 'customer'
-                || $applicant->status !== 'active'
-            ) {
-                return response()->json([
-                    'message' => 'Tài khoản ứng viên không còn hợp lệ.'
-                ], 422);
-            }
-
-            $note = 'Lịch mẫu tóc: ' . $application->hairModel->title
-                . ' (hồ sơ #' . $application->id . ')';
-
-            if (!empty($data['note'])) {
-                $note .= ' - ' . trim($data['note']);
-            }
-
-            // Gọi lại nghiệp vụ đặt lịch chung với tư cách ứng viên
-            $inner = Request::create('/booking', 'POST', [
-                'salon_id' => $application->hairModel->salon_id,
-                'stylist_id' => $data['stylist_id'],
-                'service_ids' => $data['service_ids'],
-                'booking_date' => $data['booking_date'],
-                'start_time' => $data['start_time'],
-                'customer_note' => $note
-            ]);
-
-            $inner->headers->set('Accept', 'application/json');
-            $inner->setUserResolver(fn () => $applicant);
-
-            // Lỗi nghiệp vụ (trùng lịch, ngoài giờ...) được ném ra
-            // dưới dạng ValidationException và trả về 422 cho Owner.
-            $response = app(BookingController::class)->store($inner);
-
-            $payload = $response->getData(true);
-            $bookingId = $payload['booking']['id'] ?? null;
-
-            if ($bookingId === null) {
-                return response()->json([
-                    'message' => 'Không tạo được lịch hẹn. Vui lòng thử lại.'
-                ], 500);
-            }
-
-            $application->forceFill(['booking_id' => $bookingId])->save();
-
-            return response()->json([
-                'message' => 'Đã tạo lịch hẹn cho ứng viên. Ứng viên cần chọn '
-                    . 'cách thanh toán trong thời gian giữ chỗ.',
-                'booking' => $payload['booking']
-            ], 201);
         });
     }
 }
