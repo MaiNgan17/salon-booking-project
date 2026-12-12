@@ -161,3 +161,16 @@
 .site-header #auth-action-container button.auth-logout {
     display: none !important;
 }
+
+/* NG32 - Restore header avatar */
+.site-header .sb-profile-avatar {
+    overflow: hidden;
+    border-radius: 50%;
+}
+.site-header .sb-header-avatar-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}

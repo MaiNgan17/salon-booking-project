@@ -80,7 +80,8 @@
       email: user.email || "",
       phone: user.phone || "",
       role: user.role,
-      status: user.status
+      status: user.status,
+      avatar_url: user.avatar_url || null
     };
   }
 
