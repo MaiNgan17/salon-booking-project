@@ -88,8 +88,8 @@
           </div>
 
           <!-- Input ẩn chọn file JPG/PNG & Camera -->
-          <input type="file" id="photo-file-input" accept="image/jpeg,image/png" hidden>
-          <input type="file" id="photo-camera-input" accept="image/jpeg,image/png" capture="user" hidden>
+          <input type="file" id="photo-file-input" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
+          <input type="file" id="photo-camera-input" accept="image/jpeg,image/png,image/webp" capture="user" hidden>
 
           <!-- Trạng thái 1: Vùng tải ảnh mặc định theo Figma -->
           <div class="upload-area" id="upload-area">
@@ -244,8 +244,11 @@
           <!-- Checkbox đồng ý xử lý ảnh -->
           <label class="consent-row" for="consent-checkbox">
             <input type="checkbox" id="consent-checkbox">
-            <span>Tôi đồng ý gửi ảnh chân dung tới dịch vụ AI để phân tích kiểu tóc</span>
+            <span>Tôi đồng ý gửi ảnh chân dung tới dịch vụ AI để phân tích kiểu tóc. Ảnh được lưu riêng tư, chỉ tôi xem lại được và có thể xóa trong lịch sử tư vấn.</span>
           </label>
+          <p class="upload-hint">Ảnh JPG, JPEG, PNG hoặc WEBP · tối đa 5MB · chính diện, đủ sáng, một người.</p>
+          <p class="ai-availability-note" id="ai-availability-note" role="status" hidden></p>
+          <button type="button" class="btn-link-forest" id="btn-open-manual">Không muốn gửi ảnh? Chọn dáng mặt thủ công</button>
         </section>
 
         <!-- CỘT 2: 02. KHÁM PHÁ KIỂU TÓC -->
@@ -331,6 +334,7 @@
             <span class="simulation-badge" id="result-source-badge">KẾT QUẢ TỪ AI</span>
           </div>
           <p class="simulation-note" id="result-source-note" role="note"></p>
+          <p class="result-timing" id="result-timing" hidden></p>
 
           <!-- Ảnh khách + bảng phân tích -->
           <div class="analysis-top">
@@ -354,9 +358,12 @@
             </div>
           </div>
 
+          <!-- Ảnh AI ghép kiểu tóc lên chính khuôn mặt khách (DY05) -->
+          <section class="tier tier-tryon" id="result-tryon" hidden></section>
+
           <!-- 3 tầng kiểu tóc -->
           <section class="tier tier-best" aria-labelledby="tier-best-title">
-            <h3 class="tier-head" id="tier-best-title"><span aria-hidden="true">✓</span> PHÙ HỢP NHẤT</h3>
+            <h3 class="tier-head" id="tier-best-title"><span aria-hidden="true">✓</span> PHÙ HỢP NHẤT (3–5 kiểu · bấm salon để đặt lịch)</h3>
             <div class="tier-body" id="tier-best"></div>
           </section>
           <section class="tier tier-good" aria-labelledby="tier-good-title">
@@ -398,13 +405,30 @@
         </div>
       </section>
 
-      <!-- BƯỚC 5: LỊCH SỬ TƯ VẤN MÔ PHỎNG (localStorage) -->
+      <!-- DY07: CHẾ ĐỘ CHỌN DÁNG MẶT THỦ CÔNG (fallback khi AI lỗi) -->
+      <section class="manual-fallback" id="manual-fallback" aria-labelledby="manual-title" hidden>
+        <div class="result-head">
+          <h2 id="manual-title" class="step-heading">Chọn dáng mặt thủ công</h2>
+          <span class="simulation-badge">KHÔNG DÙNG AI</span>
+        </div>
+        <p class="manual-reason" id="manual-reason" role="status"></p>
+        <div class="manual-controls">
+          <div class="gender-tabs" id="manual-gender" role="group" aria-label="Nhóm kiểu tóc">
+            <button type="button" class="gender-tab" data-gender="nu" aria-pressed="false">Tóc nữ</button>
+            <button type="button" class="gender-tab" data-gender="nam" aria-pressed="false">Tóc nam</button>
+          </div>
+          <div class="manual-shapes" id="manual-face-shapes" role="group" aria-label="Dáng mặt"></div>
+        </div>
+        <div class="manual-result" id="manual-result" aria-live="polite"></div>
+      </section>
+
+      <!-- DY08: LỊCH SỬ TƯ VẤN (lưu ở MySQL, bảng ai_consultations) -->
       <section class="consult-history" id="consult-history" aria-labelledby="history-title" hidden>
         <div class="result-head">
           <h2 id="history-title" class="step-heading">Lịch sử tư vấn gần đây</h2>
           <button type="button" class="btn-link-danger" id="btn-clear-history">Xóa lịch sử</button>
         </div>
-        <p class="history-note">Trình duyệt chỉ lưu tên kiểu phù hợp nhất, điểm và thời gian — không lưu ảnh.</p>
+        <p class="history-note">Lịch sử lưu trên máy chủ SalonBook theo tài khoản của bạn (khách chưa đăng nhập: chỉ trong phiên hiện tại). Ảnh chỉ bạn xem được; bấm “Xóa” để xóa cả ảnh.</p>
         <ol class="history-list" id="history-list"></ol>
       </section>
     </div>

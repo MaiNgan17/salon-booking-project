@@ -196,11 +196,7 @@ function initSalonDetailPage() {
     if (serviceSelect) {
         serviceSelect.innerHTML = '<option value="">Chọn dịch vụ</option>' +
             servicesList.map(s => `<option value="${s.id}">${s.name} - ${Number(s.price).toLocaleString("vi-VN")} ₫</option>`).join("");
-        serviceSelect.addEventListener("change", (e) => {
-            selectServiceById(e.target.value);
-            currentSelection.time = "";
-            renderTimeSlots();
-        });
+        serviceSelect.addEventListener("change", (e) => selectServiceById(e.target.value));
     }
 
     // Tự động chọn dịch vụ nếu URL truyền ?serviceId=...
@@ -214,129 +210,35 @@ function initSalonDetailPage() {
             stylistsList.map(st => `<option value="${st.id}">${st.name}${st.experience ? ` (${st.experience})` : ""}</option>`).join("");
     }
 
-    let slotRequestSequence = 0;
-    let selectedBookingServiceIds = null;
-
-    function serviceIdsForAvailability() {
-        if (Array.isArray(selectedBookingServiceIds)) {
-            return selectedBookingServiceIds;
-        }
-
-        const checkedIds = window.SalonBookCheckedServices?.getIds?.();
-        if (Array.isArray(checkedIds)) return checkedIds.map(String);
-        return currentSelection.serviceId ? [String(currentSelection.serviceId)] : [];
-    }
-
-    async function renderTimeSlots() {
+    function renderTimeSlots() {
         if (!timeGrid) return;
-        const requestId = ++slotRequestSequence;
-        timeGrid.removeAttribute('aria-busy');
-
         if (!currentSelection.stylistId) {
-            currentSelection.time = '';
-            timeGrid.textContent = 'Vui lòng chọn chuyên viên.';
-            updateSummaryUI();
+            timeGrid.innerHTML = '<button type="button" disabled style="padding:10px; width:100%; border:1px dashed #ccc; background:#f9f9f9; color:#666; border-radius:8px;">Vui lòng chọn 02. Chuyên viên</button>';
             return;
         }
         if (!currentSelection.date) {
-            currentSelection.time = '';
-            timeGrid.textContent = 'Vui lòng chọn ngày để xem khung giờ còn trống.';
-            updateSummaryUI();
+            timeGrid.innerHTML = '<button type="button" disabled style="padding:10px; width:100%; border:1px dashed #0c513f; background:#e5f0e8; color:#0c513f; font-weight:600; border-radius:8px;">Vui lòng chọn 03. Ngày dự kiến để xem khung giờ</button>';
             return;
         }
+        const stObj = stylistsList.find(s => String(s.id) === String(currentSelection.stylistId));
+        const slots = (stObj && Array.isArray(stObj.availableHours) && stObj.availableHours.length > 0)
+            ? stObj.availableHours
+            : ["09:00", "10:30", "14:00", "16:00", "18:30"];
 
-        const serviceIds = serviceIdsForAvailability();
-        if (!serviceIds.length) {
-            currentSelection.time = '';
-            timeGrid.textContent = 'Vui lòng chọn ít nhất một dịch vụ để xem khung giờ phù hợp.';
-            updateSummaryUI();
-            return;
-        }
-        if (!window.API?.get) {
-            currentSelection.time = '';
-            timeGrid.textContent = 'Không thể kết nối hệ thống kiểm tra lịch.';
-            updateSummaryUI();
-            return;
-        }
+        timeGrid.innerHTML = slots.map(hour => `
+            <button type="button" class="btn-time-slot" data-time="${hour}" style="padding:8px 14px; margin:4px; border:1px solid #0c513f; border-radius:6px; background:${currentSelection.time === hour ? '#ffc501' : '#fff'}; color:#0c513f; cursor:pointer; font-weight:600;">
+                ${hour}
+            </button>
+        `).join("");
 
-        const previousTime = currentSelection.time;
-        timeGrid.setAttribute('aria-busy', 'true');
-        timeGrid.textContent = 'Đang kiểm tra khung giờ còn trống...';
-
-        try {
-            const response = await window.API.get('/booking/available-slots', {
-                salon_id: product.id,
-                stylist_id: currentSelection.stylistId,
-                date: currentSelection.date,
-                service_ids: serviceIds.map(Number)
-            });
-            if (requestId !== slotRequestSequence) return;
-
-            const slots = Array.isArray(response?.available_slots)
-                ? response.available_slots
-                : [];
-            const availableTimes = new Set(
-                slots.map(slot => String(slot.start_time || '').slice(0, 5))
-            );
-            currentSelection.time = availableTimes.has(previousTime) ? previousTime : '';
-            timeGrid.replaceChildren();
-
-            if (!slots.length) {
-                timeGrid.textContent = response?.message
-                    || 'Không còn khung giờ phù hợp. Vui lòng chọn ngày hoặc chuyên viên khác.';
+        timeGrid.querySelectorAll(".btn-time-slot").forEach(btn => {
+            btn.addEventListener("click", () => {
+                timeGrid.querySelectorAll(".btn-time-slot").forEach(b => { b.style.background = "#fff"; });
+                btn.style.background = "#ffc501";
+                currentSelection.time = btn.getAttribute("data-time");
                 updateSummaryUI();
-                return;
-            }
-
-            slots.forEach(slot => {
-                const time = String(slot.start_time || '').slice(0, 5);
-                if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return;
-
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'btn-time-slot';
-                button.dataset.time = time;
-                button.textContent = time;
-                button.setAttribute('aria-pressed', String(currentSelection.time === time));
-                button.style.cssText = [
-                    'padding:8px 14px',
-                    'margin:4px',
-                    'border:1px solid #0c513f',
-                    'border-radius:6px',
-                    `background:${currentSelection.time === time ? '#ffc501' : '#fff'}`,
-                    'color:#0c513f',
-                    'cursor:pointer',
-                    'font-weight:600'
-                ].join(';');
-
-                button.addEventListener('click', () => {
-                    currentSelection.time = time;
-                    timeGrid.querySelectorAll('.btn-time-slot').forEach(item => {
-                        const active = item === button;
-                        item.setAttribute('aria-pressed', String(active));
-                        item.style.background = active ? '#ffc501' : '#fff';
-                    });
-                    updateSummaryUI();
-                });
-                timeGrid.append(button);
             });
-
-            if (!timeGrid.querySelector('.btn-time-slot')) {
-                timeGrid.textContent = 'Không tìm thấy khung giờ hợp lệ. Vui lòng chọn ngày khác.';
-                currentSelection.time = '';
-            }
-            updateSummaryUI();
-        } catch (error) {
-            if (requestId !== slotRequestSequence) return;
-            currentSelection.time = '';
-            timeGrid.replaceChildren();
-            timeGrid.textContent = error.message || 'Không thể tải khung giờ còn trống. Vui lòng thử lại.';
-            updateSummaryUI();
-        } finally {
-            if (requestId === slotRequestSequence) {
-                timeGrid.removeAttribute('aria-busy');
-            }
-        }
+        });
     }
 
     if (stylistSelect) {
@@ -353,31 +255,11 @@ function initSalonDetailPage() {
     if (dateInput) {
         dateInput.addEventListener("change", (e) => {
             currentSelection.date = e.target.value;
-            // Keep the previous choice while the API checks whether the same
-            // start time is still available on the newly selected date.
+            currentSelection.time = "";
             renderTimeSlots();
             updateSummaryUI();
         });
     }
-
-    document.addEventListener("salonbook:services-changed", event => {
-        selectedBookingServiceIds = Array.isArray(event.detail?.serviceIds)
-            ? event.detail.serviceIds.map(String)
-            : [];
-        currentSelection.time = "";
-        renderTimeSlots();
-        updateSummaryUI();
-    });
-
-    // Refresh again when the customer returns to this tab, because another
-    // customer may have booked a slot while this page was open.
-    const refreshVisibleSlots = () => {
-        if (!document.hidden && currentSelection.stylistId && currentSelection.date) {
-            renderTimeSlots();
-        }
-    };
-    document.addEventListener('visibilitychange', refreshVisibleSlots);
-    window.addEventListener('focus', refreshVisibleSlots);
 
     renderTimeSlots();
 
@@ -394,9 +276,10 @@ function initSalonDetailPage() {
             stylistSelect.dispatchEvent(new Event("change", { bubbles: true }));
         }
         if (dateInput && editItem.date && editItem.date >= todayLocal) {
-            currentSelection.time = editItem.time || "";
             dateInput.value = editItem.date;
             dateInput.dispatchEvent(new Event("change", { bubbles: true }));
+            const slotBtn = timeGrid?.querySelector(`.btn-time-slot[data-time="${editItem.time}"]`);
+            if (slotBtn) slotBtn.click();
         }
         const addBtn = document.getElementById("add-to-cart-btn");
         if (addBtn) addBtn.textContent = "✓ Lưu thay đổi lịch hẹn vào giỏ";
@@ -424,7 +307,7 @@ function initSalonDetailPage() {
                 : window.SalonCart.addToCart(product.id, currentSelection.serviceId, 1, booking);
 
             if (!saved) return alert("Không lưu được vào giỏ. Hãy kiểm tra lại thông tin đã chọn.");
-            showToastSuccess("Đã thêm dịch vụ cùng khung giờ đã chọn vào giỏ!");
+            showToastSuccess("Đã thêm dịch vụ & lịch dự kiến vào giỏ!");
         });
     }
 
@@ -448,55 +331,11 @@ function initSalonDetailPage() {
         window.toastTimer = setTimeout(() => { toast.style.display = "none"; }, 2500);
     }
 
-    // --- BƯỚC 6A: MỤC TUYỂN MẪU TÓC CỦA SALON (HAIRMODELS.JS) ---
+    // --- BƯỚC 6A: MỤC TUYỂN MẪU TÓC CỦA SALON ---
+    // DY12–DY14: tin tuyển mẫu đọc từ MySQL (GET /hair-models?salon_id=) và ứng tuyển bằng form F04 (js/hairmodels.js)
     const hairModelsContainer = document.getElementById("hair-models-list");
-    if (hairModelsContainer) {
-        const allModels = (typeof hairModels !== "undefined" && Array.isArray(hairModels)) ? hairModels : [];
-        const salonModels = allModels.filter(m => String(m.salonId) === String(product.id));
-
-        if (salonModels.length === 0) {
-            hairModelsContainer.innerHTML = `
-                <div style="background:#fff; border:1px dashed #dce7df; border-radius:18px; padding:24px; color:#587269;">
-                    Hiện tại <strong>${product.name}</strong> chưa có tin tuyển mẫu tóc mới.
-                </div>
-            `;
-        } else {
-            hairModelsContainer.innerHTML = salonModels.map(model => `
-                <article style="background:#fff; border:1px solid #dce7df; border-radius:20px; padding:24px; display:flex; flex-direction:column; gap:10px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                        <span style="font-size:12px; font-weight:800; color:#0c513f; background:#e5f0e8; padding:4px 10px; border-radius:999px;">
-                            ${model.serviceName || "Tuyển mẫu"}
-                        </span>
-                        <span style="font-size:12px; font-weight:700; color:#d97706;">
-                            ${model.status || "Đang tuyển"} · Còn ${model.slots || 1} suất
-                        </span>
-                    </div>
-                    <h3 style="margin:4px 0; font-size:19px; color:#0a4336;">${model.title}</h3>
-                    <p style="margin:0; font-size:14px; color:#587269; line-height:1.6;">
-                        <strong>Yêu cầu:</strong> ${model.requirement || "Trao đổi trực tiếp với salon"}
-                    </p>
-                    <p style="margin:0; font-size:14px; color:#0c513f; font-weight:700;">
-                        💰 Chi phí: ${model.cost || "Miễn phí"}
-                    </p>
-                    <small style="color:#587269;">Hạn đăng ký: ${model.deadline || "Đang mở"}</small>
-                    <button type="button" class="btn btn-yellow btn-apply-model" data-model-title="${model.title}" style="margin-top:auto; padding:11px 16px; border-radius:12px;">
-                        Đăng ký làm mẫu tóc ↗
-                    </button>
-                </article>
-            `).join("");
-
-            hairModelsContainer.querySelectorAll(".btn-apply-model").forEach(btn => {
-                btn.addEventListener("click", () => {
-                    const modelTitle = btn.getAttribute("data-model-title");
-                    const applicantName = prompt(`Đăng ký: "${modelTitle}"\nNhập họ và tên của bạn:`);
-                    if (!applicantName || !applicantName.trim()) return;
-                    const applicantPhone = prompt("Nhập số điện thoại liên hệ của bạn:");
-                    if (!applicantPhone || !applicantPhone.trim()) return;
-
-                    showToastSuccess(`Đã gửi hồ sơ ứng tuyển "${modelTitle}" tới ${product.name}!`);
-                });
-            });
-        }
+    if (hairModelsContainer && window.HairModelsUI) {
+        window.HairModelsUI.mount(hairModelsContainer, { salonId: product.id, salonName: product.name });
     }
 
     // --- BƯỚC 6B: MỤC NHẬN XÉT & ĐÁNH GIÁ CỦA SALON ---

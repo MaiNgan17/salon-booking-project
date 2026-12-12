@@ -12,6 +12,7 @@ use App\Http\Controllers\FrontendController;
 use App\Http\Controllers\AiConsultationController;
 use App\Http\Controllers\BookingSupportController;
 use App\Http\Controllers\RefundController;
+use App\Http\Controllers\HairModelApplicationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -217,10 +218,21 @@ Route::middleware(['auth', 'role:customer'])
                 // Admin xóa blog vẫn dùng DELETE /admin/blogs/{id} (admin.blogs.destroy).
 
                 // DY11 - Gửi bài viết
+                Route::get(
+                    '/my-hair-model-applications',
+                    'myHairModelApplications'
+                )->name('hair-models.my-applications');
+
+                // DY11 - Gửi / xóa bài viết của chính mình
                 Route::post(
                     '/blogs/submit',
                     'submitBlog'
                 )->name('blogs.submit');
+
+                Route::delete(
+                    '/blogs/{id}',
+                    'destroyBlog'
+                )->whereNumber('id')->name('blogs.destroy');
 
                 // TH08 - Xem thông tin cá nhân
                 Route::get(
@@ -322,7 +334,26 @@ Route::prefix('owner')
             ->whereNumber('id')->name('applications.status');
         Route::post('/applications/{id}/booking', 'createBookingFromApplication')
             ->whereNumber('id')->name('applications.booking');
+        Route::put('/hair-models/{id}', 'updateHairModel')
+            ->whereNumber('id')->name('hair-models.update');
+
+        Route::patch('/hair-models/{id}/close', 'closeHairModel')
+            ->whereNumber('id')->name('hair-models.close');
+
+        Route::delete('/hair-models/{id}', 'destroyHairModel')
+            ->whereNumber('id')->name('hair-models.destroy');
+
+        Route::patch('/hair-model-applications/{id}/status', 'updateHairModelApplication')
+            ->whereNumber('id')->name('hair-model-applications.status');
     });
+
+/*
+| Ảnh tóc trong hồ sơ ứng tuyển: chỉ người gửi hồ sơ hoặc chủ salon của tin được xem
+*/
+Route::get('/hair-model-applications/{id}/photo', [HairModelApplicationController::class, 'photo'])
+    ->whereNumber('id')
+    ->middleware(['auth', 'role:customer,salon_owner'])
+    ->name('hair-model-applications.photo');
 
 /*
 |--------------------------------------------------------------------------

@@ -78,8 +78,9 @@
             </div>
 
             <form class="th-composer-form" id="composer-form" novalidate hidden>
-              <input type="text" id="post-title" maxlength="100" placeholder="Tiêu đề (không bắt buộc)" aria-label="Tiêu đề">
-              <textarea id="post-content" rows="4" maxlength="500" placeholder="Viết gì đó… dùng #hashtag để gắn chủ đề" aria-label="Nội dung" aria-describedby="post-count err-content"></textarea>
+              <input type="text" id="post-title" name="title" maxlength="100" placeholder="Tiêu đề (không bắt buộc)" aria-label="Tiêu đề" aria-describedby="err-title">
+              <small class="field-error" id="err-title" role="alert"></small>
+              <textarea id="post-content" name="content" rows="4" maxlength="500" placeholder="Viết gì đó… dùng #hashtag để gắn chủ đề" aria-label="Nội dung" aria-describedby="post-count err-content"></textarea>
               <div class="th-composer-meta">
                 <small id="post-count">0/500</small>
                 <small class="field-error" id="err-content" role="alert"></small>
@@ -92,16 +93,19 @@
 
               <div class="th-composer-tools">
                 <label class="th-tool">
-                  <input type="file" id="post-image" accept="image/jpeg,image/png,image/webp" hidden>
+                  <input type="file" id="post-image" name="image" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
                   <span>🖼 Ảnh</span>
                 </label>
-                <select id="post-topic" aria-label="Chủ đề"></select>
-                <select id="post-salon" aria-label="Gắn salon (không bắt buộc)"></select>
+                <select id="post-topic" name="topic" aria-label="Chủ đề"></select>
+                <select id="post-salon" name="salon_id" aria-label="Gắn salon (không bắt buộc)"></select>
               </div>
               <small class="field-error" id="err-topic" role="alert"></small>
+              <small class="field-error" id="err-image" role="alert"></small>
+              <small class="field-error" id="err-salon" role="alert"></small>
+              <p class="field-error th-form-error" id="composer-error" role="alert" hidden></p>
 
               <div class="th-composer-actions">
-                <span class="compose-note">Lưu trên trình duyệt này (bản demo, chưa có máy chủ).</span>
+                <span class="compose-note">Bài viết được lưu trên hệ thống SalonBook và hiển thị công khai. Ảnh JPG/PNG/WEBP tối đa 5MB.</span>
                 <button type="button" class="btn btn-outline-forest" id="composer-cancel">Hủy</button>
                 <button type="submit" class="btn btn-yellow" id="composer-submit">Đăng bài</button>
               </div>
@@ -116,6 +120,7 @@
           <nav class="th-topics" id="topic-chips" aria-label="Chủ đề"></nav>
           <div class="th-active-filter" id="active-filter" hidden></div>
 
+          <div class="th-feed-status" id="feed-status" role="status" aria-live="polite" hidden></div>
           <div class="th-feed" id="feed" aria-live="polite"></div>
 
           <div class="blog-empty" id="feed-empty" hidden>
@@ -174,7 +179,6 @@
   <script src="js/api.js"></script>
   <script src="js/salon-store.js"></script>
   <script src="js/cart.js"></script>
-  <script src="js/blogs.js"></script>
   <script src="js/blog-store.js"></script>
   <script src="js/thread-ui.js"></script>
   <script src="js/blog.js"></script>

@@ -6,9 +6,11 @@ use App\Models\Salon;
 use App\Models\Blog;
 use App\Models\HairModel;
 use App\Models\Voucher;
+use App\Services\HairConsultationAi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PublicController extends Controller
 {
@@ -248,27 +250,37 @@ class PublicController extends Controller
         return array_values(array_filter(array_map(fn ($v) => trim((string) $v), $items), fn ($v) => $v !== ''));
     }
 
-    // 4. Thông tin chức năng tư vấn AI
+    // 4. Thông tin chức năng tư vấn AI (tuvan.html đọc để bật/tắt nút & hiển thị chế độ thủ công)
     public function consultation()
     {
         return response()->json([
             'message' => 'Tư vấn kiểu tóc SalonBook',
             'csrf_token' => csrf_token(),
-            'ai_available' => filled(
-                config('services.openai.key')
-            )
-        ]);
+            'ai_available' => filled(config('services.openai.key')),
+            'image_generation' => filled(config('services.openai.key')) && (bool) config('services.openai.generate_image'),
+            'max_upload_kb' => AiConsultationController::MAX_UPLOAD_KB,
+            'allowed_types' => ['jpg', 'jpeg', 'png', 'webp'],
+            'face_shapes' => HairConsultationAi::FACE_SHAPES,
+            'per_minute' => (int) config('services.openai.per_minute', 5),
+        ])->header('Cache-Control', 'no-store');
     }
 
-    // 5. Danh sách bài viết
+    // 5. Danh sách bài viết (DY09) - Laravel paginator
+    //   keyword, topic, tag (hashtag không dấu #), salon_id, per_page, page
     public function blogs(Request $request)
     {
         $data = $request->validate([
             'keyword' => 'nullable|string|max:255',
+            'topic' => ['nullable', Rule::in(Blog::TOPICS)],
+            'tag' => 'nullable|string|max:50',
+            'salon_id' => 'nullable|integer|min:1',
+            'author' => 'nullable|in:me',
             'per_page' => 'nullable|integer|min:1|max:50',
         ]);
 
-        $query = Blog::with('author:id,full_name')->latest();
+        $query = Blog::with(['author:id,full_name,role', 'salon:id,name,district,image,status'])
+            ->latest()
+            ->orderByDesc('id');
 
         if (! empty($data['keyword'])) {
             $keyword = $data['keyword'];
@@ -277,40 +289,64 @@ class PublicController extends Controller
                     ->orWhere('content', 'like', "%{$keyword}%");
             });
         }
+        if (! empty($data['topic'])) {
+            $query->where('topic', $data['topic']);
+        }
+        if (! empty($data['tag'])) {
+            $tag = ltrim(trim($data['tag']), '#');
+            $query->where('content', 'like', '%#'.str_replace(['%', '_'], ['\%', '\_'], $tag).'%');
+        }
+        if (! empty($data['salon_id'])) {
+            $query->where('salon_id', $data['salon_id']);
+        }
+        if (($data['author'] ?? null) === 'me') {
+            $query->where('author_id', $request->user()?->id ?? 0);
+        }
 
         return response()->json(
-            $query->paginate($data['per_page'] ?? 12)->withQueryString()
+            $query->paginate($data['per_page'] ?? 10)->withQueryString()
         );
     }
 
-    // 6. Chi tiết bài viết
+    // 6. Chi tiết bài viết (DY10)
     public function blogDetail($id)
     {
-        $blog = Blog::with('author:id,full_name')
-            ->findOrFail($id);
+        $blog = ctype_digit((string) $id)
+            ? Blog::with(['author:id,full_name,role', 'salon:id,name,district,image,status'])->find($id)
+            : null;
+
+        if (! $blog) {
+            return response()->json([
+                'message' => 'Không tìm thấy bài viết hoặc bài viết đã bị xóa.',
+            ], 404);
+        }
 
         return response()->json($blog);
     }
 
-// 7. Danh sách tin tuyển mẫu tóc
+    // 7. Danh sách tin tuyển mẫu tóc (DY12)
+    // Chỉ tin đã được Admin duyệt (open), còn hạn ứng tuyển và thuộc salon đang hoạt động.
     public function hairModels(Request $request)
     {
-        $today = now('Asia/Ho_Chi_Minh')->toDateString();
+        $data = $request->validate([
+            'salon_id' => 'nullable|integer|min:1',
+            'keyword' => 'nullable|string|max:255',
+            'per_page' => 'nullable|integer|min:1|max:50',
+        ]);
         $userId = $request->user()?->id;
 
-        $query = HairModel::with('salon:id,name,address,district,image')
+        $query = HairModel::query()
+            ->publiclyVisible()
+            ->with('salon:id,name,address,district,image,salon_type')
             ->withCount([
                 'applications as approved_count' => fn ($q) => $q->where('status', 'approved'),
                 'applications as total_applications_count',
             ])
-            ->whereHas('salon', function ($q) {
-                $q->where('status', 'active');
-            })
-            ->where('status', 'active')
-            ->where(function ($q) use ($today) {
-                $q->whereNull('deadline')
-                    ->orWhereDate('deadline', '>=', $today);
-            });
+            ->when($data['salon_id'] ?? null, fn ($q, $salonId) => $q->where('salon_id', $salonId))
+            ->when($data['keyword'] ?? null, fn ($q, $kw) => $q->where(fn ($w) => $w
+                ->where('title', 'like', "%{$kw}%")
+                ->orWhere('service_name', 'like', "%{$kw}%")
+                ->orWhere('requirement', 'like', "%{$kw}%")));
 
         if ($userId) {
             $query->with([
@@ -318,7 +354,7 @@ class PublicController extends Controller
             ]);
         }
 
-        $hairModels = $query->latest()->paginate(12)->withQueryString();
+        $hairModels = $query->orderBy('deadline')->latest()->paginate($data['per_page'] ?? 12)->withQueryString();
 
         $hairModels->getCollection()->transform(function ($item) use ($userId) {
             $remaining = $item->slots !== null
@@ -330,12 +366,11 @@ class PublicController extends Controller
             $item->is_full = $remaining !== null && $remaining <= 0;
             $item->has_applied = $myApp !== null;
             $item->my_application_status = $myApp?->status;
-            unset($item->applications);
+            $item->makeHidden(['applications', 'reviewed_by', 'reject_reason']);
 
             return $item;
         });
 
         return response()->json($hairModels);
     }
-
 }

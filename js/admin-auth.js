@@ -66,7 +66,7 @@
         const user = await refreshSession();
 
         if (!user) {
-            window.location.replace(location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html" : "/auth.html");
+            window.location.replace("/auth.html");
             return false;
         }
 

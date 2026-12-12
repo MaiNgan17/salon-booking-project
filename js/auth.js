@@ -80,8 +80,7 @@
       email: user.email || "",
       phone: user.phone || "",
       role: user.role,
-      status: user.status,
-      avatar_url: user.avatar_url || null
+      status: user.status
     };
   }
 
@@ -365,7 +364,7 @@
 
     sessionStorage.removeItem(RETURN_KEY);
 
-    location.assign(location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html" : "/auth.html");
+    location.assign("/auth.html");
 
     return true;
   }
@@ -453,7 +452,7 @@
       location.hash;
 
     location.assign(
-      (location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html?next=" : "/auth.html?next=") +
+      "/auth.html?next=" +
       encodeURIComponent(returnPath)
     );
 
@@ -475,7 +474,7 @@
         if (!user) {
           const link = document.createElement("a");
 
-          link.href = location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html" : "/auth.html";
+          link.href = "/auth.html";
           link.className = "btn btn-yellow btn-top";
           link.textContent = "Đăng ký/Đăng nhập";
 
@@ -877,7 +876,7 @@
     renderHeader();
 
     const isAuthPage =
-      location.pathname.toLowerCase() === (location.hostname === "philipng09.github.io" ? "/salon-booking-project/auth.html" : "/auth.html");
+      location.pathname.toLowerCase() === "/auth.html";
 
     if (isAuthPage && user) {
       navigateAfterLogin(user);
