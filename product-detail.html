@@ -52,6 +52,7 @@
       cursor: pointer;
     }
   </style>
+  <link rel="stylesheet" href="css/hairmodels.css">
 </head>
 
 <body>
@@ -356,9 +357,8 @@
         </p>
       </div>
 
-      <div id="hair-models-list"
-           style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;">
-        <!-- Render từ hairmodels.js -->
+      <div id="hair-models-list" class="hm-list" aria-live="polite">
+        <!-- DY12: render từ API GET /hair-models?salon_id= (js/hairmodels.js) -->
       </div>
     </section>
 
@@ -481,7 +481,10 @@
 
       <p>YOUR BEAUTY, YOUR TIME</p>
 
-      <small>Nền tảng kết nối nhiều salon</small>
+      <small>
+        Nguyên mẫu học tập ·
+        Nền tảng kết nối nhiều salon
+      </small>
     </div>
   </footer>
 

@@ -77,8 +77,6 @@ class Booking extends Model
             'booking_id',
             'service_id'
         )
-        // Giữ cả dịch vụ đã ngừng cung cấp để lịch sử không bị mất
-        ->withoutGlobalScope('active')
         ->using(BookingService::class)
         ->withPivot(
             'id',

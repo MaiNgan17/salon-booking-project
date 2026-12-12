@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 
@@ -15,8 +16,10 @@
     <!-- CSS -->
     <link rel="stylesheet" href="./css/admin-dashboard.css">
 
-    <!-- JavaScript: Dùng API Client chung của Laravel thay cho products.js -->
+    <!-- JavaScript: products.js là nguồn dữ liệu salon thật của website -->
+    <script src="./js/products.js" defer></script>
     <script src="./js/api.js" defer></script>
+    <script src="./js/admin-hairmodels.js" defer></script>
     <script src="./js/admin-dashboard.js" defer></script>
 
     <style>
@@ -43,6 +46,7 @@
         }
     </style>
 
+    <link rel="stylesheet" href="./css/hairmodels.css">
 </head>
 
 <body>
@@ -112,6 +116,12 @@
 
                     <button type="button"
                             class="nav-btn"
+                            data-tab="hairModels">
+                        Tin tuyển mẫu
+                    </button>
+
+                    <button type="button"
+                            class="nav-btn"
                             data-tab="revenue">
                         Doanh thu
                     </button>
@@ -165,7 +175,7 @@
 
     <!-- NỘI DUNG -->
 
-    <main class="page-shell">
+    <main class="page-shell"><p style="padding:12px;background:#fff3cd;color:#664d03;border-radius:8px;">Dashboard demo: Authentication uses Laravel. Management data and actions are not yet connected to MySQL.</p>
 
         <div class="page-head">
 
@@ -254,11 +264,9 @@
 
     <div id="toast" role="status"></div>
 
-    <script>
-        // Ẩn nội dung quản trị trước khi xác thực session Laravel
-        document.querySelectorAll(".app-header, main, .site-footer")
-            .forEach(el => { el.style.visibility = "hidden"; });
-    </script>
+    <!-- KIỂM TRA KHỞI TẠO -->
+
+
 
 </body>
 
