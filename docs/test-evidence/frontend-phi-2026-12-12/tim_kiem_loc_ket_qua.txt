@@ -1,0 +1,19 @@
+Ban đầu: Đang hiển thị 10 salon
+1. Từ khóa "hair"                              -> Đang hiển thị 10 salon           ['The Hair Space', 'JUNO HAIR STUDIO', 'Khánh Hair', 'Hair salon NHẬT HƯNG']
+                                                  API: /salons?keyword=hair&page=1&per_page=12
+2. + Quận 1 và Bình Thạnh                      -> Đang hiển thị 3 salon            ['The Hair Space', 'Hair salon NHẬT HƯNG', 'DOTH HAIR']
+                                                  API: /salons?keyword=hair&district=quan-1%2Cbinh-thanh&page=1&per_page=12
+3. + Đối tượng: Unisex                         -> Đang hiển thị 3 salon            ['The Hair Space', 'Hair salon NHẬT HƯNG', 'DOTH HAIR']
+                                                  API: /salons?keyword=hair&district=quan-1%2Cbinh-thanh&salon_type=unisex&page=1&per_page=12
+4. + Nhóm dịch vụ: Nhuộm tóc                   -> Đang hiển thị 3 salon            ['The Hair Space', 'Hair salon NHẬT HƯNG', 'DOTH HAIR']
+                                                  API: /salons?keyword=hair&district=quan-1%2Cbinh-thanh&salon_type=unisex&category=nhuom-toc&page=1&per_page=12
+5. + Khoảng giá trên 500k                      -> Đang hiển thị 3 salon            ['The Hair Space', 'Hair salon NHẬT HƯNG', 'DOTH HAIR']
+                                                  API: /salons?keyword=hair&district=quan-1%2Cbinh-thanh&salon_type=unisex&category=nhuom-toc&price_range=over-500&page=1&per_page=12
+6. + Đánh giá từ 4 sao                         -> Đang hiển thị 3 salon            ['The Hair Space', 'Hair salon NHẬT HƯNG', 'DOTH HAIR']
+                                                  API: /salons?keyword=hair&district=quan-1%2Cbinh-thanh&salon_type=unisex&category=nhuom-toc&price_range=over-500&rating_min=4&page=1&per_page=12
+7. Sắp xếp giá tăng dần                        -> Đang hiển thị 3 salon            ['Hair salon NHẬT HƯNG', 'DOTH HAIR', 'The Hair Space']
+                                                  API: /salons?keyword=hair&district=quan-1%2Cbinh-thanh&salon_type=unisex&category=nhuom-toc&price_range=over-500&rating_min=4&sort=price-asc&page=1&per_page=12
+Không có kết quả: từ khóa "zzz"                -> Đang hiển thị 0 salon            []
+                                                  API: /salons?keyword=zzz&district=quan-1%2Cbinh-thanh&salon_type=unisex&category=nhuom-toc&price_range=over-500&rating_min=4&sort=price-asc&page=1&per_page=12
+   hiện thông báo rỗng: True
+Map markers: 10

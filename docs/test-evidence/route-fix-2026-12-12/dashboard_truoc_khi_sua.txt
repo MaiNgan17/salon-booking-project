@@ -1,0 +1,3 @@
+owner1@salonbook.test      salon-owner.html             API= 7 lỗi404/405/500=[] pageerror=[]
+admin@salonbook.test       admin-dashboard.html         API=14 lỗi404/405/500=['404 GET /admin/users', '404 GET /admin/salons', '404 GET /admin/bookings?page=1', '404 GET /admin/payments?page=1', '404 GET /admin/blogs', '404 GET /admin/reviews'] pageerror=['Không tìm thấy dữ liệu.']
+customer@salonbook.test    booking-select.html?salonId=1 API= 9 lỗi404/405/500=[] pageerror=[]

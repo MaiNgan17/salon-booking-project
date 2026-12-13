@@ -1,0 +1,4 @@
+Tổng số route: 90
+Route hợp lệ: 90
+Route trỏ tới Controller/method không tồn tại: 0
+Route trùng method + URL: 0

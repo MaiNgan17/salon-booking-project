@@ -1,0 +1,2 @@
+Lời gọi API trong frontend: 75
+Không có route tương ứng: 0
