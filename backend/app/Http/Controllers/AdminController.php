@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Salon;
 use App\Models\Booking;
+use App\Models\Payment;
 use App\Models\Blog;
 use App\Models\Review;
 use App\Models\HairModel;
@@ -294,15 +295,7 @@ public function payments(Request $request)
 }
 
 // 11. Danh sách tin tuyển mẫu tóc (HN10)
-public function hairModels(Request $request)
-{
-    $hairModels = HairModel::with(['salon:id,name'])
-        ->when($request->status, fn($q, $status) => $q->where('status', $status))
-        ->latest()
-        ->paginate(20);
 
-    return response()->json($hairModels);
-}
 
 // 12. Danh sách bài Blog (HN12)
 public function blogs()
