@@ -1,6 +1,6 @@
 # SalonBook – Website đặt lịch salon tóc trực tuyến
 
-**Nhóm 06 | Đồ án cuối kỳ | UEH – 2026**
+**Nhóm 03 | Đồ án cuối kỳ | UEH – 2026**
 
 [Website SalonBook](https://salonbook.id.vn/) · [Mã nguồn GitHub](https://github.com/philipng09/salon-booking-project)
 
