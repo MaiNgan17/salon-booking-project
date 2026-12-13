@@ -1,6 +1,6 @@
 # Hướng dẫn cài đặt và chạy dự án SalonBook
 
-**Nhóm 06 – Đồ án cuối kỳ UEH**
+**Nhóm 03 – Đồ án cuối kỳ UEH**
 
 - Website triển khai: [salonbook.id.vn](https://salonbook.id.vn/)
 - Mã nguồn: [salon-booking-project](https://github.com/philipng09/salon-booking-project)
