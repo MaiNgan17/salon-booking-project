@@ -1,0 +1,23 @@
+Lời gọi API trong frontend: 75
+Không có route tương ứng: 21
+  ❌ js/admin-dashboard.js:236  GET /admin/users
+  ❌ js/admin-dashboard.js:237  GET /admin/salons
+  ❌ js/admin-dashboard.js:241  GET /admin/blogs
+  ❌ js/admin-dashboard.js:242  GET /admin/reviews
+  ❌ js/admin-dashboard.js:1684  GET /admin/refunds
+  ❌ js/booking-flow.js:169  GET /booking/available-slots
+  ❌ js/booking-flow.js:391  GET /booking/available-vouchers
+  ❌ js/booking-flow.js:454  POST /booking/voucher-preview
+  ❌ js/booking-flow.js:559  GET /booking/available-slots
+  ❌ js/product-detail.js:267  GET /booking/available-slots
+  ❌ js/salon-owner.js:340  GET /owner/bookings
+  ❌ js/salon-owner.js:363  GET /owner/bookings
+  ❌ js/salon-owner.js:493  PUT /owner/stylists/1
+  ❌ js/salon-owner.js:657  GET /owner/hair-models/1/applications
+  ❌ js/salon-owner.js:736  POST /owner/applications/1/booking
+  ❌ js/salon-owner.js:848  PATCH /owner/bookings/1/cash-paid
+  ❌ js/salon-owner.js:851  PATCH /owner/bookings/1/cash-paid
+  ❌ js/salon-owner.js:865  DELETE /owner/stylists/1
+  ❌ js/salon-owner.js:905  PATCH /owner/stylists/1/schedule
+  ❌ js/salon-owner.js:922  PATCH /owner/services/1/availability
+  ❌ js/salon-owner.js:943  PATCH /owner/applications/1/status

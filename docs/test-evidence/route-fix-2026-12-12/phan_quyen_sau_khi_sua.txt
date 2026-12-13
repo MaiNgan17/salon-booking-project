@@ -1,0 +1,15 @@
+Route                                       Khách vãng lai        Customer     Salon Owner           Admin
+/booking/available-slots                               422             422             422             422
+/booking/available-vouchers                            401             422             403             403
+/booking/voucher-preview                               401             422             403             403
+/my-bookings/1/refund                                  401             200             403             403
+/owner/bookings                                        401             403             200             403
+/owner/services/1/availability                         401             403             422             403
+/owner/hair-models/1/applications                      401             403             200             403
+/admin/users                                           401             403             403             200
+/admin/salons                                          401             403             403             200
+/admin/bookings                                        401             403             403             200
+/admin/payments                                        401             403             403             200
+/admin/blogs                                           401             403             403             200
+/admin/reviews                                         401             403             403             200
+/admin/refunds                                         401             403             403             200

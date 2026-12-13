@@ -1,0 +1,7 @@
+UX1 lọc tức thì: trạng thái đang tải = None | kết quả = Đang hiển thị 2 salon
+UX2 hover thẻ salon: none -> matrix(1, 0, 0, 1, 0, -4)
+   ô giờ: 08:30 10:00 14:00 16:00 17:30
+   có khung giờ trống: True
+UX3 thêm vào giỏ: toast = '' | giỏ 0 -> 1
+UX4 sao chép mã: CUOITUAN20
+UX5 đã xem gần đây: ['Khánh Hair'] hiện = True
