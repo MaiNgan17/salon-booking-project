@@ -1,49 +1,66 @@
-# Hướng dẫn chạy SalonBook trên máy cá nhân
+# Hướng dẫn cài đặt và chạy dự án SalonBook
 
-Phụ trách: Phi (PH01–PH04). Làm theo đúng thứ tự, khoảng 15 phút cho lần đầu.
+**Nhóm 06 – Đồ án cuối kỳ UEH**
 
-Sau khi chạy xong, **mở web tại http://127.0.0.1:8000** (không mở bằng Live Server). Laravel trả luôn các trang HTML/CSS/JS, nên giao diện và API dùng chung một địa chỉ: đăng nhập, session, CSRF và giỏ hàng hoạt động như khi deploy thật.
+- Website triển khai: [salonbook.id.vn](https://salonbook.id.vn/)
+- Mã nguồn: [salon-booking-project](https://github.com/philipng09/salon-booking-project)
 
----
+Hướng dẫn dưới đây dành cho người muốn cài đặt và kiểm thử dự án trên máy cá nhân. Laravel phục vụ cả giao diện HTML/CSS/JavaScript và API trên cùng địa chỉ; không cần chạy Live Server riêng.
 
-## 1. Cần cài trước
+## 1. Yêu cầu môi trường
 
-| Phần mềm | Phiên bản | Ghi chú |
-| --- | --- | --- |
-| PHP | **8.3 trở lên** | Laravel 13 không chạy trên PHP 8.2. XAMPP cũ đi kèm PHP 8.2: tải XAMPP bản PHP 8.3+, hoặc dùng Laragon / Herd |
-| Composer | 2.x | https://getcomposer.org |
-| MySQL hoặc MariaDB | MySQL 8 / MariaDB 10.6+ | MySQL trong XAMPP/Laragon dùng được |
-| Git | bất kỳ | |
+| Phần mềm | Yêu cầu |
+| --- | --- |
+| PHP | 8.3 trở lên, tương thích với Composer lock |
+| Composer | 2.x |
+| MySQL | MySQL 8.x |
+| Git | Dùng để tải mã nguồn (có thể tải ZIP thay thế) |
 
-Kiểm tra nhanh trong terminal:
+Có thể sử dụng XAMPP hoặc Laragon nếu phiên bản PHP đáp ứng yêu cầu. Bật các extension PHP cần thiết, đặc biệt là `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `curl`, `zip`, `xml`, `dom`. Kiểm thử SQLite cần thêm `pdo_sqlite` và `sqlite3`.
 
-```bash
-php -v          # phải thấy PHP 8.3.x hoặc 8.4.x
+Kiểm tra trong Terminal:
+
+```powershell
+php -v
 composer -V
 ```
 
-PHP cần bật các extension: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `curl`, `zip` (trong XAMPP: mở `php.ini`, bỏ dấu `;` trước `extension=...`).
+## 2. Tải mã nguồn và cài đặt Backend
 
-## 2. Lấy source
+Mở Terminal (PowerShell trên Windows), chạy:
 
-```bash
+```powershell
 git clone https://github.com/philipng09/salon-booking-project.git
-cd salon-booking-project
-git checkout -b feature/<module-cua-ban>     # mỗi người làm trên branch riêng
+cd salon-booking-project/backend
+composer install
 ```
 
-## 3. Cài backend
+Nếu tải ZIP từ GitHub, giải nén và mở Terminal tại thư mục `backend`, sau đó chạy `composer install`.
 
-```bash
-cd backend
-composer install
-cp .env.example .env          # Windows PowerShell: copy .env.example .env
+Tạo file cấu hình môi trường nếu chưa có:
+
+```powershell
+Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-Mở `backend/.env`, sửa phần database cho đúng máy mình:
+Trên macOS/Linux, dùng `cp .env.example .env` thay cho `Copy-Item`. Không ghi đè `.env` hoặc tạo lại APP_KEY nếu đang sử dụng một bản cài đặt hiện có.
 
-```env
+## 3. Cấu hình cơ sở dữ liệu
+
+Khởi động MySQL, tạo database rỗng tên `salonbook` bằng phpMyAdmin hoặc chạy SQL:
+
+```sql
+CREATE DATABASE salonbook CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Mở file `backend/.env`, chỉnh các thông số phù hợp với máy cá nhân:
+
+```dotenv
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://127.0.0.1:8000
+
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
@@ -52,177 +69,131 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Tạo database rỗng tên `salonbook` (phpMyAdmin → New → `salonbook`, collation `utf8mb4_unicode_ci`), hoặc:
+`root` và mật khẩu trống chỉ là ví dụ cho môi trường local; thay bằng thông tin MySQL thực tế nếu khác.
 
-```sql
-CREATE DATABASE salonbook CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
+Tại thư mục `backend`, chạy:
 
-## 4. Tạo bảng và dữ liệu mẫu
-
-**Database mới tạo (rỗng):**
-
-```bash
+```powershell
+php artisan config:clear
 php artisan migrate --seed
+php artisan storage:link
 ```
 
-**Database đã có từ trước, chỉ cần cập nhật bảng mới:**
+Lệnh `migrate --seed` tạo bảng và dữ liệu mẫu trên database mới. Nếu database đã có dữ liệu, chỉ chạy `php artisan migrate` để cập nhật cấu trúc; không chạy lại seeder tùy tiện. Nếu liên kết storage đã tồn tại, không cần tạo lại.
 
-```bash
-php artisan migrate
-```
+> Không chạy `migrate:fresh`, `migrate:refresh` hoặc seed dữ liệu mẫu trên database hosting hay database dùng chung có dữ liệu cần giữ.
 
-> ⚠️ Không chạy `php artisan migrate:fresh` trên database đang dùng chung của nhóm: lệnh này **xóa sạch** dữ liệu. Muốn thử cài lại từ đầu thì tạo một database riêng (vd `salonbook_test`), đổi `DB_DATABASE` rồi mới chạy `migrate:fresh --seed`.
+## 4. Khởi động website
 
-Sau khi seed sẽ có: 10 salon, 37 dịch vụ, 21 stylist, 25 tài khoản, 16 lịch hẹn, 16 thanh toán (cash/vnpay), 11 đánh giá, 6 blog, 4 tin tuyển mẫu, 5 voucher.
-
-**Tài khoản mẫu**, mật khẩu chung `password` (chỉ dùng khi chạy local):
-
-| Vai trò | Email |
-| --- | --- |
-| Admin | `admin@salonbook.test` |
-| Chủ salon (salon 1–10) | `owner1@salonbook.test` … `owner10@salonbook.test` |
-| Khách hàng | `customer@salonbook.test`, `customer2@salonbook.test` |
-| Khách bị khóa (test lỗi 403) | `locked@salonbook.test` |
-
-## 5. Chạy web
-
-```bash
+```powershell
 php artisan serve
 ```
 
-Mở **http://127.0.0.1:8000** → trang chủ, http://127.0.0.1:8000/products.html → danh sách salon…
+Mở trình duyệt tại **[http://127.0.0.1:8000](http://127.0.0.1:8000/)**. Giữ Terminal đang chạy trong thời gian sử dụng website.
 
-Kiểm tra API đọc được MySQL:
+Không mở trực tiếp file HTML bằng `file://` hoặc Live Server khi kiểm thử các nghiệp vụ Backend như đăng nhập, đặt lịch và thanh toán.
 
-```bash
-curl -H "Accept: application/json" http://127.0.0.1:8000/salons
-```
+## 5. Tài khoản kiểm thử local
 
-## 6. Gọi API từ giao diện: dùng `js/api.js`
+Các tài khoản dưới đây được tạo bằng `UserSeeder`. Mật khẩu chung: `password`.
 
-Nạp file (đã có sẵn trên các trang khách hàng):
-
-```html
-<script src="js/api.js"></script>
-```
-
-```js
-// Đọc dữ liệu
-const page    = await API.get('/salons', { district: 'quan-1', page: 2 });
-const salons  = API.items(page);            // mảng salon trong paginator Laravel
-const profile = await API.get('/profile');
-
-// Ghi dữ liệu: tự gửi cookie session + CSRF, không cần tự thêm token
-const booking = await API.post('/booking', { salon_id: 1, service_ids: [1, 2], stylist_id: 1 });
-await API.put('/profile', { full_name: 'Nguyễn Văn A' });
-await API.patch(`/owner/bookings/${id}/status`, { status: 'confirmed' });
-await API.delete(`/owner/services/${id}`);
-
-// Upload ảnh
-const form = new FormData(); form.append('image', file);
-await API.upload('/consultation/ai', form);
-
-// Xử lý lỗi
-try {
-  await API.post('/login', { email, password });
-} catch (e) {
-  if (e.status === 422) API.showFieldErrors(formEl, e.errors);   // lỗi theo từng ô nhập
-  else if (e.status === 401) API.redirectToLogin();
-  else alert(e.message);                                          // thông báo tiếng Việt sẵn
-}
-```
-
-| Mã lỗi | `e.message` mặc định | Nên làm |
-| --- | --- | --- |
-| 401 | Bạn cần đăng nhập để tiếp tục | `API.redirectToLogin()` |
-| 403 | Không có quyền / tài khoản bị khóa | Báo lỗi, không cho thao tác |
-| 404 | Không tìm thấy dữ liệu | Hiện trạng thái rỗng |
-| 419 | Phiên hết hạn | `api.js` đã tự lấy token mới và gửi lại 1 lần |
-| 422 | Lỗi đầu tiên của Laravel | `API.showFieldErrors(form, e.errors)` |
-| 429 | Thao tác quá nhanh | Yêu cầu đợi |
-| 500 | Hệ thống đang gặp lỗi | Xem `backend/storage/logs/laravel.log` |
-
-**Sau khi đăng nhập / đăng xuất**: Laravel tự đổi CSRF token qua cookie, `api.js` đọc lại ở mỗi request nên không cần làm gì thêm.
-
-**Không lưu vào localStorage**: mật khẩu, role dùng để phân quyền, booking đã xác nhận, trạng thái thanh toán, doanh thu, review/blog/tin tuyển mẫu (phải lấy từ backend). Giỏ hàng chưa đặt, bộ lọc, chế độ sáng/tối thì được lưu.
-
-## 7. Dữ liệu salon dùng chung: `js/salon-store.js`
-
-Trang nào đang đọc mảng `products` thì nạp thêm, **ngay sau** `products.js`:
-
-```html
-<script src="js/products.js"></script>
-<script src="js/api.js"></script>
-<script src="js/salon-store.js"></script>
-```
-
-- Có Laravel: `products` được thay bằng salon thật trong MySQL, giữ nguyên cấu trúc cũ (`servicesList`, `stylists`, `reviewsList`, `openingHours`…), nên code cũ không phải sửa.
-- Không có Laravel (GitHub Pages): giữ dữ liệu tĩnh `products.js` như trước.
-- Trang vẽ trước khi API trả về thì nghe sự kiện để vẽ lại:
-
-```js
-window.addEventListener('salonbook:salons-loaded', e => {
-  if (e.detail.source === 'api') renderLaiTrangCuaBan();
-});
-```
-
-**ID bàn giao cho đặt lịch (PH11)**, khi dữ liệu lấy từ API:
-
-| Trường trong `products` | Là cột | Gửi Booking API |
-| --- | --- | --- |
-| `salon.id` | `salons.id` | `salon_id: salon.id` |
-| `service.id` (chuỗi), `service.dbId` (số) | `services.id` | `service_ids: [Number(service.id)]` |
-| `stylist.id` (chuỗi), `stylist.dbId` (số) | `stylists.id` | `stylist_id: Number(stylist.id)` |
-| `service.value` | `services.category` | |
-
-Giỏ hàng cũ còn mã tĩnh `s1_1`, `st1_1` sẽ được `salon-store.js` tự đổi sang ID thật. Khi cần tự đổi:
-
-```js
-SalonStore.toBookingIds(salonId, ['s1_1', '2'], 'st1_1');
-// -> { salon_id: 1, service_ids: [1, 2], stylist_id: 1 }
-```
-
-## 8. API salon công khai (Phi phụ trách)
-
-| Route | Mô tả |
+| Vai trò | Email |
 | --- | --- |
-| `GET /` (Accept: application/json) | 8 salon nổi bật + 3 blog mới. Mở bằng trình duyệt thì trả `index.html` |
-| `GET /salons` | Danh sách salon `status = active`, có `services`, `stylists`, `reviews_avg_rating`, `reviews_count`, `min_price`, phân trang |
-| `GET /salons/{id}` | Chi tiết: dịch vụ (theo giá), stylist, đánh giá (kèm tên khách). Không tồn tại / bị khóa → 404 tiếng Việt |
-| `GET /csrf-token` | `{ csrf_token }` cho `api.js` |
+| Customer | `customer@salonbook.test` |
+| Customer thứ hai | `customer2@salonbook.test` |
+| Salon Owner | `owner1@salonbook.test` |
+| Admin | `admin@salonbook.test` |
+| Customer bị khóa (kiểm thử phân quyền) | `locked@salonbook.test` |
 
-Tham số của `GET /salons` (đều không bắt buộc, nhiều giá trị cách nhau bằng dấu phẩy):
+Đây là tài khoản mẫu dành riêng cho database local, không phải thông tin đăng nhập hosting. Có thể đăng ký tài khoản khách hàng mới để kiểm thử.
 
-| Tham số | Ví dụ | Ý nghĩa |
-| --- | --- | --- |
-| `keyword` | `hair` | Tên hoặc địa chỉ |
-| `district` | `quan-1,khac` | Mã quận như ô lọc; `khac` = quận ngoài danh sách |
-| `salon_type` | `nam,unisex` | Đối tượng phục vụ |
-| `category` | `nhuom-toc,phuc-hoi-toc` | Salon phải có **đủ** các nhóm dịch vụ |
-| `price_range` | `under-100` · `100-300` · `300-500` · `over-500` | Có dịch vụ phù hợp trong khoảng giá |
-| `min_price`, `max_price` | `100000` | Khoảng giá tự nhập |
-| `rating_min` | `4.5` | Điểm trung bình tối thiểu |
-| `sort` | `name` · `name-desc` · `rating-desc` · `price-asc` · `price-desc` | Mặc định: mới nhất |
-| `page`, `per_page` | `2`, `12` | `per_page` tối đa 50 |
+## 6. Cấu hình chức năng tích hợp (tùy chọn)
 
-## 9. Lỗi thường gặp
+Các chức năng cơ bản không yêu cầu khóa API của dịch vụ bên ngoài. Để kiểm thử đầy đủ AI, VNPAY và gửi email thực tế, cần cấu hình thông tin riêng trong `backend/.env`.
 
-| Lỗi | Cách xử lý |
+### 6.1. Thanh toán VNPAY Sandbox
+
+```dotenv
+VNPAY_TMN_CODE=
+VNPAY_HASH_SECRET=
+VNPAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+VNPAY_RETURN_URL="${APP_URL}/payments/vnpay/return"
+VNPAY_IPN_URL=
+VNPAY_HOLD_MINUTES=30
+VNPAY_QUERY_URL=https://sandbox.vnpayment.vn/merchant_webapi/api/transaction
+VNPAY_QUERY_IP=127.0.0.1
+VNPAY_QUERY_TIMEOUT=15
+VNPAY_RECONCILE_ENABLED=false
+```
+
+Điền thông tin merchant Sandbox được cấp. IPN cần một địa chỉ HTTPS công khai phù hợp với cấu hình merchant; VNPAY không thể gửi IPN trực tiếp đến localhost. Return URL không tự xác nhận Payment đã thanh toán. Môi trường Sandbox không xử lý tiền thật. Thanh toán tiền mặt không cần cấu hình VNPAY.
+
+### 6.2. AI tư vấn kiểu tóc
+
+```dotenv
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+OPENAI_IMAGE_MODEL=gpt-image-1
+AI_GENERATE_IMAGE=true
+```
+
+Cần API key hợp lệ và quyền sử dụng model tương ứng. Có thể đặt `AI_GENERATE_IMAGE=false` nếu không cần tạo ảnh minh họa. Không sử dụng khóa API của nhóm khi chưa được cấp quyền; việc gọi API có thể phát sinh chi phí.
+
+### 6.3. Email đặt lại mật khẩu
+
+Mặc định local sử dụng `MAIL_MAILER=log`, chỉ ghi email vào log và không gửi đến hộp thư thật. Để kiểm thử nhận email, dùng tài khoản có địa chỉ nhận thư thực tế và cấu hình SMTP do nhà cung cấp cấp:
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtps
+MAIL_HOST=
+MAIL_PORT=465
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM_ADDRESS=
+MAIL_FROM_NAME="SalonBook"
+```
+
+Đây là mẫu cho SMTP TLS trực tiếp trên cổng 465; điều chỉnh host, cổng và scheme theo dịch vụ thực tế. Không sử dụng thông tin SMTP production của nhóm trên máy cá nhân nếu chưa được phép.
+
+Sau khi thay đổi cấu hình, chạy `php artisan config:clear` và khởi động lại tiến trình đang chạy nếu cần.
+
+## 7. Tác vụ định kỳ và kiểm thử
+
+Để chạy Scheduler tại local, mở Terminal thứ hai trong `backend`:
+
+```powershell
+php artisan schedule:list
+php artisan schedule:work
+```
+
+Scheduler hỗ trợ xử lý lịch chưa thanh toán, nhắc lịch và đối soát VNPAY. Đối soát chỉ được kích hoạt khi `VNPAY_RECONCILE_ENABLED=true` và cấu hình QueryDR hợp lệ. Chỉ bật trên môi trường kiểm thử phù hợp; tác vụ có thể cập nhật dữ liệu lịch hẹn và giao dịch.
+
+Chạy kiểm thử tự động tại local:
+
+```powershell
+php artisan config:clear
+php artisan test
+```
+
+Theo `phpunit.xml`, bộ kiểm thử mặc định sử dụng SQLite in-memory. Kiểm tra cấu hình môi trường test trước khi chạy; không trỏ bộ kiểm thử vào database thật. Một số bài kiểm thử MySQL chuyên biệt cần cấu hình riêng.
+
+## 8. Lỗi thường gặp
+
+| Hiện tượng | Hướng xử lý |
 | --- | --- |
-| `Your PHP version (8.2.x) does not satisfy...` | Cài PHP 8.3+ |
-| `could not find driver` | Bật `extension=pdo_mysql` trong `php.ini` |
-| `SQLSTATE[HY000] [1049] Unknown database` | Chưa tạo database `salonbook` |
-| `SQLSTATE[HY000] [2002]` | MySQL chưa chạy (bật MySQL trong XAMPP) |
-| `No application encryption key` | `php artisan key:generate` |
-| Trang trắng / thiếu CSS | Mở http://127.0.0.1:8000, không mở `file://` hoặc Live Server |
-| Đổi `.env` mà không thấy tác dụng | `php artisan config:clear` |
-| Lỗi 419 khi gửi form | Gọi qua `API.post(...)`, không tự `fetch` thiếu CSRF |
+| Composer báo sai phiên bản PHP | Kiểm tra `php -v`, cập nhật PHP tương thích |
+| `could not find driver` | Bật extension `pdo_mysql` (hoặc `pdo_sqlite` khi test) |
+| `Unknown database` | Tạo database và kiểm tra `DB_DATABASE` |
+| Không kết nối được MySQL | Kiểm tra MySQL đã chạy, host, port và tài khoản |
+| Thiếu bảng dữ liệu | Chạy `php artisan migrate:status`, sau đó `php artisan migrate` nếu cần |
+| Thay đổi `.env` chưa có hiệu lực | Chạy `php artisan config:clear` |
+| Không nhận email | Kiểm tra mailer, SMTP và log; chế độ `log` không gửi email thật |
+| AI hoặc VNPAY không hoạt động | Kiểm tra cấu hình và quyền sử dụng dịch vụ tương ứng |
+| Lỗi 500 | Xem lỗi mới nhất trong `backend/storage/logs/` |
 
-## 10. Trước khi tạo Pull Request
+**Lưu ý bảo mật:** Không commit `.env`, APP_KEY, API key, VNPAY Hash Secret, mật khẩu SMTP hoặc thông tin database thật lên GitHub. Không chia sẻ log chứa liên kết đặt lại mật khẩu hoặc thông tin nhạy cảm. `APP_DEBUG=true` chỉ dành cho local.
 
-- Pull `main` mới nhất, chạy lại `php artisan migrate` và kiểm tra trang của mình.
-- Không lỗi đỏ trong Console, không lỗi cú pháp PHP (`php -l file.php`).
-- Không commit `.env`, API key, VNPAY HashSecret, mật khẩu thật, thư mục `vendor/`.
-- Muốn thêm route vào `routes/web.php`: gửi Phi đoạn route cần thêm, không chép đè cả file.
-- PR ghi rõ đã làm mã việc nào, kèm ảnh minh chứng.
+---
+
+[Quay lại README](../README.md)
