@@ -762,6 +762,55 @@
     refreshTimes();
   }
 
+  // NG34 - Real voucher management.
+  let ownerVouchers = [];
+  async function renderVouchers() {
+    const token = renderToken;
+    const result = await API.get(`/owner/vouchers?salon_id=${encodeURIComponent(salonId())}`);
+    if (state.tab !== "vouchers" || token !== renderToken) return;
+    ownerVouchers = result.vouchers || [];
+    $("content").innerHTML = `<div class="card">
+      <div class="toolbar"><h2 style="margin:0;font-size:17px;">Danh sách Voucher</h2>
+        ${button("addVoucher", "", "+ Tạo Voucher", "btn-yellow")}</div>
+      ${table(["Mã / Tên", "Giảm giá", "Giảm tối đa", "Đơn tối thiểu", "Lượt dùng", "Hiệu lực (giờ VN)", "Trạng thái", "Thao tác"], ownerVouchers.map(v => [
+        `<span class="voucher-tag">${esc(v.code)}</span><br>${esc(v.name)}`,
+        v.discount_type === "percent" ? `${esc(Number(v.discount_value))}%` : money(v.discount_value),
+        v.max_discount == null ? "—" : money(v.max_discount), money(v.min_order_value),
+        `${esc(v.used_count)} / ${esc(v.usage_limit ?? "Không giới hạn")}`,
+        `${esc(v.starts_local.replace("T", " "))}<br>→ ${esc(v.expires_local.replace("T", " "))}`,
+        esc(v.status !== "active" ? "Tạm ngưng" : new Date(v.expires_at) <= new Date() ? "Hết hạn" : new Date(v.starts_at) > new Date() ? "Chưa bắt đầu" : v.usage_limit != null && v.used_count >= v.usage_limit ? "Hết lượt" : "Hoạt động"),
+        button("editVoucher", v.id, "Sửa") + " " + button("toggleVoucher", v.id, v.status === "active" ? "Tạm ngưng" : "Kích hoạt")
+      ]))}</div>`;
+  }
+
+  function voucherLocalTime(date) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone:"Asia/Ho_Chi_Minh", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).formatToParts(date).map(p => [p.type,p.value]));
+    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  }
+
+  function voucherForm(item) {
+    const v = item || {code:"", name:"", discount_type:"percent", discount_value:10, min_order_value:0, usage_limit:50, status:"active", starts_local:voucherLocalTime(new Date()), expires_local:voucherLocalTime(new Date(Date.now()+30*86400000))};
+    openModal(item ? "Chỉnh sửa Voucher" : "Tạo Voucher mới", `
+      <label>Mã voucher<input name="code" required maxlength="30" value="${esc(v.code)}"></label>
+      <label>Tên chương trình<input name="name" required maxlength="255" value="${esc(v.name)}"></label>
+      <label>Loại giảm giá<select name="discount_type"><option value="percent" ${v.discount_type === "percent" ? "selected" : ""}>Phần trăm (%)</option><option value="fixed" ${v.discount_type === "fixed" ? "selected" : ""}>Số tiền (VNĐ)</option></select></label>
+      <label>Giá trị giảm<input name="discount_value" required type="number" min="0.01" step="0.01" value="${esc(v.discount_value)}"></label>
+      <label>Giảm tối đa (VNĐ, chỉ áp dụng cho %)<input name="max_discount" type="number" min="0.01" step="0.01" value="${esc(v.max_discount ?? "")}"></label>
+      <label>Đơn tối thiểu (VNĐ)<input name="min_order_value" required type="number" min="0" step="0.01" value="${esc(v.min_order_value)}"></label>
+      <label>Giới hạn lượt (để trống nếu không giới hạn)<input name="usage_limit" type="number" min="1" step="1" value="${esc(v.usage_limit ?? "")}"></label>
+      <label>Bắt đầu (giờ VN)<input name="starts_at" type="datetime-local" required value="${esc(v.starts_local)}"></label>
+      <label>Kết thúc (giờ VN)<input name="expires_at" type="datetime-local" required value="${esc(v.expires_local)}"></label>
+      <label>Trạng thái<select name="status"><option value="active" ${v.status === "active" ? "selected" : ""}>Hoạt động</option><option value="inactive" ${v.status === "inactive" ? "selected" : ""}>Tạm ngưng</option></select></label>
+      ${item ? `<p>Đã sử dụng: ${esc(v.used_count)} lượt (hệ thống tự quản lý).</p>` : ""}
+    `, async values => {
+      const body = {...values, code:values.code.trim().toUpperCase(), max_discount:values.max_discount || null, usage_limit:values.usage_limit || null};
+      if (item) await API.put(`/owner/vouchers/${item.id}`, body);
+      else await API.post("/owner/vouchers", {...body, salon_id:salonId()});
+      notify("Đã lưu voucher.");
+      await render();
+    });
+  }
+
   // ---------- Điều hướng ----------
   const pages = {
     overview: ["Tổng quan", renderOverview, true],
@@ -769,6 +818,7 @@
     revenue: ["Doanh thu", renderRevenue, true],
     stylists: ["Stylist & Khung giờ", renderStylists, false],
     salon: ["Salon & Dịch vụ", renderSalon, false],
+    vouchers: ["Quản lý Voucher", renderVouchers, false],
     models: ["Mẫu tóc", renderModels, false]
   };
 
@@ -839,6 +889,25 @@
     const salon = state.salon;
 
     switch (action) {
+      case "addVoucher": return voucherForm();
+      case "editVoucher": {
+        const voucher = ownerVouchers.find(v => String(v.id) === id);
+        if (voucher) voucherForm(voucher);
+        return;
+      }
+      case "toggleVoucher": {
+        const voucher = ownerVouchers.find(v => String(v.id) === id);
+        if (!voucher) return;
+        const status = voucher.status === "active" ? "inactive" : "active";
+        btn.disabled = true;
+        try {
+          await API.patch(`/owner/vouchers/${voucher.id}/status`, {status});
+          notify("Đã cập nhật trạng thái voucher.");
+          await render();
+        } catch (error) { showError(error); }
+        finally { btn.disabled = false; }
+        return;
+      }
       // --- Lịch hẹn ---
       case "confirm":
         return run(() => API.patch(`/owner/bookings/${id}/status`, { status: "confirmed" }), "Đã xác nhận lịch hẹn.");

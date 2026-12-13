@@ -248,6 +248,84 @@ class SalonOwnerController extends Controller
         );
     }
 
+    // NG34 - Voucher management (only vouchers belonging to the owner).
+    public function vouchers(Request $request)
+    {
+        $salon = $this->getOwnedSalon($request);
+        return response()->json(['vouchers' => Voucher::where('salon_id', $salon->id)
+            ->orderByDesc('id')->get()->map(function (Voucher $voucher) {
+                return array_merge($voucher->toArray(), [
+                    'starts_local' => $voucher->starts_at->copy()->setTimezone(self::TIMEZONE)->format('Y-m-d\TH:i'),
+                    'expires_local' => $voucher->expires_at->copy()->setTimezone(self::TIMEZONE)->format('Y-m-d\TH:i'),
+                ]);
+            })]);
+    }
+
+    private function voucherInput(Request $request, ?Voucher $voucher = null): array
+    {
+        if (is_string($request->input('code'))) {
+            $request->merge(['code' => strtoupper(trim($request->input('code')))]);
+        }
+        $unique = \Illuminate\Validation\Rule::unique('vouchers', 'code');
+        if ($voucher) $unique->ignore($voucher->id);
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:30', 'regex:/^[A-Z0-9_-]+$/', $unique],
+            'name' => 'required|string|max:255',
+            'discount_type' => 'required|in:percent,fixed',
+            'discount_value' => 'required|numeric|min:0.01|max:9999999999.99|decimal:0,2',
+            'max_discount' => 'nullable|numeric|min:0.01|max:9999999999.99|decimal:0,2',
+            'min_order_value' => 'required|numeric|min:0|max:9999999999.99|decimal:0,2',
+            'usage_limit' => 'nullable|integer|min:1|max:4294967295',
+            'starts_at' => 'required|date_format:Y-m-d\TH:i',
+            'expires_at' => 'required|date_format:Y-m-d\TH:i|after:starts_at',
+            'status' => 'required|in:active,inactive',
+        ]);
+        if ($data['discount_type'] === 'percent' && (float) $data['discount_value'] > 100) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['discount_value' => 'Giảm theo phần trăm không được vượt quá 100%.']);
+        }
+        if ($voucher && isset($data['usage_limit']) && $data['usage_limit'] < $voucher->used_count) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['usage_limit' => 'Giới hạn không được nhỏ hơn số lượt đã sử dụng.']);
+        }
+        $data['max_discount'] = $data['discount_type'] === 'percent' ? ($data['max_discount'] ?? null) : null;
+        $data['usage_limit'] = $data['usage_limit'] ?? null;
+        foreach (['starts_at', 'expires_at'] as $key) {
+            $data[$key] = Carbon::createFromFormat('Y-m-d\TH:i', $data[$key], self::TIMEZONE)
+                ->startOfMinute()->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s');
+        }
+        return $data;
+    }
+
+    public function storeVoucher(Request $request)
+    {
+        $salon = $this->getOwnedSalon($request);
+        $data = $this->voucherInput($request);
+        $voucher = Voucher::create(array_merge($data, ['salon_id' => $salon->id, 'used_count' => 0]));
+        return response()->json(['message' => 'Đã tạo voucher.', 'voucher' => $voucher], 201);
+    }
+
+    public function updateVoucher(Request $request, $id)
+    {
+        return DB::transaction(function () use ($request, $id) {
+            $voucher = Voucher::whereIn('salon_id', $this->ownedSalonIds($request))
+                ->lockForUpdate()->findOrFail($id);
+            $data = $this->voucherInput($request, $voucher);
+            // Preserve the code shown in existing booking history.
+            if ($data['code'] !== $voucher->code && $voucher->bookings()->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['code' => 'Không đổi mã voucher đã có lịch hẹn.']);
+            }
+            $voucher->update($data);
+            return response()->json(['message' => 'Đã cập nhật voucher.', 'voucher' => $voucher->fresh()]);
+        }, 3);
+    }
+
+    public function setVoucherStatus(Request $request, $id)
+    {
+        $data = $request->validate(['status' => 'required|in:active,inactive']);
+        $voucher = Voucher::whereIn('salon_id', $this->ownedSalonIds($request))->findOrFail($id);
+        $voucher->update($data);
+        return response()->json(['message' => 'Đã cập nhật trạng thái voucher.']);
+    }
+
     // ------------------------------------------------------------------
     // MY03: Cập nhật thông tin salon
     // ------------------------------------------------------------------
