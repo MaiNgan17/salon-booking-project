@@ -180,3 +180,72 @@
         display: none !important;
     }
 }
+
+/* NG - Keep desktop search visible */
+@media (min-width: 901px) {
+    .site-header .nav-shell .header-search-box {
+        display: inline-flex !important;
+        width: clamp(125px, 13vw, 230px) !important;
+        min-width: 125px !important;
+        max-width: 230px !important;
+        flex-shrink: 0;
+    }
+
+    .site-header .nav-shell .header-search-box input {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .site-header .main-nav .sb-mobile-account-link {
+        display: none !important;
+    }
+}
+
+@media (min-width: 901px) and (max-width: 1439px) {
+    .site-header .container.nav-shell {
+        width: calc(100% - 32px);
+        gap: 12px;
+    }
+
+    .site-header .nav-shell .main-nav {
+        gap: 14px !important;
+    }
+
+    .site-header .main-nav a {
+        font-size: 13px;
+    }
+
+    .site-header .nav-shell .nav-actions {
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+    }
+
+    .site-header .brand {
+        font-size: 21px;
+        gap: 5px;
+    }
+
+    .site-header .brand img {
+        width: 43px;
+        height: 54px;
+    }
+
+    .site-header .sb-profile-name {
+        max-width: 105px;
+        padding: 7px 8px;
+    }
+}
+
+@media (min-width: 901px) and (max-width: 1100px) {
+    .site-header .nav-shell .main-nav {
+        gap: 10px !important;
+    }
+
+    .site-header .sb-profile-name {
+        display: none;
+    }
+
+    .site-header .nav-shell .header-search-box {
+        width: 130px !important;
+    }
+}
