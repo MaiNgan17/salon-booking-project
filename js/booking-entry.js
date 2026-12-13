@@ -58,17 +58,4 @@
   // Must run during script evaluation, before booking-bridge.js registers its capture listener.
   document.addEventListener('click',runBooking,true);
 
-  function addMultiServiceLink(){
-    const salon=findSalon();
-    const anchor=document.getElementById('direct-booking-btn')||document.getElementById('add-to-cart-btn');
-    if(!salon||!anchor||document.getElementById('booking-multi-service-link'))return;
-    const link=document.createElement('a');
-    link.id='booking-multi-service-link';
-    link.href='booking-select.html?salonId='+encodeURIComponent(String(salon.id));
-    link.textContent='✓ Chọn nhiều dịch vụ & đặt lịch';
-    link.style.cssText='display:block;text-align:center;margin-top:12px;padding:12px;border:1px solid #0c513f;border-radius:11px;color:#0c513f;font-weight:750;background:#eef6ef;text-decoration:none';
-    anchor.insertAdjacentElement('afterend',link);
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addMultiServiceLink);
-  else addMultiServiceLink();
 })();

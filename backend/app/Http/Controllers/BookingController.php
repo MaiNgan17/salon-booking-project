@@ -51,6 +51,11 @@ class BookingController extends Controller
         ]);
 
         $result = DB::transaction(function () use ($request, $data) {
+                    // Khóa khách hàng để tuần tự hóa các yêu cầu đặt lịch của cùng một người
+            DB::table('users')
+                ->where('id', $request->user()->id)
+                ->lockForUpdate()
+                ->first();
 
             // Kiểm tra và khóa salon
             $salon = Salon::lockForUpdate()
@@ -140,19 +145,29 @@ class BookingController extends Controller
                 $start
             );
 
-            // Kiểm tra trùng lịch
-            $conflict = Booking::where(
-                    'stylist_id',
-                    $stylist->id
-                )
-                ->whereDate(
-                    'booking_date',
-                    $data['booking_date']
-                )
+            // Kiểm tra trùng lịch của stylist hoặc của chính khách hàng
+            // Hỗ trợ cả trường hợp khách đặt nhiều salon.
+            $conflict = Booking::query()
+                ->whereDate('booking_date', $data['booking_date'])
                 ->whereIn('status', [
                     'pending',
                     'confirmed',
                 ])
+                ->where(function ($query) use ($stylist, $request) {
+                    $query->where('stylist_id', $stylist->id)
+                        ->orWhere('user_id', $request->user()->id);
+                })
+                ->where(function ($query) {
+                    $query->where('status', 'confirmed')
+                        ->orWhereNull('expires_at')
+                        ->orWhere('expires_at', '>', now(self::TIMEZONE))
+                        ->orWhereHas('payments', function ($paymentQuery) {
+                            $paymentQuery->whereIn('status', [
+                                'pending',
+                                'paid',
+                            ]);
+                        });
+                })
                 ->where(
                     'start_time',
                     '<',
@@ -168,7 +183,7 @@ class BookingController extends Controller
 
             if ($conflict) {
                 throw ValidationException::withMessages([
-                    'start_time' => 'Stylist đã có lịch trong khung giờ này.',
+                    'start_time' => 'Stylist đã có lịch hoặc bạn đã có lịch hẹn trùng thời gian.',
                 ]);
             }
 
@@ -221,7 +236,9 @@ class BookingController extends Controller
                 'total_price' => $finalPrice,
                 'customer_note' => $data['customer_note'] ?? null,
                 'status' => 'pending',
-                'expires_at' => null,
+                'expires_at' => now(self::TIMEZONE)->addMinutes(
+                    (int) config('vnpay.hold_minutes', 30)
+                ),
             ]);
 
             // Lưu giá và thời lượng dịch vụ tại lúc đặt
@@ -323,6 +340,10 @@ class BookingController extends Controller
     }
 
     // Kiểm tra khung giờ bắt đầu của stylist
+    // Hỗ trợ 2 dạng lưu available_hours (đồng bộ với BookingSupportController):
+    //   - Dạng phẳng:  ["09:00", "10:30"]  (áp dụng mọi ngày)
+    //   - Dạng theo thứ: {"T2": ["09:00"], "T3": [], ..., "CN": []}
+    //     (mảng rỗng nghĩa là stylist nghỉ ngày đó)
     private function validateStylistHours(
         Stylist $stylist,
         Carbon $start
@@ -338,7 +359,7 @@ class BookingController extends Controller
             );
         }
 
-        // Stylist chưa cấu hình giờ làm việc
+        // Stylist chưa được cấu hình giờ làm việc
         if (
             !is_array($availableHours) ||
             empty($availableHours)
@@ -346,6 +367,43 @@ class BookingController extends Controller
             throw ValidationException::withMessages([
                 'stylist_id' => 'Stylist chưa được cấu hình giờ làm việc.',
             ]);
+        }
+
+        // Dạng theo thứ trong tuần
+        $hasNestedHours = collect($availableHours)->contains(
+            static fn ($value) => is_array($value)
+        );
+
+        if ($hasNestedHours) {
+            $weekdayKeys = [
+                0 => ['CN', '0', 'sunday'],
+                1 => ['T2', '1', 'monday'],
+                2 => ['T3', '2', 'tuesday'],
+                3 => ['T4', '3', 'wednesday'],
+                4 => ['T5', '4', 'thursday'],
+                5 => ['T6', '5', 'friday'],
+                6 => ['T7', '6', 'saturday'],
+            ];
+
+            $dailyHours = [];
+
+            foreach ($weekdayKeys[$start->dayOfWeek] as $key) {
+                if (
+                    isset($availableHours[$key]) &&
+                    is_array($availableHours[$key])
+                ) {
+                    $dailyHours = $availableHours[$key];
+                    break;
+                }
+            }
+
+            if (empty($dailyHours)) {
+                throw ValidationException::withMessages([
+                    'start_time' => 'Stylist nghỉ vào ngày đã chọn.',
+                ]);
+            }
+
+            $availableHours = $dailyHours;
         }
 
         // Chuẩn hóa các mốc giờ
@@ -410,15 +468,15 @@ class BookingController extends Controller
         );
     }
 
-    // TH10 - Chi tiet lich hen
-public function show(Request $request, $id)
+    // TH10 - Chi tiết lịch hẹn
+    public function show(Request $request, $id)
     {
         $booking = Booking::with([
             'salon',
             'stylist',
             'services',
             'voucher',
-            'payments:id,booking_id,status',
+            'payments:id,booking_id,method,payment_method,amount,status,expires_at,paid_at',
             'review',
         ])
             ->where('user_id', $request->user()->id)
@@ -466,12 +524,62 @@ public function show(Request $request, $id)
                     'message' => 'Chỉ được hủy lịch trước giờ hẹn tối thiểu 2 giờ.',
                 ], 422);
             }
+            // NG28: Khóa Payment sau khi đã khóa Booking.
+            $payments = $booking->payments()
+                ->lockForUpdate()
+                ->get();
 
-            // Tạm chặn hủy nếu đã có giao dịch
-            if ($booking->payments()->exists()) {
+            // Kiểm tra toàn bộ giao dịch trước khi thay đổi dữ liệu.
+            foreach ($payments as $payment) {
+                if ($payment->status === 'paid' || $payment->paid_at !== null) {
+                    return response()->json([
+                        'message' => 'Lịch hẹn đã thanh toán. Vui lòng liên hệ hỗ trợ để xử lý.',
+                    ], 422);
+                }
+
+                if (
+                    $payment->method === 'cash' &&
+                    $payment->status === 'pending'
+                ) {
+                    continue;
+                }
+
+                if (
+                    in_array($payment->method, ['cash', 'vnpay'], true) &&
+                    in_array($payment->status, [
+                        'failed',
+                        'cancelled',
+                        'expired',
+                    ], true)
+                ) {
+                    continue;
+                }
+
+                if (
+                    $payment->method === 'vnpay' &&
+                    $payment->status === 'pending'
+                ) {
+                    return response()->json([
+                        'message' => 'Giao dịch VNPAY đang chờ đối soát. Chưa thể hủy lịch.',
+                    ], 422);
+                }
+
                 return response()->json([
-                    'message' => 'Lịch hẹn đã phát sinh giao dịch thanh toán. Vui lòng liên hệ hỗ trợ để xử lý.',
+                    'message' => 'Trạng thái thanh toán chưa cho phép hủy lịch.',
                 ], 422);
+            }
+
+            // Chỉ hủy giao dịch tiền mặt chưa thu.
+            foreach ($payments as $payment) {
+                if (
+                    $payment->method === 'cash' &&
+                    $payment->status === 'pending'
+                ) {
+                    $payment->update([
+                        'status' => 'cancelled',
+                        'expires_at' => null,
+                    ]);
+                }
             }
 
             // Hoàn lại lượt sử dụng voucher

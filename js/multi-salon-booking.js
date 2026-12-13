@@ -1,398 +1,448 @@
-/* SalonBook - Multi-salon appointment checkout (front-end DEMO only).
- * Dependencies: products.js, cart.js, optional auth.js.
- * Date/time and stylist are read from the cart: NEVER ask customer to select again.
- * Multiple services at the SAME salon + stylist + start time become ONE appointment;
- * the combined service duration is used when checking conflicts.
+/* SalonBook multi-salon Booking API flow - HV14.
+ * One database Booking per salon/stylist/date/time group.
+ * A VNPAY Payment is created separately for each Booking; no cross-booking payment batch.
  */
-(function (window) {
+(function (window, document) {
   'use strict';
 
-  const DRAFT_KEY = 'salonbook_multi_booking_draft_v1';
-  const RESULT_KEY = 'salonbook_multi_booking_result_v1';
-  const CONTACT_KEY = 'salonbook_multi_booking_customer_v1';
+  const API = window.API;
+  const DRAFT_KEY = 'salonbook_multi_booking_draft_v2';
+  const CONTACT_KEY = 'salonbook_multi_customer_v2';
+  const RESULT_KEY = 'salonbook_multi_booking_result_v2';
   const $ = id => document.getElementById(id);
-  const currency = value => Number(value || 0).toLocaleString('vi-VN') + ' ₫';
-  const catalog = () => (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
-  const findSalon = id => catalog().find(s => String(s.id) === String(id)) || null;
-  const getItems = () => window.SalonCart?.getTotals?.().items || [];
-  const today = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  };
-  const formatDate = date => /^\d{4}-\d{2}-\d{2}$/.test(date || '')
-    ? `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}` : 'Chưa chọn';
-
-  function realDate(value) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
-    const d = new Date(`${value}T12:00:00`);
-    return !Number.isNaN(d.valueOf()) && d.getFullYear() === Number(value.slice(0, 4)) &&
-      d.getMonth() + 1 === Number(value.slice(5, 7)) && d.getDate() === Number(value.slice(8, 10));
-  }
-  function minuteOf(time) {
-    if (!/^\d{2}:\d{2}$/.test(time || '')) return null;
-    const [hour, minute] = time.split(':').map(Number);
-    return hour < 24 && minute < 60 ? hour * 60 + minute : null;
-  }
-  function timeFromDate(date) {
-    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-  }
-  function read(key) {
+  const money = value => Number(value || 0).toLocaleString('vi-VN') + ' ₫';
+  const read = key => {
     try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (_) { return null; }
+  };
+  const write = (key, value) => {
+    try { sessionStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; }
+  };
+  const text = (id, value) => { if ($(id)) $(id).textContent = String(value ?? '—'); };
+  const notice = (id, message) => {
+    const el = $(id);
+    if (!el) return;
+    el.hidden = !message;
+    el.textContent = message || '';
+  };
+  const dateLabel = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))
+    ? `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}` : '—';
+
+  function allCartItems() {
+    return window.SalonCart?.getTotals?.().items || [];
   }
-  function write(key, data) {
-    try { sessionStorage.setItem(key, JSON.stringify(data)); return true; } catch (_) { return false; }
+  function selectedCartItems() {
+    return window.SalonBookCartSelection?.getSelectedItems?.() || allCartItems();
   }
-  function node(tag, className, value) {
-    const el = document.createElement(tag);
-    if (className) el.className = className;
-    if (value !== undefined) el.textContent = String(value);
-    return el;
-  }
-  function issue(message, keys) {
-    return { message, keys: (keys || []).map(String) };
+  function validCartItems(items) {
+    if (!Array.isArray(items) || !items.length) return 'Vui lòng chọn ít nhất một dịch vụ trong giỏ.';
+    for (const item of items) {
+      if (!item.salonId || !item.serviceId || !item.stylistId || !item.bookingDate || !item.bookingTime) {
+        return `Dịch vụ ${item.serviceName || item.serviceId || ''} chưa có đủ chuyên viên, ngày và giờ.`;
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.bookingDate)) ||
+          !/^\d{2}:\d{2}$/.test(String(item.bookingTime))) {
+        return `Thông tin lịch của ${item.serviceName || item.serviceId} không hợp lệ.`;
+      }
+    }
+    return '';
   }
 
-  function validate(items) {
-    const problems = [];
-    const groups = new Map();
-    const rows = Array.isArray(items) ? items : [];
-    if (!rows.length) return { ok: false, issues: [issue('Vui lòng tích chọn ít nhất một dịch vụ trong giỏ.')], appointments: [], total: 0 };
-
-    for (const item of rows) {
-      const key = String(item.key || `${item.salonId}:${item.serviceId}`);
-      const salon = findSalon(item.salonId);
-      const service = salon?.servicesList?.find(s => String(s.id) === String(item.serviceId));
-      const stylistId = String(item.stylistId || '');
-      const stylist = salon?.stylists?.find(s => String(s.id) === stylistId);
+  function groupAppointments(items) {
+    const map = new Map();
+    items.forEach(item => {
       const date = String(item.bookingDate || item.date || '');
       const time = String(item.bookingTime || item.time || '');
-      const duration = Number(service?.duration);
-      const price = Number(service?.price);
-      const label = `${item.serviceName || service?.name || 'Dịch vụ'} – ${salon?.name || 'salon không xác định'}`;
-      if (!salon || !service) {
-        problems.push(issue(`${label}: không còn trong dữ liệu salon.`, [key]));
-        continue;
-      }
-      if (!stylist || !realDate(date) || minuteOf(time) === null) {
-        problems.push(issue(`${label}: thiếu chuyên viên, ngày hoặc giờ. Hãy chỉnh sửa lịch ở trang chi tiết salon.`, [key]));
-        continue;
-      }
-      if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(price) || price < 0) {
-        problems.push(issue(`${label}: bảng giá hoặc thời lượng dịch vụ không hợp lệ.`, [key]));
-        continue;
-      }
-      if (date < today()) {
-        problems.push(issue(`${label}: ngày đã qua.`, [key]));
-        continue;
-      }
-      const start = new Date(`${date}T${time}:00`);
-      if (!Number.isFinite(start.valueOf()) || !(start.valueOf() > Date.now())) {
-        problems.push(issue(`${label}: khung giờ đã qua.`, [key]));
-        continue;
-      }
-      const dayNames = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
-      if (salon.openingHours?.closedDays?.includes(dayNames[start.getDay()])) {
-        problems.push(issue(`${label}: salon đóng cửa vào ngày đã chọn.`, [key]));
-        continue;
-      }
-      if (!Array.isArray(stylist.availableHours) || !stylist.availableHours.includes(time)) {
-        problems.push(issue(`${label}: khung giờ không thuộc lịch mẫu của chuyên viên.`, [key]));
-        continue;
-      }
-      const groupKey = [salon.id, date, time, stylist.id].join('|');
-      if (!groups.has(groupKey)) {
-        groups.set(groupKey, {
-          salonId: salon.id, salonName: salon.name, address: salon.address || '',
-          date, time, stylistId: stylist.id, stylistName: stylist.name,
-          startMs: start.getTime(), duration: 0, total: 0, services: [], keys: [],
-          open: salon.openingHours?.open || '', close: salon.openingHours?.close || ''
+      const key = [item.salonId, item.stylistId, date, time].join('|');
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          salonId: Number(item.salonId),
+          stylistId: Number(item.stylistId),
+          date,
+          time,
+          serviceIds: [],
+          itemKeys: [],
+          localName: item.salonName || `Salon #${item.salonId}`
         });
       }
-      const appointment = groups.get(groupKey);
-      appointment.services.push({ id: String(service.id), name: service.name, duration, price });
-      appointment.keys.push(key);
-      appointment.duration += duration;
-      appointment.total += price;
-    }
-
-    const appointments = [...groups.values()].sort((a, b) => a.startMs - b.startMs);
-    for (const appt of appointments) {
-      appt.endMs = appt.startMs + appt.duration * 60000;
-      appt.endTime = timeFromDate(new Date(appt.endMs));
-      const startMin = minuteOf(appt.time);
-      const openMin = minuteOf(appt.open);
-      const closeMin = minuteOf(appt.close);
-      if (openMin !== null && startMin < openMin)
-        problems.push(issue(`${appt.salonName}: lịch ${appt.time} sớm hơn giờ mở cửa.`, appt.keys));
-      if (closeMin !== null && startMin + appt.duration > closeMin)
-        problems.push(issue(`${appt.salonName}: ${appt.services.length} dịch vụ kéo dài đến ${appt.endTime}, sau giờ đóng cửa ${appt.close}.`, appt.keys));
-    }
-
-    // Half-open intervals [start, end): adjacent appointments, e.g. 10:00 after 09:00–10:00, are allowed.
-    for (let a = 0; a < appointments.length; a++) {
-      for (let b = a + 1; b < appointments.length; b++) {
-        const first = appointments[a], second = appointments[b];
-        if (first.startMs < second.endMs && second.startMs < first.endMs) {
-          problems.push(issue(
-            `TRÙNG LỊCH: ${first.salonName} (${formatDate(first.date)}, ${first.time}–${first.endTime}) và ` +
-            `${second.salonName} (${formatDate(second.date)}, ${second.time}–${second.endTime}). ` +
-            'Hãy đổi thời gian tại trang chi tiết của một salon.',
-            [...first.keys, ...second.keys]
-          ));
-        }
+      const group = map.get(key);
+      if (!group.serviceIds.includes(Number(item.serviceId))) {
+        group.serviceIds.push(Number(item.serviceId));
       }
-    }
-
-    return {
-      ok: problems.length === 0, issues: problems,
-      appointments,
-      total: appointments.reduce((s, a) => s + a.total, 0),
-      serviceCount: appointments.reduce((s, a) => s + a.services.length, 0),
-      salonCount: new Set(appointments.map(a => String(a.salonId))).size
-    };
+      group.itemKeys.push(String(item.key));
+    });
+    return [...map.values()];
   }
 
-  function selectedFromCart() {
-    const select = window.SalonBookCartSelection;
-    return typeof select?.getSelectedItems === 'function' ? select.getSelectedItems() : [];
-  }
-
-  function setNotice(element, message) {
-    if (!element) return;
-    element.hidden = !message;
-    element.textContent = message || '';
-  }
-  function markInvalid(keys) {
-    const root = $('cart-items');
-    if (!root) return;
-    const invalid = new Set(keys.map(String));
-    root.querySelectorAll('.cart-service-row').forEach(row =>
-      row.classList.toggle('sb-batch-invalid', invalid.has(String(row.dataset.itemKey))));
-  }
   function startFromCartItems(items) {
-    const error = $('cart-batch-error');
-    const check = validate(items);
-    if (!check.ok) {
-      setNotice(error, check.issues.map(x => x.message).join('\n\n'));
-      markInvalid(check.issues.flatMap(x => x.keys));
-      error?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const error = validCartItems(items);
+    if (error) {
+      notice('cart-batch-error', error);
+      notice('sb-multi-status', error);
       return false;
     }
     const draft = {
-      selections: items.map(i => ({
-        key: String(i.key), salonId: String(i.salonId), serviceId: String(i.serviceId),
-        stylistId: String(i.stylistId), date: String(i.bookingDate || i.date),
-        time: String(i.bookingTime || i.time)
+      selections: items.map(item => ({
+        key: String(item.key),
+        salonId: Number(item.salonId),
+        serviceId: Number(item.serviceId),
+        stylistId: Number(item.stylistId),
+        date: String(item.bookingDate || item.date),
+        time: String(item.bookingTime || item.time)
       })),
       createdAt: new Date().toISOString()
     };
     if (!write(DRAFT_KEY, draft)) {
-      setNotice(error, 'Không lưu được danh sách lịch trong trình duyệt.');
+      notice('cart-batch-error', 'Không lưu được bản nháp nhiều salon trong phiên này.');
       return false;
     }
-    sessionStorage.removeItem(RESULT_KEY);
     sessionStorage.removeItem(CONTACT_KEY);
+    sessionStorage.removeItem(RESULT_KEY);
     location.href = 'booking-multi-customer.html';
     return true;
+  }
+
+  function currentDraftItems() {
+    const draft = read(DRAFT_KEY);
+    if (!draft || !Array.isArray(draft.selections) || !draft.selections.length) {
+      return { error: 'Chưa có dịch vụ được chọn. Hãy quay lại giỏ hàng.' };
+    }
+    const current = allCartItems();
+    const chosen = [];
+    for (const saved of draft.selections) {
+      const item = current.find(candidate => String(candidate.key) === String(saved.key));
+      if (!item ||
+          String(item.salonId) !== String(saved.salonId) ||
+          String(item.serviceId) !== String(saved.serviceId) ||
+          String(item.stylistId || '') !== String(saved.stylistId || '') ||
+          String(item.bookingDate || item.date || '') !== String(saved.date || '') ||
+          String(item.bookingTime || item.time || '') !== String(saved.time || '')) {
+        return { error: 'Giỏ hàng đã thay đổi kể từ khi chọn lịch. Vui lòng quay lại giỏ hàng.' };
+      }
+      chosen.push(item);
+    }
+    const validation = validCartItems(chosen);
+    return validation ? { error: validation } : { items: chosen, groups: groupAppointments(chosen) };
+  }
+
+  function renderDraftSummary(groups, items) {
+    const total = items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0);
+    text('sb-multi-total', money(total));
+    text('sb-multi-count', `${items.length} dịch vụ · ${groups.length} lịch riêng · ${new Set(items.map(item => String(item.salonId))).size} salon`);
+    const list = $('sb-multi-appointments');
+    if (!list) return;
+    list.replaceChildren();
+    groups.forEach(group => {
+      const card = document.createElement('article');
+      card.className = 'sb-fg-appointment';
+      const heading = document.createElement('h3');
+      heading.textContent = group.localName;
+      const detail = document.createElement('p');
+      detail.textContent = `${dateLabel(group.date)} · ${group.time} · ${group.serviceIds.length} dịch vụ · stylist #${group.stylistId}`;
+      card.append(heading, detail);
+      list.append(card);
+    });
+  }
+
+  function ensurePaymentMethod(form) {
+    if ($('sb-multi-payment-method')) return $('sb-multi-payment-method');
+    const field = document.createElement('div');
+    field.className = 'sb-batch-field';
+    const label = document.createElement('label');
+    label.htmlFor = 'sb-multi-payment-method';
+    label.textContent = 'Phương thức thanh toán cho từng lịch';
+    const select = document.createElement('select');
+    select.id = 'sb-multi-payment-method';
+    select.name = 'payment_method';
+    select.innerHTML = '<option value="cash">Tiền mặt tại salon</option><option value="vnpay">VNPAY Sandbox (mỗi Booking một giao dịch riêng)</option>';
+    const hint = document.createElement('small');
+    hint.textContent = 'Mỗi Booking sẽ có Payment riêng. Không gộp nhiều salon vào một giao dịch VNPAY.';
+    field.append(label, select, hint);
+    const note = $('sb-multi-note');
+    (note?.closest('.sb-batch-field') || form.lastElementChild)?.insertAdjacentElement('afterend', field);
+    return select;
+  }
+
+  async function initCustomer() {
+    const form = $('sb-multi-customer-form');
+    if (!form) return;
+    if (!API) { hideCheckout('Không tải được API Client.'); return; }
+    const active = currentDraftItems();
+    if (active.error) { hideCheckout(active.error); return; }
+
+    const user = await API.get('/profile').catch(error => {
+      if (error.status === 401) API.redirectToLogin();
+      throw error;
+    }).catch(error => {
+      hideCheckout(error.message || 'Không tải được thông tin khách hàng.');
+      return null;
+    });
+    if (!user) return;
+
+    const profile = user.user || {};
+    const contact = read(CONTACT_KEY) || {};
+    form.elements.namedItem('name').value = profile.full_name || contact.name || '';
+    form.elements.namedItem('phone').value = profile.phone || contact.phone || '';
+    form.elements.namedItem('email').value = profile.email || contact.email || '';
+    const name = form.elements.namedItem('name');
+    const phone = form.elements.namedItem('phone');
+    const email = form.elements.namedItem('email');
+    [name, phone, email].forEach(input => {
+      if (input && String(input.value || '').trim()) input.readOnly = true;
+    });
+    form.elements.namedItem('note').value = contact.note || '';
+    ensurePaymentMethod(form).value = contact.payment_method || 'cash';
+    renderDraftSummary(active.groups, active.items);
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      notice('sb-multi-error', '');
+      const nameValue = String(name?.value || '').trim();
+      const phoneValue = String(phone?.value || '').replace(/[\s().-]/g, '');
+      if (nameValue.length < 2) return notice('sb-multi-error', 'Tài khoản chưa có họ tên hợp lệ. Hãy cập nhật hồ sơ.');
+      if (!/^0[35789]\d{8}$/.test(phoneValue)) return notice('sb-multi-error', 'Tài khoản chưa có số điện thoại hợp lệ. Hãy cập nhật hồ sơ.');
+      const latest = currentDraftItems();
+      if (latest.error) return notice('sb-multi-error', latest.error);
+      const payload = {
+        name: nameValue,
+        phone: phoneValue,
+        email: String(email?.value || ''),
+        note: String(form.elements.namedItem('note')?.value || '').trim(),
+        payment_method: ensurePaymentMethod(form).value === 'vnpay' ? 'vnpay' : 'cash'
+      };
+      if (!write(CONTACT_KEY, payload)) return notice('sb-multi-error', 'Không lưu được thông tin liên hệ.');
+      location.href = 'booking-multi.html';
+    });
+  }
+
+  function hideCheckout(message, backHref = 'cart.html') {
+    notice('sb-multi-status', message);
+    const layout = document.querySelector('.sb-fg-grid');
+    if (layout) layout.hidden = true;
+    const status = $('sb-multi-status');
+    if (status && !status.querySelector('a')) {
+      const link = document.createElement('a');
+      link.href = backHref;
+      link.textContent = 'Quay lại để chỉnh sửa';
+      status.append(document.createTextNode(' '), link);
+    }
+  }
+
+  function renderReview(groups, items, contact) {
+    const name = $('sb-multi-review-name');
+    const phone = $('sb-multi-review-phone');
+    const email = $('sb-multi-review-email');
+    if (name) name.textContent = contact.name;
+    if (phone) phone.textContent = contact.phone;
+    if (email) email.textContent = contact.email || 'Chưa cung cấp';
+    renderDraftSummary(groups, items);
+  }
+
+  async function createOneBooking(group, contact) {
+    // Refresh current salon/service data before posting. The POST endpoint
+    // still performs authoritative price, ownership and overlap validation.
+    const salonResponse = await API.get('/booking', { salon_id: group.salonId });
+    const salon = salonResponse?.salon;
+    if (!salon) throw new Error('Không tải được dữ liệu salon.');
+    const services = Array.isArray(salon.services) ? salon.services : [];
+    const validIds = new Set(services.map(service => Number(service.id)));
+    if (group.serviceIds.some(id => !validIds.has(id))) {
+      throw new Error('Một dịch vụ đã bị xóa hoặc không còn thuộc salon này.');
+    }
+    const stylistExists = (salon.stylists || []).some(stylist => Number(stylist.id) === group.stylistId);
+    if (!stylistExists) throw new Error('Chuyên viên không còn thuộc salon này.');
+
+    const created = await API.post('/booking', {
+      salon_id: group.salonId,
+      stylist_id: group.stylistId,
+      service_ids: group.serviceIds,
+      booking_date: group.date,
+      start_time: group.time,
+      voucher_code: null,
+      customer_note: contact.note || null
+    });
+    const booking = created?.booking;
+    if (!booking?.id) throw new Error('Máy chủ không trả về mã Booking.');
+
+    const method = contact.payment_method === 'vnpay' ? 'vnpay' : 'cash';
+    let payment = null;
+    let paymentError = '';
+    try {
+      payment = method === 'vnpay'
+        ? await API.post(`/my-bookings/${booking.id}/vnpay`, {})
+        : await API.post(`/my-bookings/${booking.id}/cash`, {});
+    } catch (error) {
+      paymentError = error.message || 'Không tạo được Payment.';
+    }
+    return {
+      ok: true,
+      booking_id: booking.id,
+      salon_id: group.salonId,
+      salon_name: salon.name || group.localName,
+      service_ids: group.serviceIds,
+      date: group.date,
+      time: group.time,
+      total_price: booking.total_price,
+      booking_status: booking.status || 'pending',
+      payment_method: method,
+      payment_status: payment?.payment?.status || payment?.status || (paymentError ? 'not_created' : 'pending'),
+      checkout_url: payment?.checkout_url || null,
+      expires_at: payment?.expires_at || booking.expires_at || null,
+      payment_error: paymentError,
+      item_keys: group.itemKeys
+    };
+  }
+
+  async function initCheckout() {
+    const button = $('sb-multi-confirm');
+    if (!button) return;
+    if (!API) { hideCheckout('Không tải được API Client.'); return; }
+    const active = currentDraftItems();
+    if (active.error) { hideCheckout(active.error); return; }
+    const contact = read(CONTACT_KEY);
+    if (!contact?.name || !contact?.phone) {
+      hideCheckout('Thiếu thông tin khách hàng. Vui lòng nhập lại.', 'booking-multi-customer.html');
+      return;
+    }
+    renderReview(active.groups, active.items, contact);
+    button.addEventListener('click', async () => {
+      notice('sb-multi-error', '');
+      button.disabled = true;
+      button.textContent = 'Đang tạo từng Booking...';
+      const latest = currentDraftItems();
+      if (latest.error) {
+        notice('sb-multi-error', latest.error);
+        button.disabled = false;
+        button.textContent = 'Xác nhận đặt lịch →';
+        return;
+      }
+
+      const results = [];
+      for (const group of latest.groups) {
+        try {
+          results.push(await createOneBooking(group, contact));
+        } catch (error) {
+          results.push({
+            ok: false,
+            salon_id: group.salonId,
+            salon_name: group.localName,
+            date: group.date,
+            time: group.time,
+            error: error.message || 'Không tạo được Booking.',
+            item_keys: group.itemKeys
+          });
+        }
+      }
+
+      // Remove only services belonging to successfully created Bookings.
+      results.filter(result => result.ok).forEach(result => {
+        (result.item_keys || []).forEach(key => window.SalonCart?.removeFromCart?.(key));
+      });
+
+      const total = results.filter(result => result.ok)
+        .reduce((sum, result) => sum + Number(result.total_price || 0), 0);
+      const resultRecord = {
+        created_at: new Date().toISOString(),
+        payment_method: contact.payment_method,
+        results,
+        total
+      };
+      if (!write(RESULT_KEY, resultRecord)) {
+        notice('sb-multi-error', 'Đã tạo Booking nhưng không lưu được kết quả hiển thị trong phiên. Hãy mở lịch sử đặt lịch.');
+        button.disabled = false;
+        return;
+      }
+      sessionStorage.removeItem(CONTACT_KEY);
+      sessionStorage.removeItem(DRAFT_KEY);
+      location.href = 'booking-multi-result.html';
+    });
+  }
+
+  function addText(parent, tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.textContent = String(value ?? '');
+    parent.append(node);
+    return node;
+  }
+
+  function initResult() {
+    const root = $('sb-multi-result-appointments');
+    if (!root) return;
+    const record = read(RESULT_KEY);
+    if (!record || !Array.isArray(record.results)) {
+      notice('sb-multi-result-missing', 'Không tìm thấy kết quả vừa tạo. Hãy mở lịch sử đặt lịch hoặc bắt đầu lại từ giỏ.');
+      return;
+    }
+    root.replaceChildren();
+    let successCount = 0;
+    record.results.forEach(result => {
+      const card = document.createElement('article');
+      card.className = 'sb-fg-appointment';
+      const title = addText(card, 'h3', '', result.salon_name || `Salon #${result.salon_id}`);
+      addText(card, 'p', '', `${dateLabel(result.date)} · ${result.time || '—'}`);
+
+      if (!result.ok) {
+        addText(card, 'p', 'sb-batch-error', `Không tạo được lịch: ${result.error}`);
+      } else {
+        successCount++;
+        addText(card, 'p', '', `Booking #${result.booking_id} · ${money(result.total_price)}`);
+        addText(card, 'p', '', `Trạng thái lịch: ${result.booking_status === 'pending' ? 'Đang chờ xử lý' : result.booking_status}`);
+        addText(card, 'p', '', `Payment: ${result.payment_status === 'pending' ? 'Chờ thanh toán' : result.payment_status}`);
+        if (result.payment_error) {
+          addText(card, 'p', 'sb-batch-error', `Lịch đã tạo nhưng Payment chưa tạo được: ${result.payment_error}`);
+        }
+        if (result.checkout_url) {
+          const pay = addText(card, 'a', 'sb-fg-btn-yellow', 'Thanh toán VNPAY cho Booking này →');
+          pay.href = result.checkout_url;
+          pay.target = '_self';
+          pay.rel = 'noopener';
+        }
+        const detail = addText(card, 'a', 'sb-fg-back', 'Xem trạng thái Booking');
+        detail.href = `booking-result.html?booking_id=${encodeURIComponent(result.booking_id)}&method=${encodeURIComponent(result.payment_method || '')}`;
+      }
+      root.append(card);
+    });
+    text('sb-multi-result-code', `Đã tạo ${successCount}/${record.results.length} Booking`);
+    text('sb-multi-result-count', `${successCount} lịch được tạo thành công · mỗi Booking có Payment riêng`);
+    text('sb-multi-result-total', money(record.total));
   }
 
   function initCart() {
     const button = $('cart-book-all');
     if (!button) return;
-    const error = $('cart-batch-error');
-    function sync() {
-      const selected = selectedFromCart();
-      const salonCount = new Set(selected.map(i => String(i.salonId))).size;
-      button.disabled = selected.length === 0;
-      button.textContent = selected.length
-        ? `Đặt ${selected.length} dịch vụ tại ${salonCount} salon →`
-        : 'Tích chọn dịch vụ để đặt lịch';
-      setNotice(error, '');
-      markInvalid([]);
-    }
-    button.addEventListener('click', () => startFromCartItems(selectedFromCart()));
+    const sync = () => {
+      const items = selectedCartItems();
+      const invalid = validCartItems(items);
+      button.disabled = !items.length;
+      button.textContent = items.length
+        ? `Đặt ${items.length} dịch vụ đã chọn →`
+        : 'Tích chọn dịch vụ để tiếp tục';
+      if (invalid) notice('cart-batch-error', invalid);
+      else notice('cart-batch-error', '');
+    };
+    button.addEventListener('click', () => startFromCartItems(selectedCartItems()));
     window.addEventListener('salonbook:cart-selection-change', sync);
     window.addEventListener('saloncart:change', sync);
     sync();
   }
 
-  function draftValidation() {
-    const draft = read(DRAFT_KEY);
-    if (!draft || !Array.isArray(draft.selections) || !draft.selections.length)
-      return { ok: false, message: 'Chưa có lịch được chọn trong giỏ.' };
-    const all = getItems();
-    const chosen = [];
-    for (const saved of draft.selections) {
-      const current = all.find(x => String(x.key) === String(saved.key));
-      if (!current || String(current.salonId) !== String(saved.salonId) ||
-          String(current.serviceId) !== String(saved.serviceId) ||
-          String(current.stylistId || '') !== String(saved.stylistId || '') ||
-          String(current.bookingDate || current.date || '') !== String(saved.date || '') ||
-          String(current.bookingTime || current.time || '') !== String(saved.time || '')) {
-        return { ok: false, message: 'Giỏ hàng đã thay đổi kể từ khi bạn chọn lịch. Vui lòng quay lại giỏ và xác nhận lại.' };
-      }
-      chosen.push(current);
-    }
-    const evaluated = validate(chosen);
-    if (!evaluated.ok) return { ok: false, message: evaluated.issues.map(x => x.message).join('\n\n') };
-    return { ok: true, draft, evaluated };
+  function init() {
+    initCart();
+    initCustomer().catch(error => hideCheckout(error.message || 'Không tải được thông tin khách hàng.'));
+    initCheckout().catch(error => hideCheckout(error.message || 'Không tải được thông tin Booking.'));
+    initResult();
   }
 
-  function renderAppointments(root, appointments) {
-    root.replaceChildren();
-    for (const appt of appointments) {
-      const card = node('article', 'sb-batch-appointment');
-      const meta = node('div', 'sb-batch-appointment-meta');
-      meta.append(node('h3', '', appt.salonName), node('span', 'sb-batch-date', formatDate(appt.date)));
-      card.append(meta);
-      card.append(node('p', 'sb-batch-address', appt.address || 'Địa chỉ đang cập nhật'));
-      const rows = node('div', 'sb-batch-services');
-      for (const service of appt.services) {
-        const line = node('div', 'sb-batch-service-line');
-        line.append(node('span', '', `${service.name} · ${service.duration} phút`),
-          node('strong', '', currency(service.price)));
-        rows.append(line);
-      }
-      card.append(rows);
-      const footer = node('div', 'sb-batch-schedule');
-      footer.append(node('span', '', `Chuyên viên: ${appt.stylistName}`),
-        node('strong', '', `${appt.time}–${appt.endTime}`));
-      card.append(footer);
-      root.append(card);
-    }
-  }
+  window.SalonBookMultiBooking = Object.freeze({
+    startFromCartItems,
+    groupAppointments,
+    validCartItems
+  });
 
-  function prettyMoney(value) {
-    return new Intl.NumberFormat('vi-VN').format(value) + 'đ';
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
   }
-  function totalsText(evaluated) {
-    const duration = evaluated.appointments.reduce((sum,a)=>sum+a.duration,0);
-    return `${evaluated.serviceCount} dịch vụ · ${evaluated.salonCount} salon · ${duration} phút`;
-  }
-  function validateContact(data) {
-    if (!data || typeof data !== 'object') return 'Vui lòng nhập thông tin khách hàng trước khi xác nhận.';
-    if (String(data.name||'').trim().length < 2) return 'Họ tên cần ít nhất 2 ký tự.';
-    if (!/^0[35789]\d{8}$/.test(String(data.phone||''))) return 'Số điện thoại Việt Nam phải gồm 10 chữ số hợp lệ.';
-    if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email))) return 'Email không hợp lệ.';
-    return '';
-  }
-  function hideCheckout(message) {
-    const status = $('sb-multi-status');
-    setNotice(status, message);
-    const grid = document.querySelector('.sb-fg-grid');
-    if (grid) grid.hidden = true;
-    if (status && !status.querySelector('a')) {
-      status.append(document.createTextNode(' '));
-      const a=node('a','','Quay lại giỏ hoặc nhập thông tin khách hàng');
-      a.href='cart.html';
-      status.append(a);
-    }
-  }
-  function renderReviewAppointments(root, appointments) {
-    if (!root) return;
-    root.replaceChildren();
-    for (const appt of appointments) {
-      const card=node('article','sb-fg-appointment');
-      const left=node('div','sb-fg-appointment-info');
-      left.append(node('h3','',appt.salonName));
-      left.append(node('p','sb-fg-appointment-services',appt.services.map(s=>s.name).join(', ')));
-      left.append(node('p','sb-fg-appointment-meta',`${appt.time}–${appt.endTime} · ${formatDate(appt.date)} · ${appt.stylistName}`));
-      card.append(left,node('strong','sb-fg-appointment-price',prettyMoney(appt.total)));
-      root.append(card);
-    }
-  }
-  function initCustomer() {
-    const form=$('sb-multi-customer-form');
-    if (!form) return;
-    const active=draftValidation();
-    if (!active.ok) { hideCheckout(active.message); return; }
-    const evaluated=active.evaluated;
-    $('sb-multi-total').textContent=prettyMoney(evaluated.total);
-    $('sb-multi-count').textContent=totalsText(evaluated);
-    const user=window.SalonBookAuth?.currentUser?.() || null;
-    const prior=read(CONTACT_KEY) || {};
-    form.elements.namedItem('name').value=prior.name||user?.fullName||user?.name||'';
-    form.elements.namedItem('phone').value=prior.phone||user?.phone||'';
-    form.elements.namedItem('email').value=prior.email||user?.email||'';
-    form.elements.namedItem('note').value=prior.note||'';
-    form.addEventListener('submit',event=>{
-      event.preventDefault();
-      setNotice($('sb-multi-error'),'');
-      if (!form.reportValidity()) return;
-      const contact={
-        name:form.elements.namedItem('name').value.trim(),
-        phone:form.elements.namedItem('phone').value.replace(/[\s().-]/g,''),
-        email:form.elements.namedItem('email').value.trim(),
-        note:form.elements.namedItem('note').value.trim()
-      };
-      const problem=validateContact(contact);
-      if (problem) { setNotice($('sb-multi-error'),problem); return; }
-      const again=draftValidation();
-      if (!again.ok) { setNotice($('sb-multi-error'),again.message); return; }
-      if (!write(CONTACT_KEY,contact)) { setNotice($('sb-multi-error'),'Không lưu được thông tin trong phiên trình duyệt.'); return; }
-      location.href='booking-multi.html';
-    });
-  }
-  function initCheckout() {
-    const button=$('sb-multi-confirm');
-    if (!button) return;
-    const active=draftValidation();
-    if (!active.ok) { hideCheckout(active.message); return; }
-    const contact=read(CONTACT_KEY);
-    const invalid=validateContact(contact);
-    if (invalid) {
-      hideCheckout(invalid);
-      const status=$('sb-multi-status');
-      if (status) { const link=status.querySelector('a'); if(link){link.href='booking-multi-customer.html';link.textContent='Điền thông tin khách hàng';} }
-      return;
-    }
-    const evaluated=active.evaluated;
-    $('sb-multi-review-name').textContent=contact.name;
-    $('sb-multi-review-phone').textContent=contact.phone;
-    $('sb-multi-review-email').textContent=contact.email||'Chưa cung cấp';
-    renderReviewAppointments($('sb-multi-appointments'),evaluated.appointments);
-    $('sb-multi-total').textContent=prettyMoney(evaluated.total);
-    $('sb-multi-count').textContent=totalsText(evaluated);
-    button.addEventListener('click',()=>{
-      setNotice($('sb-multi-error'),'');
-      const current=draftValidation();
-      if (!current.ok) { setNotice($('sb-multi-error'),current.message); return; }
-      const latestContact=read(CONTACT_KEY);
-      const contactError=validateContact(latestContact);
-      if (contactError) { setNotice($('sb-multi-error'),contactError); return; }
-      const result={
-        code:'SB-MULTI-DEMO-'+Date.now().toString(36).toUpperCase(),
-        createdAt:new Date().toISOString(), status:'demo-local-only',
-        total:current.evaluated.total, serviceCount:current.evaluated.serviceCount,
-        // Personal customer details are deliberately not saved in the result.
-        appointments:current.evaluated.appointments.map(a=>({
-          salonId:a.salonId, salonName:a.salonName,address:a.address,
-          stylistId:a.stylistId,stylistName:a.stylistName,
-          date:a.date,time:a.time,endTime:a.endTime,total:a.total,services:a.services
-        }))
-      };
-      if (!write(RESULT_KEY,result)) { setNotice($('sb-multi-error'),'Không lưu được yêu cầu demo.'); return; }
-      sessionStorage.removeItem(CONTACT_KEY);
-      sessionStorage.removeItem(DRAFT_KEY);
-      location.href='booking-multi-result.html';
-    });
-  }
-  function initResult() {
-    const root = $('sb-multi-result-appointments');
-    if (!root) return;
-    const result = read(RESULT_KEY);
-    if (!result || result.status !== 'demo-local-only' || !Array.isArray(result.appointments)) {
-      setNotice($('sb-multi-result-missing'), 'Chưa có yêu cầu demo vừa tạo. Hãy bắt đầu từ giỏ dịch vụ.');
-      return;
-    }
-    $('sb-multi-result-code').textContent = result.code;
-    $('sb-multi-result-count').textContent = `${result.appointments.length} lịch tại ${new Set(result.appointments.map(a => String(a.salonId))).size} salon`;
-    $('sb-multi-result-total').textContent = currency(result.total);
-    renderReviewAppointments(root, result.appointments);
-  }
-
-  window.SalonBookMultiBooking = Object.freeze({validate, formatDate, currency, startFromCartItems});
-  function init() { initCart(); initCustomer(); initCheckout(); initResult(); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})(window);
+})(window, document);

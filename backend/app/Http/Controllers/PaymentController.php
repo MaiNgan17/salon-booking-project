@@ -343,9 +343,20 @@ class PaymentController extends Controller
             ], 400);
         }
 
-        $gatewaySuccess =
+               $gatewaySuccess =
             ($data['vnp_ResponseCode'] ?? '') === '00'
             && ($data['vnp_TransactionStatus'] ?? '') === '00';
+
+        // Redirect browser to the booking result page.
+        // Return URL must not update payment status.
+        if (!$request->expectsJson()) {
+            return redirect()->to(
+                '/booking-result.html?' . http_build_query([
+                    'booking_id' => $payment->booking_id,
+                    'method' => 'vnpay',
+                ])
+            );
+        }
 
         return response()->json([
             'message' => $payment->status === 'paid'
