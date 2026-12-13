@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -11,6 +12,17 @@ class Service extends Model
 {
     protected $table = 'services';
 
+    // MY06 - Dịch vụ ngừng cung cấp (is_active = false) tự động bị ẩn khỏi
+    // trang công khai và không cho đặt mới. Lịch sử Booking vẫn đọc được vì
+    // Booking::services() và BookingService::service() bỏ scope này.
+    // Chủ salon xem đủ dịch vụ bằng withoutGlobalScope('active').
+    protected static function booted(): void
+    {
+        static::addGlobalScope('active', function (Builder $builder) {
+            $builder->where('services.is_active', true);
+        });
+    }
+
     protected $fillable = [
         'salon_id',
         'category',
@@ -18,6 +30,7 @@ class Service extends Model
         'price',
         'duration',
         'description',
+        'is_active',
     ];
 
     protected function casts(): array
@@ -25,6 +38,7 @@ class Service extends Model
         return [
             'price' => 'decimal:2',
             'duration' => 'integer',
+            'is_active' => 'boolean',
         ];
     }
 

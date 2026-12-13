@@ -1,6 +1,6 @@
 /* SalonBook – chọn NHIỀU dịch vụ bằng checkbox ở trang chi tiết salon.
  * Cần nạp sau product-detail.js và trước booking-entry.js / booking-bridge.js.
- * Không sửa dữ liệu products.js, không tạo lịch hẹn thật.
+ * Khung giờ được kiểm tra từ API trước khi khách tiếp tục đặt lịch.
  */
 (function () {
   'use strict';
@@ -149,6 +149,9 @@
         }
       }
       paint();
+      document.dispatchEvent(new CustomEvent('salonbook:services-changed', {
+        detail: { serviceIds: ids() }
+      }));
     }
 
     services.forEach(service => {
@@ -246,7 +249,7 @@
           if (okay) saved++;
         }
         notice(saved === chosen.length
-          ? `Đã thêm ${saved} dịch vụ vào giỏ.${booking ? ' Đã lưu lịch dự kiến.' : ' Bạn có thể chọn lịch sau.'}`
+          ? `Đã thêm ${saved} dịch vụ vào giỏ.${booking ? ' Đã lưu khung giờ đã chọn.' : ' Bạn có thể chọn lịch sau.'}`
           : `Đã lưu ${saved}/${chosen.length} dịch vụ. Vui lòng kiểm tra giỏ.`, saved !== chosen.length);
         return;
       }
@@ -275,6 +278,9 @@
     field.classList.add('sb-multiselect-ready');
     paint();
     window.SalonBookCheckedServices = Object.freeze({ getIds: () => ids(), getServices: () => selectedServices() });
+    document.dispatchEvent(new CustomEvent('salonbook:services-changed', {
+      detail: { serviceIds: ids() }
+    }));
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
