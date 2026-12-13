@@ -294,6 +294,12 @@ Route::prefix('owner')
         Route::put('/salon', 'updateSalon')
             ->name('salon.update');
 
+        // NG34 - Owner voucher management.
+        Route::get('/vouchers', 'vouchers')->name('vouchers.index');
+        Route::post('/vouchers', 'storeVoucher')->name('vouchers.store');
+        Route::put('/vouchers/{id}', 'updateVoucher')->whereNumber('id')->name('vouchers.update');
+        Route::patch('/vouchers/{id}/status', 'setVoucherStatus')->whereNumber('id')->name('vouchers.status');
+
         Route::post('/services', 'storeService')
             ->name('services.store');
 
