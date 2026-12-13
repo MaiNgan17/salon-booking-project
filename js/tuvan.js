@@ -655,10 +655,10 @@ async function loadCurrentUser() {
       const style = styleById(it.style_id);
       const media = style
         ? `<img src="${escapeHtml(style.image)}" alt="Ảnh mẫu kiểu ${escapeHtml(it.name)}" loading="lazy">`
-        : `<span class="tier-placeholder" aria-hidden="true">${escapeHtml(String(it.name).charAt(0))}</span>`;
+        : `<span class="tier-placeholder" aria-hidden="true">Ch&#432;a c&#243; &#7843;nh minh h&#7885;a</span>`;
       return `
         <article class="tier-card is-best">
-          <div class="tier-media">${media}${it.score != null ? `<span class="tier-score">${Number(it.score)}%</span>` : ""}</div>
+          <div class="tier-media">${media}${it.score != null ? `<span class="tier-score">${Number(it.score)}/100</span>` : ""}</div>
           <div class="tier-caption">
             <strong>${escapeHtml(it.name)}</strong>
             ${it.short_desc ? `<span>(${escapeHtml(it.short_desc)})</span>` : ""}
@@ -680,10 +680,10 @@ async function loadCurrentUser() {
       const style = styleById(it.style_id);
       const media = style
         ? `<img src="${escapeHtml(style.image)}" alt="" loading="lazy">`
-        : `<span class="tier-placeholder" aria-hidden="true">${escapeHtml(String(it.name).charAt(0))}</span>`;
+        : `<span class="tier-placeholder" aria-hidden="true">Ch&#432;a c&#243; &#7843;nh minh h&#7885;a</span>`;
       return `
         <figure class="tier-card ${tierClass}">
-          <div class="tier-media">${media}${it.score != null ? `<span class="tier-score">${Number(it.score)}%</span>` : ""}</div>
+          <div class="tier-media">${media}${it.score != null ? `<span class="tier-score">${Number(it.score)}/100</span>` : ""}</div>
           <figcaption class="tier-caption">
             <strong>${escapeHtml(it.name)}</strong>
             ${it.short_desc ? `<span>(${escapeHtml(it.short_desc)})</span>` : ""}
@@ -968,7 +968,7 @@ async function loadCurrentUser() {
           : (style ? `<img src="${escapeHtml(style.image)}" alt="">` : "<span></span>")}
         <div>
           <strong>${escapeHtml(top.name || h.recommended_style || "Kiểu tóc gợi ý")}</strong>
-          <span>${top.score != null ? `Phù hợp ${Number(top.score)}% · ` : ""}${h.face_shape_label ? `${escapeHtml(h.face_shape_label)} · ` : ""}${time}${h.processing_time_ms ? ` · ${(h.processing_time_ms / 1000).toFixed(1)}s` : ""}${h.source === "seed" ? " · dữ liệu mẫu" : ""}</span>
+          <span>${top.score != null ? `Phù hợp ${Number(top.score)}/100 · ` : ""}${h.face_shape_label ? `${escapeHtml(h.face_shape_label)} · ` : ""}${time}${h.processing_time_ms ? ` · ${(h.processing_time_ms / 1000).toFixed(1)}s` : ""}${h.source === "seed" ? " · dữ liệu mẫu" : ""}</span>
         </div>
         <div class="history-actions">
           ${style ? `<button type="button" class="btn btn-outline-forest history-reselect" data-style="${escapeHtml(style.id)}">Chọn lại</button>` : ""}
