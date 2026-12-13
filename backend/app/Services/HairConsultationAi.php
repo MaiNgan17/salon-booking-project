@@ -132,8 +132,19 @@ Bạn là stylist tóc chuyên nghiệp của nền tảng đặt lịch salon S
 Nhiệm vụ: nhìn ảnh chân dung, xác định dáng khuôn mặt, đường chân tóc, chất tóc nhìn thấy được rồi gợi ý kiểu tóc.
 Trả lời hoàn toàn bằng tiếng Việt, ngắn gọn, cụ thể, lịch sự.
 Quy tắc:
-- best: từ 3 đến 5 kiểu PHÙ HỢP NHẤT, sắp theo điểm giảm dần. good: 2–4 kiểu KHÁ PHÙ HỢP. unsuitable: 2–3 kiểu KHÔNG PHÙ HỢP.
-- Ưu tiên kiểu có trong danh mục SalonBook (ghi đúng style_id). Kiểu ngoài danh mục ghi style_id "other" và tên tiếng Việt quen thuộc.
+- Use integer suitability scores from 0 to 100, never 0 to 5 or 0 to 10.
+- best: scores 80-100.
+- good: scores 50-79.
+- unsuitable: scores 0-49.
+- Scores are subjective hairstyle recommendations, not measured probabilities.
+- Do not inflate scores just to fill a group.
+- Only recommend hairstyles from the SalonBook catalog.
+- Use the exact catalog style_id.
+- Never use style_id "other".
+- Do not repeat a hairstyle across groups.
+- Any group may be empty when appropriate.
+- Sort each group by descending score.
+- These rules override any conflicting requested item counts.
 - short_desc là 2–4 chữ mô tả cảm giác kiểu tóc (VD: "bồng bềnh, nữ tính").
 - reason: 1–2 câu, gắn với đặc điểm khuôn mặt NHÌN THẤY trong ảnh và yêu cầu của khách.
 - features: 3–4 đặc điểm nổi bật của khuôn mặt; overall_tips: 3–4 gợi ý tổng quan.
@@ -193,7 +204,7 @@ TXT;
     /** JSON Schema strict cho Structured Outputs */
     private function schema(): array
     {
-        $styleIds = [...array_keys(self::CATALOG), 'other'];
+        $styleIds = array_keys(self::CATALOG);
         $item = [
             'type' => 'object',
             'additionalProperties' => false,
@@ -203,7 +214,7 @@ TXT;
                 'name' => ['type' => 'string'],
                 'short_desc' => ['type' => 'string'],
                 'reason' => ['type' => 'string'],
-                'score' => ['type' => 'integer'],
+                'score' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100, 'description' => 'Hairstyle suitability score on a scale from 0 to 100, not 0 to 5 or 0 to 10.'],
             ],
         ];
         $list = fn () => ['type' => 'array', 'items' => $item];
@@ -254,6 +265,7 @@ TXT;
             return collect(is_array($items) ? $items : [])
                 ->filter(fn ($it) => is_array($it) && filled($it['name'] ?? null))
                 // Không lẫn kiểu khác giới khi khách đã chọn nhóm
+                ->filter(fn ($it) => isset(self::CATALOG[$it['style_id'] ?? '']))
                 ->reject(fn ($it) => $gender && ($g = self::styleGender($it['style_id'] ?? '')) && $g !== $gender)
                 ->map(fn ($it) => [
                     'style_id' => isset(self::CATALOG[$it['style_id'] ?? '']) ? $it['style_id'] : 'other',
@@ -266,15 +278,24 @@ TXT;
                 ->values();
         };
 
-        $best = $clean($data['best'] ?? [])->sortByDesc('score')->values();
-        $good = $clean($data['good'] ?? []);
-        while ($best->count() < 3 && $good->isNotEmpty()) {
-            $best->push($good->shift());
-        }
+        $items = $clean($data['best'] ?? [])
+            ->concat($clean($data['good'] ?? []))
+            ->concat($clean($data['unsuitable'] ?? []))
+            ->unique('style_id')
+            ->sortByDesc('score')
+            ->values();
 
-        $data['best'] = $best->take(5)->values()->all();
-        $data['good'] = $good->take(4)->values()->all();
-        $data['unsuitable'] = $clean($data['unsuitable'] ?? [])->take(3)->values()->all();
+        $data['best'] = $items
+            ->filter(fn ($it) => $it['score'] >= 80)
+            ->take(5)->values()->all();
+
+        $data['good'] = $items
+            ->filter(fn ($it) => $it['score'] >= 50 && $it['score'] < 80)
+            ->take(4)->values()->all();
+
+        $data['unsuitable'] = $items
+            ->filter(fn ($it) => $it['score'] < 50)
+            ->take(6)->values()->all();
 
         foreach (['features', 'overall_tips', 'prompt_notes', 'care_tips'] as $key) {
             $data[$key] = array_values(array_slice(array_filter((array) ($data[$key] ?? []), 'is_string'), 0, 5));
