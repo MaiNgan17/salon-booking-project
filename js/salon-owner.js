@@ -177,7 +177,7 @@
 
     if (booking.status === "confirmed") {
       if (cashPending) {
-        out.push(button("cashPaid", booking.id, "Thu tiền"));
+        // Thu tiền mặt và hoàn tất lịch trong cùng một thao tác.
         out.push(button("cashComplete", booking.id, "Thu tiền & hoàn thành", "btn-yellow"));
       }
       if (paid) out.push(button("complete", booking.id, "Hoàn thành", "btn-primary"));
@@ -847,9 +847,6 @@
       case "cancel":
         if (!confirm("Hủy lịch hẹn này? Voucher (nếu có) sẽ được hoàn lại 1 lượt.")) return;
         return run(() => API.patch(`/owner/bookings/${id}/status`, { status: "cancelled" }), "Đã hủy lịch hẹn.");
-      case "cashPaid":
-        if (!confirm("Xác nhận đã thu tiền mặt của khách?")) return;
-        return run(() => API.patch(`/owner/bookings/${id}/cash-paid`, {}), "Đã ghi nhận thu tiền mặt.");
       case "cashComplete":
         if (!confirm("Xác nhận đã thu tiền mặt và khách đã dùng xong dịch vụ?")) return;
         return run(() => API.patch(`/owner/bookings/${id}/cash-paid`, { complete: true }), "Đã thu tiền và hoàn thành lịch.");
