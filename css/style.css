@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap');
 :root {
   --forest:#0c513f;
   --deep:#063e32;
@@ -22,7 +23,7 @@ html {
 body {
   margin:0;
   background:var(--cream);
-  font-family:Arial,"Segoe UI",sans-serif;
+  font-family:"Be Vietnam Pro", Arial, sans-serif;
   color:var(--ink);
   -webkit-font-smoothing:antialiased
 }

@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    SalonBook - Help Center Styles (Scoped to .hc-page)
    Primary: #0C513F | Accent: #FFC400
    ========================================================================== */
@@ -33,7 +33,7 @@ html {
   --hc-bg: #fbf8f1;
   --hc-header-offset: 96px;
 
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: "Be Vietnam Pro", Arial, sans-serif;
   background-color: var(--hc-bg);
   color: var(--hc-ink);
   padding-bottom: 64px;

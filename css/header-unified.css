@@ -249,3 +249,9 @@
         width: 130px !important;
     }
 }
+/* Hide standalone account button on mobile */
+@media (max-width: 768px) {
+    .site-header #auth-action-container {
+        display: none !important;
+    }
+}
