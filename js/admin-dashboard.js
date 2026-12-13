@@ -1924,6 +1924,18 @@ const payFilter = { method: "", status: "" };
             else button.removeAttribute("aria-current");
         });
 
+        if (tab === "hairModels") {
+            const content = $("content");
+
+            if (window.AdminHairModels) {
+                window.AdminHairModels.render(content);
+            } else {
+                content.textContent = "Cannot load hair model module.";
+            }
+
+            return;
+        }
+
         if (tab === "overview") {
             renderOverview();
             return;
@@ -1982,6 +1994,12 @@ const payFilter = { method: "", status: "" };
     // ==========================================
 
     function go(nextTab) {
+        if (nextTab === "hairModels") {
+            names.hairModels = [
+                "Tin tuy\u1EC3n m\u1EABu",
+                "Ki\u1EC3m duy\u1EC7t v\u00E0 qu\u1EA3n l\u00FD tin tuy\u1EC3n m\u1EABu t\u00F3c."
+            ];
+        }
         if (!Object.hasOwn(names, nextTab)) return;
         tab = nextTab;
         $("sidebar").classList.remove("open");

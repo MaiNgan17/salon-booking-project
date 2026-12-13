@@ -627,16 +627,20 @@
     $("content").innerHTML = `
       <div class="card">
         <div class="toolbar"><h2 style="margin:0;font-size:17px;">Tin tuyển mẫu tóc</h2>${button("addModel", "", "+ Đăng tin", "btn-yellow")}</div>
-        <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">Tin mới đăng ở trạng thái đóng, chỉ hiển thị công khai sau khi Admin duyệt mở.</p>
+        <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">Tin mới đăng ở trạng thái chờ duyệt và chỉ hiển thị công khai sau khi được Admin phê duyệt.</p>
         ${table(
           ["Tin tuyển", "Số suất", "Hạn đăng ký", "Trạng thái", "Hồ sơ", "Thao tác"],
           state.hairModels.map(m => [
             `<strong>${esc(m.title)}</strong>`,
             esc(m.slots ?? "—"),
             esc(m.deadline ? String(m.deadline).slice(0, 10) : "—"),
-            m.status === "active"
-              ? `<span class="badge active">Đang tuyển</span>`
-              : `<span class="badge pending">Đang đóng (chờ Admin mở)</span>`,
+            ({
+              open: `<span class="badge active">Đang tuyển</span>`,
+              active: `<span class="badge active">Đang tuyển</span>`,
+              pending: `<span class="badge pending">Chờ Admin duyệt</span>`,
+              rejected: `<span class="badge cancelled">Bị từ chối</span>`,
+              closed: `<span class="badge cancelled">Đã đóng</span>`
+            }[m.status] || `<span class="badge pending">Chưa xác định</span>`),
             esc(m.applications_count ?? 0),
             button("viewApplications", m.id, "Xem hồ sơ")
           ])
@@ -695,7 +699,7 @@
         deadline: values.deadline
       });
       await renderModels();
-      notify("Đã đăng tin. Tin đang chờ Admin mở.");
+      notify("Đã đăng tin. Tin đang chờ Admin duyệt.");
     });
   }
 
