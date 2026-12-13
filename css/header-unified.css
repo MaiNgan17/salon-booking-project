@@ -174,3 +174,9 @@
     object-fit: cover;
     border-radius: 50%;
 }
+/* NG30 - Mobile account link visibility */
+@media (min-width: 1025px) {
+    .site-header .main-nav .sb-mobile-account-link {
+        display: none !important;
+    }
+}
