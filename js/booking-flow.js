@@ -360,7 +360,7 @@
 
     const backLinks = [$('bk-change-selection'), $('bk-back-select')];
     backLinks.forEach(link => {
-      if (link) link.href = `booking-select.html?salonId=${encodeURIComponent(salon.id)}`;
+      if (link) link.href = draft.source === 'cart-checkout' ? 'cart.html' : `booking-select.html?salonId=${encodeURIComponent(salon.id)}`;
     });
 
     const voucherSelect = $('bk-voucher-select');
@@ -634,6 +634,20 @@
         const booking = created?.booking;
         if (!booking?.id) throw new Error('Máy chủ không trả về mã Booking.');
 
+        if (draft.source === 'cart-checkout') {
+          try {
+            const raw = read(DRAFT_KEY);
+            const current = window.SalonCart?.getTotals?.().items || [];
+            for (const saved of raw?.cartItems || []) {
+              const item = current.find(i => String(i.key) === saved.key &&
+                String(i.salonId) === saved.salonId && String(i.serviceId) === saved.serviceId &&
+                String(i.stylistId) === saved.stylistId && String(i.bookingDate) === saved.date &&
+                String(i.bookingTime) === saved.time);
+              if (item) window.SalonCart.removeFromCart(item.key);
+            }
+            sessionStorage.removeItem(DRAFT_KEY);
+          } catch (error) { console.warn('Không cập nhật được giỏ hàng sau khi tạo Booking.', error); }
+        }
         const method = contact.payment_method === 'vnpay' ? 'vnpay' : 'cash';
         write(RESULT_KEY, {
           booking_id: booking.id,

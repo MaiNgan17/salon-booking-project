@@ -172,7 +172,7 @@
           <p id="cart-batch-error" class="sb-batch-error" role="alert" hidden></p>
           <p class="sb-batch-small">Tất cả lịch phải có đủ dịch vụ, chuyên viên, ngày và giờ. Hệ thống kiểm tra chồng lấn cả thời lượng, không tính thời gian di chuyển.</p>
           <a class="cart-back cart-back-full" href="products.html">+ Chọn thêm dịch vụ</a>
-          <p class="cart-footnote"><strong>Lưu ý:</strong> Giá và giờ hiển thị chỉ mang tính tham khảo. Website đang là bản demo, chưa nhận lịch thật hoặc xử lý thanh toán.</p>
+          <p class="cart-footnote"><strong>Lưu ý:</strong> Giá và giờ hiển thị chỉ mang tính tham khảo. Hệ thống sẽ kiểm tra lại giá và khung giờ trước khi tạo lịch.</p>
         </aside>
       </div>
     </div>
@@ -190,7 +190,7 @@
   <script src="js/products.js"></script>
   <script src="js/api.js"></script>
   <script src="js/salon-store.js"></script>
-  <script src="js/cart.js"></script>
+  <script src="js/cart.js?v=cartfix1"></script>
   <!-- Đọc SalonCart và bổ sung checkbox/tổng tiền theo lựa chọn, không sửa cart.js -->
   <!-- Fix tại chỗ: không phụ thuộc file js/cart-figma.js đang bị 404 -->
   <script id="salonbook-cart-selection-logic">
@@ -287,7 +287,7 @@
     if (price) price.textContent = `Đã chọn: ${money(chosen.reduce((sum, item) => sum + Number(item.price || 0), 0))}`;
     const book = section.querySelector('[data-book-salon]');
     if (book) {
-      book.disabled = chosen.length === 0;
+      book.disabled = chosen.length === 0 || Boolean(window.SalonBookMultiBooking?.validCartItems(chosen));
       book.textContent = chosen.length ? `Đặt lịch ${chosen.length} dịch vụ đã chọn →` : 'Chọn dịch vụ để đặt lịch';
       book.setAttribute('aria-label', `Đặt lịch ${chosen.length} dịch vụ của ${group.salonName}`);
     }
@@ -373,7 +373,7 @@
 })();
 
   </script>
-  <script src="js/multi-salon-booking.js?v=figma4"></script>
+  <script src="js/multi-salon-booking.js?v=checkout2"></script>
   <script defer src="js/header-unified.js"></script>
 </body>
 </html>
