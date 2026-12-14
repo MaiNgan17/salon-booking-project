@@ -196,7 +196,10 @@ function initSalonDetailPage() {
     if (serviceSelect) {
         serviceSelect.innerHTML = '<option value="">Chọn dịch vụ</option>' +
             servicesList.map(s => `<option value="${s.id}">${s.name} - ${Number(s.price).toLocaleString("vi-VN")} ₫</option>`).join("");
-        serviceSelect.addEventListener("change", (e) => selectServiceById(e.target.value));
+        serviceSelect.addEventListener("change", (e) => {
+            selectServiceById(e.target.value);
+            queueMicrotask(() => renderTimeSlots());
+        });
     }
 
     // Tự động chọn dịch vụ nếu URL truyền ?serviceId=...
@@ -210,35 +213,81 @@ function initSalonDetailPage() {
             stylistsList.map(st => `<option value="${st.id}">${st.name}${st.experience ? ` (${st.experience})` : ""}</option>`).join("");
     }
 
-    function renderTimeSlots() {
+    let slotRequestSequence = 0;
+    let pendingSlot = null;
+
+    async function renderTimeSlots(preferredTime) {
         if (!timeGrid) return;
-        if (!currentSelection.stylistId) {
-            timeGrid.innerHTML = '<button type="button" disabled style="padding:10px; width:100%; border:1px dashed #ccc; background:#f9f9f9; color:#666; border-radius:8px;">Vui lòng chọn 02. Chuyên viên</button>';
+        const requestId = ++slotRequestSequence;
+        const checked = window.SalonBookCheckedServices?.getIds?.();
+        const serviceIds = Array.isArray(checked) ? checked.map(Number)
+            : currentSelection.serviceId ? [Number(currentSelection.serviceId)] : [];
+        const key = JSON.stringify([currentSelection.stylistId, currentSelection.date, serviceIds]);
+        const previousTime = preferredTime || currentSelection.time ||
+            (pendingSlot?.key === key ? pendingSlot.time : "");
+        pendingSlot = { key, time: previousTime };
+        currentSelection.time = "";
+        function updateTimeSummary() {
+            if (summaryTime) summaryTime.textContent = currentSelection.date
+                ? `${currentSelection.date} · ${currentSelection.time || "Chưa chọn giờ"}`
+                : "Chưa chọn ngày/giờ";
+        }
+        updateTimeSummary();
+        timeGrid.removeAttribute("aria-busy");
+        if (!currentSelection.stylistId || !currentSelection.date || !serviceIds.length) {
+            pendingSlot = null;
+            timeGrid.textContent = !serviceIds.length ? "Vui lòng chọn dịch vụ."
+                : !currentSelection.stylistId ? "Vui lòng chọn chuyên viên."
+                : "Vui lòng chọn ngày dự kiến.";
             return;
         }
-        if (!currentSelection.date) {
-            timeGrid.innerHTML = '<button type="button" disabled style="padding:10px; width:100%; border:1px dashed #0c513f; background:#e5f0e8; color:#0c513f; font-weight:600; border-radius:8px;">Vui lòng chọn 03. Ngày dự kiến để xem khung giờ</button>';
-            return;
-        }
-        const stObj = stylistsList.find(s => String(s.id) === String(currentSelection.stylistId));
-        const slots = (stObj && Array.isArray(stObj.availableHours) && stObj.availableHours.length > 0)
-            ? stObj.availableHours
-            : ["09:00", "10:30", "14:00", "16:00", "18:30"];
-
-        timeGrid.innerHTML = slots.map(hour => `
-            <button type="button" class="btn-time-slot" data-time="${hour}" style="padding:8px 14px; margin:4px; border:1px solid #0c513f; border-radius:6px; background:${currentSelection.time === hour ? '#ffc501' : '#fff'}; color:#0c513f; cursor:pointer; font-weight:600;">
-                ${hour}
-            </button>
-        `).join("");
-
-        timeGrid.querySelectorAll(".btn-time-slot").forEach(btn => {
-            btn.addEventListener("click", () => {
-                timeGrid.querySelectorAll(".btn-time-slot").forEach(b => { b.style.background = "#fff"; });
-                btn.style.background = "#ffc501";
-                currentSelection.time = btn.getAttribute("data-time");
-                updateSummaryUI();
+        timeGrid.setAttribute("aria-busy", "true");
+        timeGrid.textContent = "Đang kiểm tra khung giờ còn trống...";
+        try {
+            const response = await window.API.get('/booking/available-slots', {
+                salon_id: product.id,
+                stylist_id: currentSelection.stylistId,
+                date: currentSelection.date,
+                service_ids: serviceIds
             });
-        });
+            if (requestId !== slotRequestSequence) return;
+            const slots = Array.isArray(response?.available_slots) ? response.available_slots : [];
+            const times = [...new Set(slots.map(slot => String(slot.start_time || "").slice(0, 5))
+                .filter(time => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)))];
+            currentSelection.time = times.includes(previousTime) ? previousTime : "";
+            timeGrid.replaceChildren();
+            if (!times.length) timeGrid.textContent = response?.message || "Không còn khung giờ phù hợp. Vui lòng chọn ngày hoặc chuyên viên khác.";
+            for (const hour of times) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "btn-time-slot";
+                btn.dataset.time = hour;
+                btn.textContent = hour;
+                btn.style.cssText = "padding:8px 14px; margin:4px; border:1px solid #0c513f; border-radius:6px; color:#0c513f; cursor:pointer; font-weight:600;";
+                const active = currentSelection.time === hour;
+                btn.style.background = active ? "#ffc501" : "#fff";
+                btn.setAttribute("aria-pressed", String(active));
+                btn.addEventListener("click", () => {
+                    currentSelection.time = hour;
+                    timeGrid.querySelectorAll(".btn-time-slot").forEach(b => {
+                        b.style.background = b === btn ? "#ffc501" : "#fff";
+                        b.setAttribute("aria-pressed", String(b === btn));
+                    });
+                    updateTimeSummary();
+                });
+                timeGrid.append(btn);
+            }
+        } catch (error) {
+            if (requestId !== slotRequestSequence) return;
+            currentSelection.time = "";
+            timeGrid.textContent = "Không thể kiểm tra khung giờ. Vui lòng thử lại.";
+        } finally {
+            if (requestId === slotRequestSequence) {
+                pendingSlot = null;
+                timeGrid.removeAttribute("aria-busy");
+                updateTimeSummary();
+            }
+        }
     }
 
     if (stylistSelect) {
@@ -261,6 +310,12 @@ function initSalonDetailPage() {
         });
     }
 
+    document.addEventListener("salonbook:services-changed", () => renderTimeSlots());
+    const refreshVisibleSlots = () => {
+        if (!document.hidden && currentSelection.stylistId && currentSelection.date) renderTimeSlots();
+    };
+    document.addEventListener("visibilitychange", refreshVisibleSlots);
+    window.addEventListener("focus", refreshVisibleSlots);
     renderTimeSlots();
 
     // Hỗ trợ chỉnh sửa từ Giỏ dịch vụ (?editKey=...)
@@ -278,8 +333,7 @@ function initSalonDetailPage() {
         if (dateInput && editItem.date && editItem.date >= todayLocal) {
             dateInput.value = editItem.date;
             dateInput.dispatchEvent(new Event("change", { bubbles: true }));
-            const slotBtn = timeGrid?.querySelector(`.btn-time-slot[data-time="${editItem.time}"]`);
-            if (slotBtn) slotBtn.click();
+            renderTimeSlots(editItem.time || "");
         }
         const addBtn = document.getElementById("add-to-cart-btn");
         if (addBtn) addBtn.textContent = "✓ Lưu thay đổi lịch hẹn vào giỏ";
