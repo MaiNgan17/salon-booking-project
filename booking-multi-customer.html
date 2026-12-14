@@ -2,7 +2,7 @@
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0c513f"><title>Thông tin khách hàng | SalonBook</title>
 <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/responsive-ux.css"><link rel="stylesheet" href="css/cart.css">
-<link rel="stylesheet" href="css/multi-salon-booking.css?v=figma4"></head>
+<link rel="stylesheet" href="css/multi-salon-booking.css?v=figma4"><style>.sb-fg select{display:block;width:100%;padding:12px;border:1px solid #cbd8d0;border-radius:10px;background:#faf8f0;color:#0c513f;font:inherit;margin:8px 0}.sb-fg .sb-fg-totals{height:fit-content;min-height:0}.sb-fg .sb-fg-appointment label{display:block;margin-top:12px;font-weight:600}</style></head>
 <body class="sb-fg"><a class="skip-link" href="#main-content">Chuyển đến nội dung chính</a>
 <header class="site-header">
   <div class="container nav-shell">
@@ -32,7 +32,7 @@
         <div class="sb-batch-field"><label for="sb-multi-phone">Số điện thoại <span class="sb-fg-required">*</span></label><input id="sb-multi-phone" name="phone" type="tel" autocomplete="tel" maxlength="18" placeholder="Ví dụ: 0912345678" required></div>
         <div class="sb-batch-field"><label for="sb-multi-email">Email (không bắt buộc)</label><input id="sb-multi-email" name="email" type="email" autocomplete="email" maxlength="120" placeholder="vidu@email.com"></div>
         <div class="sb-batch-field"><label for="sb-multi-note">Ghi chú (không bắt buộc)</label><textarea id="sb-multi-note" name="note" maxlength="400" placeholder="Thông tin cần lưu ý khi đến salon"></textarea></div>
-        <p class="sb-fg-hint">Thông tin này chỉ được giữ tạm trong phiên trình duyệt và sẽ được xóa sau khi xác nhận yêu cầu demo.</p>
+        <p class="sb-fg-hint">Thông tin liên hệ được dùng cho các lịch hẹn đã chọn.</p>
         <p class="sb-batch-error" id="sb-multi-error" role="alert" hidden></p>
         <button type="submit" class="sb-fg-btn-yellow">Tiếp tục đến xác nhận →</button>
       </form>
@@ -41,8 +41,8 @@
       <p class="sb-fg-total-eyebrow">TỔNG THANH TOÁN DỰ KIẾN</p>
       <strong class="sb-fg-total-amount" id="sb-multi-total">0đ</strong>
       <p class="sb-fg-total-stats" id="sb-multi-count">Đang kiểm tra lịch</p>
-      <p class="sb-fg-total-explainer">Lịch chỉ được xác nhận sau khi salon chấp nhận yêu cầu.</p>
-      <p class="sb-fg-demo-tip">Đây là giao diện demo; chưa có thanh toán hoặc đặt lịch thật.</p>
+      <p class="sb-fg-total-explainer">Tiền mặt: chờ salon xác nhận. VNPAY: xác nhận sau khi hệ thống ghi nhận thanh toán.</p>
+      <p class="sb-fg-demo-tip">Mỗi lịch hẹn có giao dịch thanh toán riêng.</p>
     </aside>
   </div>
   <a class="sb-fg-back" href="cart.html">← Quay lại giỏ dịch vụ</a>
@@ -58,5 +58,5 @@
 <script src="js/api.js"></script>
 <script src="js/salon-store.js"></script>
 <script src="js/cart.js"></script>
-<script src="js/multi-salon-booking.js?v=figma4"></script>
+<script src="js/multi-salon-booking.js?v=checkout2"></script>
 </body></html>

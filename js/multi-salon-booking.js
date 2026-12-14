@@ -44,7 +44,51 @@
         return `Thông tin lịch của ${item.serviceName || item.serviceId} không hợp lệ.`;
       }
     }
+    for (const item of items) {
+      if (!Number.isSafeInteger(Number(item.duration)) || Number(item.duration) <= 0 ||
+          !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.bookingTime)) {
+        return `Thời lượng hoặc giờ của ${item.serviceName || item.serviceId} không hợp lệ.`;
+      }
+    }
+    return overlapError(groupAppointments(items));
+  }
+
+  function overlapError(groups) {
+    const intervals = groups.map(g => ({ ...g,
+      start: Date.parse(`${g.date}T${g.time}:00+07:00`) }));
+    const fmt = timestamp => new Intl.DateTimeFormat('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).format(timestamp);
+    for (let i = 0; i < intervals.length; i++) {
+      const a = intervals[i];
+      if (!Number.isFinite(a.start) || !Number.isFinite(a.duration) || a.duration <= 0) return 'Lịch dự kiến không hợp lệ.';
+      for (const b of intervals.slice(i + 1)) {
+        const ae = a.start + a.duration * 60000;
+        const be = b.start + b.duration * 60000;
+        if (a.start < be && b.start < ae) {
+          return `Trùng lịch: ${a.localName} (${dateLabel(a.date)} ${a.time}–${fmt(ae)}) và ${b.localName} (${dateLabel(b.date)} ${b.time}–${fmt(be)}). Vui lòng đổi giờ hoặc bỏ chọn một lịch.`;
+        }
+      }
+    }
     return '';
+  }
+
+  async function verifySlots(groups) {
+    if (!API) throw new Error('Không tải được API kiểm tra lịch.');
+    const checked = await Promise.all(groups.map(async group => {
+      const result = await API.get('/booking/available-slots', {
+        salon_id: group.salonId, stylist_id: group.stylistId,
+        date: group.date, service_ids: group.serviceIds.join(',')
+      });
+      if (!Array.isArray(result.available_slots) || !result.available_slots.some(slot => slot.start_time === group.time)) {
+        throw new Error(`${group.localName}: khung giờ ${group.time} ngày ${dateLabel(group.date)} không còn khả dụng. Vui lòng chỉnh sửa lịch.`);
+      }
+      const duration = Number(result.duration_minutes);
+      if (!Number.isSafeInteger(duration) || duration <= 0) throw new Error('Không xác định được thời lượng dịch vụ.');
+      return { ...group, duration };
+    }));
+    const error = overlapError(checked);
+    if (error) throw new Error(error);
   }
 
   function groupAppointments(items) {
@@ -61,6 +105,7 @@
           date,
           time,
           serviceIds: [],
+          duration: 0,
           itemKeys: [],
           localName: item.salonName || `Salon #${item.salonId}`
         });
@@ -68,18 +113,50 @@
       const group = map.get(key);
       if (!group.serviceIds.includes(Number(item.serviceId))) {
         group.serviceIds.push(Number(item.serviceId));
+        group.duration += Number(item.duration);
       }
       group.itemKeys.push(String(item.key));
     });
     return [...map.values()];
   }
 
-  function startFromCartItems(items) {
+  let starting = false;
+  async function startFromCartItems(items) {
+    if (starting) return false;
     const error = validCartItems(items);
     if (error) {
       notice('cart-batch-error', error);
       notice('sb-multi-status', error);
       return false;
+    }
+    starting = true;
+    try {
+      await verifySlots(groupAppointments(items));
+      const current = allCartItems();
+      const signature = item => JSON.stringify([item.key, item.salonId, item.serviceId, item.stylistId, item.bookingDate, item.bookingTime, item.duration]);
+      if (items.some(item => !current.some(now => signature(now) === signature(item)))) {
+        throw new Error('Giỏ hàng đã thay đổi. Vui lòng kiểm tra lại.');
+      }
+    } catch (error) {
+      notice('cart-batch-error', error.message || 'Không kiểm tra được khung giờ. Vui lòng thử lại.');
+      return false;
+    } finally { starting = false; }
+    const groups = groupAppointments(items);
+    if (groups.length === 1) {
+      const g = groups[0];
+      if (!write('salonbook_pending_booking', {
+        salonId: g.salonId, serviceIds: g.serviceIds.map(String),
+        selections: g.serviceIds.map(serviceId => ({ serviceId: String(serviceId),
+          stylistId: String(g.stylistId), date: g.date, time: g.time })),
+        source: 'cart-checkout', cartItems: items.map(item => ({ key: String(item.key),
+          salonId: String(item.salonId), serviceId: String(item.serviceId),
+          stylistId: String(item.stylistId), date: String(item.bookingDate), time: String(item.bookingTime) })),
+        createdAt: new Date().toISOString()
+      })) { notice('cart-batch-error', 'Không lưu được lựa chọn.'); return false; }
+      sessionStorage.removeItem('salonbook_booking_customer_v2');
+      sessionStorage.removeItem('salonbook_booking_result_v2');
+      location.href = 'booking-customer.html';
+      return true;
     }
     const draft = {
       selections: items.map(item => ({
@@ -238,7 +315,46 @@
     renderDraftSummary(groups, items);
   }
 
-  async function createOneBooking(group, contact) {
+  async function setupVoucherChoices(groups, button) {
+    const choices = new Map();
+    const cards = $('sb-multi-appointments').children;
+    for (const [index, group] of groups.entries()) {
+      const response = await API.get('/booking/available-vouchers', {
+        salon_id: group.salonId, service_ids: group.serviceIds.join(',')
+      });
+      const original = Number(response.original_price);
+      if (!Number.isFinite(original) || original < 0) throw new Error('Không xác định được giá dịch vụ.');
+      const select = document.createElement('select');
+      select.className = 'sb-checkout-select';
+      select.append(new Option('Không áp dụng voucher', ''));
+      for (const offer of response.available_vouchers || []) {
+        const option = new Option(`${offer.code} – ${offer.name || ''}${offer.can_apply ? ' (giảm ' + money(offer.discount_amount) + ')' : ' – ' + (offer.reason || 'Không đủ điều kiện')}`, offer.code);
+        option.disabled = !offer.can_apply;
+        select.append(option);
+      }
+      const label = document.createElement('label');
+      label.textContent = 'Voucher cho lịch này';
+      label.append(select);
+      const detail = document.createElement('p');
+      cards[index].append(label, detail);
+      choices.set(group.key, { select, detail, original, offers: response.available_vouchers || [] });
+    }
+    const refresh = () => {
+      let total = 0;
+      for (const c of choices.values()) {
+        const offer = c.offers.find(v => v.code === c.select.value && v.can_apply);
+        const final = offer ? Number(offer.final_price) : c.original;
+        c.detail.textContent = `Giá gốc: ${money(c.original)} · Giảm: ${money(c.original - final)} · Còn: ${money(final)}`;
+        total += final;
+      }
+      text('sb-multi-total', money(total));
+    };
+    choices.forEach(c => c.select.addEventListener('change', refresh));
+    refresh();
+    return choices;
+  }
+
+  async function createOneBooking(group, contact, voucherCode) {
     // Refresh current salon/service data before posting. The POST endpoint
     // still performs authoritative price, ownership and overlap validation.
     const salonResponse = await API.get('/booking', { salon_id: group.salonId });
@@ -258,7 +374,7 @@
       service_ids: group.serviceIds,
       booking_date: group.date,
       start_time: group.time,
-      voucher_code: null,
+      voucher_code: voucherCode || null,
       customer_note: contact.note || null
     });
     const booking = created?.booking;
@@ -304,7 +420,10 @@
       hideCheckout('Thiếu thông tin khách hàng. Vui lòng nhập lại.', 'booking-multi-customer.html');
       return;
     }
+    button.disabled = true;
     renderReview(active.groups, active.items, contact);
+    const choices = await setupVoucherChoices(active.groups, button);
+    button.disabled = false;
     button.addEventListener('click', async () => {
       notice('sb-multi-error', '');
       button.disabled = true;
@@ -317,10 +436,40 @@
         return;
       }
 
+      try {
+        await verifySlots(latest.groups);
+      } catch (error) {
+        notice('sb-multi-error', error.message || 'Không kiểm tra được khung giờ.');
+        button.disabled = false;
+        button.textContent = 'Xác nhận đặt lịch →';
+        return;
+      }
+      const codes = new Map();
+      choices.forEach((c, key) => { codes.set(key, c.select.value); c.select.disabled = true; });
+      try {
+        for (const group of latest.groups) {
+          const c = choices.get(group.key);
+          if (!c) throw new Error('Lựa chọn đã thay đổi. Vui lòng quay lại giỏ hàng.');
+          const code = codes.get(group.key);
+          const fresh = await API.get('/booking/available-vouchers', { salon_id: group.salonId, service_ids: group.serviceIds.join(',') });
+          if (Number(fresh.original_price) !== c.original) throw new Error('Giá dịch vụ đã thay đổi. Vui lòng tải lại trang xác nhận.');
+          if (code) {
+            const response = await API.post('/booking/voucher-preview', { salon_id: group.salonId, service_ids: group.serviceIds, voucher_code: code });
+            const offer = c.offers.find(v => v.code === code);
+            if (!offer || Number(response?.pricing?.final_price) !== Number(offer.final_price)) throw new Error('Mức giảm đã thay đổi. Vui lòng tải lại trang xác nhận.');
+          }
+        }
+      } catch (error) {
+        choices.forEach(c => { c.select.disabled = false; });
+        notice('sb-multi-error', error.message || 'Không kiểm tra được voucher.');
+        button.disabled = false;
+        button.textContent = 'Xác nhận đặt lịch →';
+        return;
+      }
       const results = [];
       for (const group of latest.groups) {
         try {
-          results.push(await createOneBooking(group, contact));
+          results.push(await createOneBooking(group, contact, codes.get(group.key)));
         } catch (error) {
           results.push({
             ok: false,
@@ -414,7 +563,12 @@
     const sync = () => {
       const items = selectedCartItems();
       const invalid = validCartItems(items);
-      button.disabled = !items.length;
+      button.disabled = Boolean(invalid);
+      const guide = document.querySelector('.cart-booking-guide');
+      if (guide) {
+        guide.hidden = Boolean(invalid);
+        guide.style.display = invalid ? 'none' : '';
+      }
       button.textContent = items.length
         ? `Đặt ${items.length} dịch vụ đã chọn →`
         : 'Tích chọn dịch vụ để tiếp tục';

@@ -378,48 +378,13 @@
       return false;
     }
 
-    const first = items[0];
-
-    // Chỉ lưu ID và thông tin lịch dự kiến.
-    // Giá sẽ phải được đọc lại từ dữ liệu nguồn.
-    const draft = {
-      salonId: first.salonId,
-      serviceIds: items.map(item => item.serviceId),
-      selections: items.map(item => ({
-        serviceId: item.serviceId,
-        stylistId: item.stylistId || "",
-        date: item.bookingDate || "",
-        time: item.bookingTime || ""
-      })),
-      source: "cart",
-      createdAt: new Date().toISOString()
-    };
-
-    try {
-      sessionStorage.setItem(
-        BOOKING_KEY,
-        JSON.stringify(draft)
-      );
-    } catch (error) {
-      showToast("Không lưu được lựa chọn Booking.");
+    const chosen = window.SalonBookCartSelection?.getSelectedItems?.()
+      ?.filter(item => String(item.salonId) === String(salonId)) ?? items;
+    if (!window.SalonBookMultiBooking?.startFromCartItems) {
+      showToast("Trang đặt lịch chưa tải xong. Vui lòng tải lại.");
       return false;
     }
-
-    // Repository đang có màn chọn lịch ở trang chi tiết.
-    // Chuyển sang đó để tiếp tục chọn lịch.
-    // Nhóm Booking sẽ tích hợp đọc BOOKING_KEY.
-    const url =
-      "product-detail.html?salonId=" +
-      encodeURIComponent(first.salonId) +
-      "&serviceId=" +
-      encodeURIComponent(first.serviceId) +
-      "#booking";
-
-    window.location.href = url;
-
-    // Không xóa dịch vụ ở các salon khác.
-    // Giỏ không tự coi là booking thành công.
-    return true;
+    return window.SalonBookMultiBooking.startFromCartItems(chosen);
   }
 
   // ==========================================

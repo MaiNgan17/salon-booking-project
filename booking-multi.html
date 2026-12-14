@@ -2,7 +2,7 @@
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0c513f"><title>Xác nhận đặt lịch | SalonBook</title>
 <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/responsive-ux.css"><link rel="stylesheet" href="css/cart.css">
-<link rel="stylesheet" href="css/multi-salon-booking.css?v=figma4"></head>
+<link rel="stylesheet" href="css/multi-salon-booking.css?v=figma4"><style>.sb-fg select{display:block;width:100%;padding:12px;border:1px solid #cbd8d0;border-radius:10px;background:#faf8f0;color:#0c513f;font:inherit;margin:8px 0}.sb-fg .sb-fg-totals{height:fit-content;min-height:0}.sb-fg .sb-fg-appointment label{display:block;margin-top:12px;font-weight:600}</style></head>
 <body class="sb-fg"><a class="skip-link" href="#main-content">Chuyển đến nội dung chính</a>
 <header class="site-header">
   <div class="container nav-shell">
@@ -39,8 +39,8 @@
       <p class="sb-fg-total-eyebrow">TỔNG THANH TOÁN DỰ KIẾN</p>
       <strong class="sb-fg-total-amount" id="sb-multi-total">0đ</strong>
       <p class="sb-fg-total-stats" id="sb-multi-count">Đang kiểm tra lịch</p>
-      <p class="sb-fg-total-explainer">Lịch chỉ được xác nhận sau khi salon chấp nhận yêu cầu.</p>
-      <p class="sb-fg-demo-tip">Yêu cầu này chỉ được lưu ở chế độ demo trong trình duyệt.</p>
+      <p class="sb-fg-total-explainer">Tiền mặt: chờ salon xác nhận. VNPAY: xác nhận sau khi hệ thống ghi nhận thanh toán.</p>
+      <p class="sb-fg-demo-tip">Voucher được áp dụng riêng cho từng lịch.</p>
       <p id="sb-multi-error" class="sb-batch-error" role="alert" hidden></p>
       <button id="sb-multi-confirm" class="sb-fg-btn-yellow" type="button">Xác nhận đặt lịch →</button>
     </aside>
@@ -58,5 +58,5 @@
 <script src="js/api.js"></script>
 <script src="js/salon-store.js"></script>
 <script src="js/cart.js"></script>
-<script src="js/multi-salon-booking.js?v=figma4"></script>
+<script src="js/multi-salon-booking.js?v=checkout2"></script>
 </body></html>
